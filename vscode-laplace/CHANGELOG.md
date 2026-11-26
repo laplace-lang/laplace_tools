@@ -14,6 +14,7 @@ Custom samplers are experimental in `laplace` 0.3.0, and so is this support.
   - Highlighting. The context values `q`, `lp`, `grad`, `dim` and `metric`
     are scoped `constant.language`, so themes colour them apart from your own
     variables.
+    `break` and `continue` are control keywords, like `while`.
   - Comments, brackets and indentation.
   - Snippets. `kernel` and `kernel-direct` are what
     `laplace new kernel` writes.

@@ -181,7 +181,7 @@
     },
     "control-keywords": {
       "name": "keyword.control.lapkernel",
-      "match": "\\b(if|else|for|in|while|return)\\b"
+      "match": "\\b(if|else|for|in|while|break|continue|return)\\b"
     },
     "terminals": {
       "comment": "propose(q_new, c) and move(q_new) end a step: terminal statements, not ordinary calls.",

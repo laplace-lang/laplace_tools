@@ -28,6 +28,10 @@
   `multi_normal_cholesky_rng`, ...) and 22 densities. `_lpmf`, `_lcdf` and
   `_lccdf` calls take `y | ...` like `_lpdf`. Elementwise functions show
   their matrix overload.
+- Kernels may use `break` and `continue` (laplace `c767226`), acting on the
+  innermost loop as in Stan. Either one outside a `for` or `while` is
+  marked where it is written; before this, both were reported as an
+  unknown name.
 - Parameter names inside `block(...)` come from the model's
   `parameters { }` block. The model is a `// model:` comment, else the
   `.laplace` file with the sampler's name, else the only `.laplace` file

@@ -117,6 +117,32 @@ fn unknown_names_and_functions_mark_the_name() {
 }
 
 #[test]
+fn break_and_continue_are_statements() {
+    // Inside loops, nested and `while (1)`: no diagnostics.
+    assert_diagnostics(
+        &check_kernel(&kernel(
+            "    propose(q_new, 0);",
+            "    for (i in 1:dim) {\n      for (j in 1:dim) {\n        if (j > i) break;\n        continue;\n      }\n    }\n    while (1) { break; }\n    propose(q_new, 0);",
+        )),
+        &[],
+    );
+    // Outside a loop: the checker's message, on the keyword.
+    assert_diagnostics(
+        &check_kernel(&kernel(
+            "    propose(q_new, 0);",
+            "    break;\n    propose(q_new, 0);",
+        )),
+        &[(
+            6,
+            4,
+            6,
+            9,
+            "`break` is only allowed inside a `for` or `while` loop",
+        )],
+    );
+}
+
+#[test]
 fn a_kernel_without_a_step_block() {
     assert_diagnostics(
         &check_kernel("kernel k {\n  tuning {\n    real eps = 1;\n  }\n}\n"),
