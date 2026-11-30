@@ -2,6 +2,21 @@
 
 ## 0.2.0 (unreleased)
 
+### Changed: laplace pinned to `b841a1f` (the sampler extensions)
+
+- The checker now knows the sampler extensions, all experimental:
+  - dense metrics, Hessian functions and `@adapt(step_size, stat = …)`;
+  - `@warmup` state, `array[]` and shared `functions { }`;
+  - `@adapt(trajectory_length)`;
+  - `init { optimize(…); }` and `hessian = …`;
+  - `uses population` kernels and `population { }`.
+
+  Diagnostics, hover and completion of existing names follow it with no
+  LSP change.
+- Some diagnostics are now **warnings**: an unguarded `@warmup` write, and
+  a shared-archive mismatch in `population { }`. They are reported with
+  warning severity, not as errors.
+
 ### Added: `.lapkernel` and `.lapsampler` files, experimental
 
 - Diagnostics, from `laplace_sampler_syntax::editor`. That's the same code

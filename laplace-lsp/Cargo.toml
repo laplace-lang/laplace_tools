@@ -10,18 +10,20 @@ description = "Language server for .laplace files (semantic tokens, completion, 
 # release checks. laplace-sampler-syntax is the part of laplace-sample that
 # needs no runtime: laplace-sample itself needs libclang to build and does
 # not compile outside its own workspace (docs/editor/phase-0-report.md 0.3).
-# Pinned to the laplace main commit that merged #7 to #13 (#10-#12: matrix
-# builtins, density-only log_density, the kernel standard library; #13:
-# `break` and `continue`); moves to the v0.3.0 tag once that exists
-# (docs/editor/open-questions.md, Q3 and Q7).
+# Pinned to laplace main b841a1f: everything up to #13 (the kernel
+# standard library, `break` and `continue`), plus the sampler extensions
+# (experimental: dense metrics, Hessians, generalized adaptation, warmup
+# state, shared functions, optimize init, population kernels) and the 0.3
+# guide. It moves to the v0.3.0 tag once that exists
+# (docs/editor/open-questions.md, Q3, Q7 and Q10).
 #
 # To build against a local laplace checkout instead, add this to
 # `.cargo/config.toml` (not committed) or uncomment it below:
 #   [patch."https://github.com/mlatinov/laplace"]
 #   laplace = { path = "../../laplace" }
 #   laplace-sampler-syntax = { path = "../../laplace/laplace-sampler-syntax" }
-laplace = { git = "https://github.com/mlatinov/laplace", rev = "c767226d150dee529ed1c22d64e1c20b787a22ad" }
-laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", rev = "c767226d150dee529ed1c22d64e1c20b787a22ad" }
+laplace = { git = "https://github.com/mlatinov/laplace", rev = "b841a1f236204a48bafdcaf2003a1bc47219b0ce" }
+laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", rev = "b841a1f236204a48bafdcaf2003a1bc47219b0ce" }
 tower-lsp = "0.20"
 tokio = { version = "1", features = ["rt-multi-thread", "io-std", "io-util", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }

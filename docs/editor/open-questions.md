@@ -2,6 +2,10 @@
 
 ## Open
 
+None.
+
+## Answered
+
 ### Q10: Base branch and laplace pin for the extension work (from Ext Phase 0)
 
 **Where things stand:**
@@ -24,6 +28,8 @@
 happen at any time without changing the stack. The ext plan's Phase 3
 moves the pin to the release tag, as Q7 did for the base plan.
 
+**Answer (2026-11-30): (a).** Stack on `laplace/pin-c767226`; Phase 1 step 1 moves the pin to `b841a1f`.
+
 ### Q11: Your laplace-nexus kernels as grammar fixtures (from Ext Phase 0)
 
 The ext plan asks for snapshot tests on "Metodi's nexus kernels". In
@@ -45,11 +51,15 @@ Copying a file into this repo's fixtures publishes a copy of it.
 **Recommendation: (b)**, or (a) if you'd rather not wait. MCLMC stays out
 either way unless you say otherwise.
 
+**Answer (2026-11-30): (b).** Copy the kernels once Metodi commits the fixes, and record that commit; MCLMC stays out. Until then Phase 1 runs them through the grammar locally, with no copy committed.
+
 ### Q12: `population = N` in `tests/<kernel>.test.toml` (from Ext Phase 0)
 
 C3 added the key. laplace_tools has no support for test files: no
 language, schema or completion. **Recommendation:** out of scope. If
 test-file support is ever wanted, it is its own piece of work.
+
+**Answer (2026-11-30):** out of scope.
 
 ### Q13: A "run sampler test" action for population kernels (from Ext Phase 0)
 
@@ -57,7 +67,7 @@ The C3 and C4 reports suggest hiding it, or running
 `tests/<kernel>.lapsampler`. The extension has no such action (no code
 lens or command). **Recommendation:** nothing to change; out of scope.
 
-## Answered
+**Answer (2026-11-30):** nothing to change; out of scope.
 
 ### Q8: Completing parameter names inside `block(...)` (from Phase 3)
 

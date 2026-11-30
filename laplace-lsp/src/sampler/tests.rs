@@ -162,7 +162,7 @@ fn adapt_tags() {
             26,
             2,
             32,
-            "unknown @adapt tag `stepsize`: expected step_size or metric",
+            "unknown @adapt tag `stepsize`: expected step_size, metric or trajectory_length",
         )],
     );
     assert_diagnostics(
@@ -568,7 +568,7 @@ fn step_size_adaptation_needs_a_target() {
             26,
             2,
             32,
-            "@adapt(step_size) needs the kernel's default acceptance target, e.g. @adapt(step_size, target_accept = 0.574); adapt(k, target_accept = ...) in a .lapsampler can override it",
+            "@adapt(step_size) needs the kernel's objective: a default acceptance target, e.g. @adapt(step_size, target_accept = 0.574) (adapt(k, target_accept = ...) in a .lapsampler can override it), or a statistic the step reports, @adapt(step_size, stat = \"name\", target = x, increases = true|false)",
         )],
     );
 }

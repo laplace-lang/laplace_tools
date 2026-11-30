@@ -146,7 +146,9 @@ fn kernel_hover_explains_propose_and_move_in_depth() {
         assert!(p.contains(part), "{part} in {p}");
     }
     let m = md("move");
-    for part in ["stops the run", "leave the target", "keeps shrinking"] {
+    // A3 rewrote move()'s doc: it reports no acceptance statistic of its
+    // own, so an adapted kernel ending in move() reports one with stat().
+    for part in ["stops the run", "leave the target", "stat(\"accept\", a)"] {
         assert!(m.contains(part), "{part} in {m}");
     }
 }
@@ -167,7 +169,11 @@ fn kernel_hover_on_adapt_explains_adaptation_and_both_tags() {
         "adapt(k)",
         "freezes",
         "**`@adapt(step_size)`**: Adapts a `real` step size by **dual averaging**",
-        "**`@adapt(metric)`**: Adapts a `vector[dim]` **diagonal inverse metric**",
+        // A1: one tag for a diagonal (vector) or dense (matrix) metric.
+        "**`@adapt(metric)`**: Adapts the **inverse metric** in Stan's warmup windows",
+        "a `matrix[dim, dim]`",
+        // B1: the third tag kind.
+        "**`@adapt(trajectory_length)`**",
     ] {
         assert!(md.contains(part), "{part} in {md}");
     }
