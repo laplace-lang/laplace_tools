@@ -82,6 +82,51 @@ fn the_shipped_kernels_have_no_diagnostics() {
     }
 }
 
+/// Every `.lapkernel` and `.lapsampler` under `dir`, sorted.
+fn sampler_files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for e in std::fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.is_dir() {
+            out.extend(sampler_files(&p));
+        } else if matches!(
+            p.extension().and_then(|x| x.to_str()),
+            Some("lapkernel" | "lapsampler")
+        ) {
+            out.push(p);
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The fixture folders whose files are real, working kernels and samplers
+/// (`coverage/` is excluded: it names packages and files that don't exist
+/// on purpose). A copied sampler whose relative path no longer resolves
+/// fails here (laplace Q38).
+#[test]
+fn every_working_fixture_has_no_diagnostics() {
+    let root = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../vscode-laplace/fixtures/sampler"
+    ));
+    let mut n = 0;
+    for folder in ["laplace-sample", "laplace-sample-ext", "coverage-ext"] {
+        for path in sampler_files(&root.join(folder)) {
+            let src = std::fs::read_to_string(&path).unwrap();
+            let language = if path.extension().unwrap() == "lapkernel" {
+                Language::Kernel
+            } else {
+                Language::Sampler
+            };
+            let ds = diagnostics(language, &path, &src);
+            assert!(ds.is_empty(), "{}: {:?}", path.display(), found(&ds));
+            n += 1;
+        }
+    }
+    assert!(n >= 47, "only {n} fixture files found");
+}
+
 #[test]
 fn a_syntax_error_marks_the_token_it_stopped_at() {
     assert_diagnostics(

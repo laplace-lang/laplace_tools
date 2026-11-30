@@ -9,7 +9,7 @@
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
->    block(theta) as simplex : adapt(./../../kernels/mala.lapkernel)
+>    block(theta) as simplex : adapt(./mala.lapkernel)
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler
 #         ^ source.lapsampler punctuation.section.parens.begin.lapsampler
@@ -24,8 +24,8 @@
 #                             ^ source.lapsampler
 #                              ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
 #                                   ^ source.lapsampler
-#                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
-#                                                                  ^^ source.lapsampler
+#                                    ^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                    ^^ source.lapsampler
 >    rest                    : nuts()
 #^^^^ source.lapsampler
 #    ^^^^ source.lapsampler keyword.other.rest.lapsampler

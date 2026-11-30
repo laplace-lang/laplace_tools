@@ -17,12 +17,15 @@ parses, but on purpose it names a package and local files that don't exist
 here, and uses `on(...)`, which is refused inside a kernel line.
 
 **Path changes in the copies**, so that every sampler here checks:
+- `laplace-sample/hybrid_simplex.lapsampler` names `./mala.lapkernel` (its
+  sibling copy) instead of `./../../kernels/mala.lapkernel`;
 - `laplace-sample-ext/population/rwm_ordinary.lapsampler` names
   `../../laplace-sample/rwm.lapkernel` instead of
   `../../../kernels/rwm.lapkernel`.
 
-Every `.lapkernel` and `.lapsampler` under `laplace-sample-ext/` and
-`coverage-ext/` passes `laplace sampler check`.
+Every `.lapkernel` and `.lapsampler` under `laplace-sample/`,
+`laplace-sample-ext/` and `coverage-ext/` passes `laplace sampler check`;
+the LSP test `every_working_fixture_has_no_diagnostics` enforces it.
 
 The assertions that the population names are coloured only inside a
 `uses population` kernel are in `../../grammar-tests/` (`npm run
