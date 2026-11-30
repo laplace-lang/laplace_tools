@@ -589,3 +589,115 @@ fn a_terminal_missing_on_one_path() {
         )],
     );
 }
+
+// ---- Severity (extensions): warnings are warnings --------------------------
+//
+// Since the sampler extensions, the checker returns warnings for files that
+// check (A4: an unguarded @warmup write; C2: a shared archive nobody reads,
+// or read without one). They must reach the editor as warnings, never as
+// errors, and a warning in a kernel must not make a sampler that uses it
+// fail.
+
+/// `KERNEL` with a @warmup counter, written in `step` as `write`.
+fn warmup_kernel(write: &str) -> String {
+    KERNEL.replace(
+        "  step {\n",
+        &format!("  state {{\n    real seen = 0 @warmup;\n  }}\n  step {{\n    {write}\n"),
+    )
+}
+
+/// Every diagnostic is a warning from the checker; their messages.
+fn warnings_only(ds: &[Diagnostic]) -> Vec<String> {
+    for d in ds {
+        assert_eq!(d.severity, Some(DiagnosticSeverity::WARNING), "{d:?}");
+        assert_eq!(d.source.as_deref(), Some(SOURCE));
+    }
+    ds.iter().map(|d| d.message.clone()).collect()
+}
+
+#[test]
+fn an_unguarded_warmup_write_is_a_warning_not_an_error() {
+    let ds = check_kernel(&warmup_kernel("seen += 1;"));
+    let ms = warnings_only(&ds);
+    assert_eq!(ms.len(), 1, "{ms:?}");
+    assert!(
+        ms[0].starts_with("`seen` is a @warmup field written outside `if (is_warmup)`"),
+        "{}",
+        ms[0]
+    );
+    // The squiggle is on the written name, line 8 (0-based) after the
+    // tuning and state blocks: `    seen += 1;`.
+    let r = ds[0].range;
+    assert_eq!(
+        (r.start.line, r.start.character, r.end.line, r.end.character),
+        (8, 4, 8, 8)
+    );
+}
+
+#[test]
+fn a_guarded_warmup_write_has_no_diagnostics() {
+    assert_diagnostics(
+        &check_kernel(&warmup_kernel("if (is_warmup) {\n      seen += 1;\n    }")),
+        &[],
+    );
+}
+
+#[test]
+fn a_sampler_using_a_kernel_that_only_warns_has_no_error() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(
+        tmp.path().join("warm.lapkernel"),
+        warmup_kernel("seen += 1;"),
+    )
+    .unwrap();
+    let ds = check_sampler(tmp.path(), &sampler("rest : adapt(./warm.lapkernel)"));
+    assert!(
+        ds.iter()
+            .all(|d| d.severity != Some(DiagnosticSeverity::ERROR)),
+        "{ds:?}"
+    );
+}
+
+/// A DE-MC population kernel reading `others`, or `shared_archive` too.
+fn population_kernel(reads_archive: bool) -> String {
+    let jump = if reads_archive {
+        "col(shared_archive, 1) - col(others, 1)"
+    } else {
+        "col(others, 2) - col(others, 1)"
+    };
+    format!(
+        "kernel pop uses population {{\n  tuning {{\n    real<lower=0> s = 1 @adapt(step_size, target_accept = 0.25);\n  }}\n  step {{\n    propose(q + s * ({jump}), 0);\n  }}\n}}\n"
+    )
+}
+
+#[test]
+fn population_archive_mismatches_are_warnings() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("demc.lapkernel"), population_kernel(false)).unwrap();
+    std::fs::write(tmp.path().join("demcz.lapkernel"), population_kernel(true)).unwrap();
+    let src = |kernel: &str, archive: &str| {
+        format!(
+            "sampler s {{\n  kernel {{\n    rest : adapt(./{kernel}.lapkernel)\n  }}\n  population {{\n    size = 32;\n{archive}  }}\n}}\n"
+        )
+    };
+    let archive = "    shared_archive {\n      initial = 100;\n    }\n";
+
+    // An archive no kernel reads: it runs, and costs memory.
+    let ds = check_sampler(tmp.path(), &src("demc", archive));
+    let ms = warnings_only(&ds);
+    assert_eq!(ms.len(), 1, "{ms:?}");
+    assert!(
+        ms[0].contains("no kernel reads `shared_archive`"),
+        "{}",
+        ms[0]
+    );
+
+    // A kernel reading shared_archive with no archive declared.
+    let ms = warnings_only(&check_sampler(tmp.path(), &src("demcz", "")));
+    assert_eq!(ms.len(), 1, "{ms:?}");
+    assert!(ms[0].contains("reads `shared_archive`"), "{}", ms[0]);
+
+    // Both matched: nothing to say.
+    assert_diagnostics(&check_sampler(tmp.path(), &src("demcz", archive)), &[]);
+    assert_diagnostics(&check_sampler(tmp.path(), &src("demc", "")), &[]);
+}
