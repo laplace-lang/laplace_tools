@@ -35,6 +35,9 @@ support.
     (`optimize`).
 
   These tests need a `laplace` CLI built from the pinned commit or later.
+- `.lapkernel`: `"` auto-closes (outside comments) and surrounds a
+  selection, for statistic names in `stat("name", x)` and
+  `@adapt(…, stat = "name")`.
 
 ### Added: sampler files, experimental
 

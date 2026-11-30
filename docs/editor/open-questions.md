@@ -2,6 +2,10 @@
 
 ## Open
 
+None.
+
+## Answered
+
 ### Q14: Auto-closing `"` in `.lapkernel` (from Ext Phase 1)
 
 `.lapkernel` has had strings since extensions A3, for statistic names:
@@ -19,7 +23,7 @@ language has no strings". That reason is now out of date.
 **Recommendation: (a).** Strings are short names, so a closing quote is
 always wanted. `.lapsampler` has no strings and stays as it is.
 
-## Answered
+**Answer (2026-11-30): (a).** Done in Ext Phase 1 (the Q14 commit).
 
 ### Q10: Base branch and laplace pin for the extension work (from Ext Phase 0)
 
