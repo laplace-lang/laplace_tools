@@ -1,0 +1,50 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief Moves to the first member of the other half (extensions C2 split-half test fixture)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// Not a sampler: a probe of the runner's update order. Half A moves to
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// half B's first member, then half B moves to half A's first member's
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// *new* position. Sequential halves therefore leave every member at the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// same point after one iteration; a simultaneous (Jacobi) update would
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// leave two points.
+#^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel copy_half uses population {
+#^^^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel meta.kernel.population.lapkernel
+#       ^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.type.kernel.lapkernel
+#                ^ source.lapkernel meta.kernel.population.lapkernel
+#                 ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.modifier.uses.lapkernel
+#                     ^ source.lapkernel meta.kernel.population.lapkernel
+#                      ^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel storage.modifier.population.lapkernel
+#                                ^ source.lapkernel meta.kernel.population.lapkernel
+#                                 ^ source.lapkernel meta.kernel.population.lapkernel punctuation.section.block.begin.lapkernel
+>  step {
+#^^ source.lapkernel meta.kernel.population.lapkernel
+#  ^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.block.lapkernel
+#      ^ source.lapkernel meta.kernel.population.lapkernel
+#       ^ source.lapkernel meta.kernel.population.lapkernel
+>    move(col(others, 1));
+#^^^^ source.lapkernel meta.kernel.population.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.terminal.lapkernel
+#        ^ source.lapkernel meta.kernel.population.lapkernel
+#         ^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.function.laplace
+#            ^ source.lapkernel meta.kernel.population.lapkernel
+#             ^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.population.lapkernel
+#                   ^^ source.lapkernel meta.kernel.population.lapkernel
+#                     ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                      ^^^^ source.lapkernel meta.kernel.population.lapkernel
+>  }
+#^^ source.lapkernel meta.kernel.population.lapkernel
+#  ^ source.lapkernel meta.kernel.population.lapkernel
+>}
+#^ source.lapkernel meta.kernel.population.lapkernel punctuation.section.block.end.lapkernel
+>

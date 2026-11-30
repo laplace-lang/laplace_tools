@@ -1,0 +1,51 @@
+>// Extensions C3: demcz on the reference suite and SBC
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// (laplace sampler test; draw counts in demcz_suite.test.toml).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler demcz_suite {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#                   ^^^ source.lapsampler
+>  kernel {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+>    rest : adapt(./demcz.lapkernel)
+#^^^^ source.lapsampler
+#    ^^^^ source.lapsampler keyword.other.rest.lapsampler
+#        ^ source.lapsampler
+#         ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#          ^ source.lapsampler
+#           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                ^ source.lapsampler
+#                 ^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                  ^^ source.lapsampler
+>  }
+#^^^^ source.lapsampler
+>  population {
+#^^ source.lapsampler
+#  ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler keyword.control.block.lapsampler
+#            ^ source.lapsampler meta.block.population.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.begin.lapsampler
+>    size = 10;
+#^^^^ source.lapsampler meta.block.population.lapsampler
+#    ^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#        ^ source.lapsampler meta.block.population.lapsampler
+#         ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#          ^ source.lapsampler meta.block.population.lapsampler
+#           ^^ source.lapsampler meta.block.population.lapsampler constant.numeric.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+>    shared_archive { }
+#^^^^ source.lapsampler meta.block.population.lapsampler
+#    ^^^^^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler keyword.control.block.lapsampler
+#                  ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#                   ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.section.block.begin.lapsampler
+#                    ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#                     ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.section.block.end.lapsampler
+>  }
+#^^ source.lapsampler meta.block.population.lapsampler
+#  ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.end.lapsampler
+>}
+#^^ source.lapsampler
+>

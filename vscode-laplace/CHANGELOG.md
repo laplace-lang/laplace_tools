@@ -5,6 +5,30 @@
 Needs `laplace-lsp` 0.2.0 for the sampler-file features. With an older
 server, sampler files get highlighting and snippets only.
 
+### Added: the sampler extensions, experimental
+
+The sampler extensions in `laplace` 0.3.0 are experimental, and so is this
+support.
+
+- Highlighting in `.lapkernel`:
+  - `@warmup`, `array[]` (a type only before `[]`), and `functions { }`
+    at the top level;
+  - `@adapt(trajectory_length)`, and the `@adapt` arguments `stat`,
+    `target`, `increases`, `gain`, `from` and `factor`, with `"…"`
+    strings and `true`/`false`;
+  - the context values `is_warmup` and `iteration`;
+  - `log_density_hessian`, `hessian_vector`, `stat`, `append`, `select`
+    and `eigendecompose_sym`.
+- **Population kernels.** `kernel <name> uses population {` colours
+  `uses population`. Inside that kernel only, `others`, `others_lp`,
+  `n_others`, `shared_archive` and `n_shared_archive` are context values.
+  Everywhere else they are ordinary names, as in laplace.
+- Highlighting in `.lapsampler`:
+  - `init { optimize(…); metric = …; }`;
+  - the top-level `hessian = finite-diff | autodiff;`;
+  - `population { size; adapt; init_jitter; shared_archive { initial;
+    thin; max; } }`.
+
 ### Added: sampler files, experimental
 
 Custom samplers are experimental in `laplace` 0.3.0, and so is this support.

@@ -1,0 +1,121 @@
+>// Every population setting (grammar coverage, extensions C2). `init { }`
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// cannot be combined with `population { }` yet (Q27): see ext_init.lapsampler.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler ext_population {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#                      ^^^ source.lapsampler
+>  kernel {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+>    rest : adapt(./population_ext.lapkernel)
+#^^^^ source.lapsampler
+#    ^^^^ source.lapsampler keyword.other.rest.lapsampler
+#        ^ source.lapsampler
+#         ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#          ^ source.lapsampler
+#           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                ^ source.lapsampler
+#                 ^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                           ^^ source.lapsampler
+>  }
+#^^^^ source.lapsampler
+>  population {
+#^^ source.lapsampler
+#  ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler keyword.control.block.lapsampler
+#            ^ source.lapsampler meta.block.population.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.begin.lapsampler
+>    size = 32;
+#^^^^ source.lapsampler meta.block.population.lapsampler
+#    ^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#        ^ source.lapsampler meta.block.population.lapsampler
+#         ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#          ^ source.lapsampler meta.block.population.lapsampler
+#           ^^ source.lapsampler meta.block.population.lapsampler constant.numeric.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+>    adapt = per_member;
+#^^^^ source.lapsampler meta.block.population.lapsampler
+#    ^^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#         ^ source.lapsampler meta.block.population.lapsampler
+#          ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#           ^ source.lapsampler meta.block.population.lapsampler
+#            ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler constant.language.setting-value.lapsampler
+#                      ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+>    init_jitter = 0.5;
+#^^^^ source.lapsampler meta.block.population.lapsampler
+#    ^^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#               ^ source.lapsampler meta.block.population.lapsampler
+#                ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#                 ^ source.lapsampler meta.block.population.lapsampler
+#                  ^^^ source.lapsampler meta.block.population.lapsampler constant.numeric.lapsampler
+#                     ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+>    shared_archive {
+#^^^^ source.lapsampler meta.block.population.lapsampler
+#    ^^^^^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler keyword.control.block.lapsampler
+#                  ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#                   ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.section.block.begin.lapsampler
+>      initial = 100;
+#^^^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#      ^^^^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler variable.other.property.setting.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#              ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler keyword.operator.assignment.lapsampler
+#               ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#                ^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler constant.numeric.lapsampler
+#                   ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.terminator.statement.lapsampler
+>      thin = 10;
+#^^^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#      ^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler variable.other.property.setting.lapsampler
+#          ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#           ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler keyword.operator.assignment.lapsampler
+#            ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#             ^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler constant.numeric.lapsampler
+#               ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.terminator.statement.lapsampler
+>      max = 1000;
+#^^^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#      ^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler variable.other.property.setting.lapsampler
+#         ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#          ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler keyword.operator.assignment.lapsampler
+#           ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#            ^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler constant.numeric.lapsampler
+#                ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.terminator.statement.lapsampler
+>    }
+#^^^^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler
+#    ^ source.lapsampler meta.block.population.lapsampler meta.block.shared-archive.lapsampler punctuation.section.block.end.lapsampler
+>  }
+#^^ source.lapsampler meta.block.population.lapsampler
+#  ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.end.lapsampler
+>  warmup { iterations = 500; }
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+#           ^^^^^^^^^^ source.lapsampler variable.other.property.setting.lapsampler
+#                     ^ source.lapsampler
+#                      ^ source.lapsampler keyword.operator.assignment.lapsampler
+#                       ^ source.lapsampler
+#                        ^^^ source.lapsampler constant.numeric.lapsampler
+#                           ^ source.lapsampler punctuation.terminator.statement.lapsampler
+#                            ^^^ source.lapsampler
+>  draws { iterations = 500; thin = 1; }
+#^^ source.lapsampler
+#  ^^^^^ source.lapsampler keyword.control.block.lapsampler
+#       ^^^ source.lapsampler
+#          ^^^^^^^^^^ source.lapsampler variable.other.property.setting.lapsampler
+#                    ^ source.lapsampler
+#                     ^ source.lapsampler keyword.operator.assignment.lapsampler
+#                      ^ source.lapsampler
+#                       ^^^ source.lapsampler constant.numeric.lapsampler
+#                          ^ source.lapsampler punctuation.terminator.statement.lapsampler
+#                           ^ source.lapsampler
+#                            ^^^^ source.lapsampler variable.other.property.setting.lapsampler
+#                                ^ source.lapsampler
+#                                 ^ source.lapsampler keyword.operator.assignment.lapsampler
+#                                  ^ source.lapsampler
+#                                   ^ source.lapsampler constant.numeric.lapsampler
+#                                    ^ source.lapsampler punctuation.terminator.statement.lapsampler
+#                                     ^^^ source.lapsampler
+>}
+#^^ source.lapsampler
+>

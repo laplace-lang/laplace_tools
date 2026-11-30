@@ -1,0 +1,7 @@
+//@laplace
+//@brief Package-level shared functions only (extensions A5): no kernel here.
+functions {
+  real half(real s) {
+    return s / 2;
+  }
+}

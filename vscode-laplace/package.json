@@ -267,8 +267,9 @@
     "check": "tsc --noEmit -p ./",
     "test:unit": "node esbuild.js --tests && node --test out/test",
     "test:grammar": "vscode-tmgrammar-snap \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
+    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.lapkernel\"",
     "test:grammar:update": "vscode-tmgrammar-snap -u \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
-    "test": "npm run check && npm run test:unit && npm run test:grammar && npm run test:bundle",
+    "test": "npm run check && npm run test:unit && npm run test:grammar && npm run test:grammar:assert && npm run test:bundle",
     "package": "npm run compile -- --production && npx --yes @vscode/vsce package --no-dependencies",
     "test:bundle": "npm run compile && node scripts/check-bundle.js"
   },

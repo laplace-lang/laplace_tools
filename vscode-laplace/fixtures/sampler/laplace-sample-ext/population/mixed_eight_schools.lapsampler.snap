@@ -1,0 +1,69 @@
+>// Extensions C3 (plan item 2): a population block next to a NUTS block, on
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// non-centred eight schools. DE-MC moves the hyperparameters from the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// population's other half; NUTS moves each member's school effects with
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// the hyperparameters held fixed. Must pass the eight-schools reference
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// (laplace sampler test; draw counts in mixed_eight_schools.test.toml).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler mixed_eight_schools {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^^^^^^^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#                           ^^^ source.lapsampler
+>  kernel {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+>    block(mu, tau) as hyper : adapt(./demc.lapkernel)
+#^^^^ source.lapsampler
+#    ^^^^^ source.lapsampler keyword.other.block.lapsampler
+#         ^ source.lapsampler punctuation.section.parens.begin.lapsampler
+#          ^^ source.lapsampler variable.parameter.block.lapsampler
+#            ^ source.lapsampler punctuation.separator.comma.lapsampler
+#             ^ source.lapsampler
+#              ^^^ source.lapsampler variable.parameter.block.lapsampler
+#                 ^ source.lapsampler punctuation.section.parens.end.lapsampler
+#                  ^ source.lapsampler
+#                   ^^ source.lapsampler keyword.other.as.lapsampler
+#                     ^ source.lapsampler
+#                      ^^^^^ source.lapsampler entity.name.label.lapsampler
+#                           ^ source.lapsampler
+#                            ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#                             ^ source.lapsampler
+#                              ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                                   ^ source.lapsampler
+#                                    ^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                    ^^ source.lapsampler
+>    block(theta_tilde)      : nuts()
+#^^^^ source.lapsampler
+#    ^^^^^ source.lapsampler keyword.other.block.lapsampler
+#         ^ source.lapsampler punctuation.section.parens.begin.lapsampler
+#          ^^^^^^^^^^^ source.lapsampler variable.parameter.block.lapsampler
+#                     ^ source.lapsampler punctuation.section.parens.end.lapsampler
+#                      ^^^^^^ source.lapsampler
+#                            ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#                             ^ source.lapsampler
+#                              ^^^^ source.lapsampler support.function.builtin.kernel.lapsampler
+#                                  ^^^ source.lapsampler
+>  }
+#^^^^ source.lapsampler
+>  population { size = 8; }
+#^^ source.lapsampler
+#  ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler keyword.control.block.lapsampler
+#            ^ source.lapsampler meta.block.population.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.begin.lapsampler
+#              ^ source.lapsampler meta.block.population.lapsampler
+#               ^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#                   ^ source.lapsampler meta.block.population.lapsampler
+#                    ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#                     ^ source.lapsampler meta.block.population.lapsampler
+#                      ^ source.lapsampler meta.block.population.lapsampler constant.numeric.lapsampler
+#                       ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+#                        ^ source.lapsampler meta.block.population.lapsampler
+#                         ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.end.lapsampler
+>}
+#^^ source.lapsampler
+>

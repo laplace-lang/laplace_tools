@@ -5,7 +5,7 @@
   "fileTypes": [
     "lapsampler"
   ],
-  "comment": "A .lapsampler sampler definition. Built from laplace-sample/src/lapsampler/grammar.pest; see docs/editor/phase-0-report.md section 0.2.2. `library { import pkg }` is the same syntax as in .laplace, so it is included from source.laplace. Everything else is local.",
+  "comment": "A .lapsampler sampler definition. Built from laplace-sample/src/lapsampler/grammar.pest; see docs/editor/phase-0-report.md section 0.2.2. `library { import pkg }` is the same syntax as in .laplace, so it is included from source.laplace. Everything else is local. Extensions (experimental): `init { optimize(...); metric = word; }`, top-level `hessian = word;`, and `population { ...; shared_archive { ... } }` are scoped blocks, so their setting names and value words do not leak into kernel lines.",
   "patterns": [
     {
       "include": "#comments"
@@ -17,7 +17,16 @@
       "include": "source.laplace#library-block"
     },
     {
+      "include": "#init-block"
+    },
+    {
+      "include": "#population-block"
+    },
+    {
       "include": "#section-keywords"
+    },
+    {
+      "include": "#hessian-setting"
     },
     {
       "include": "#settings"
@@ -215,6 +224,184 @@
           "match": ";"
         }
       ]
+    },
+    "init-block": {
+      "comment": "init { optimize(starts = 4, on_failure = restart); metric = hessian; } (extensions B1).",
+      "name": "meta.block.init.lapsampler",
+      "begin": "\\b(init)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#optimize"
+        },
+        {
+          "include": "#word-settings"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "population-block": {
+      "comment": "population { size = 32; adapt = shared; init_jitter = 1; shared_archive { ... } } (extensions C2).",
+      "name": "meta.block.population.lapsampler",
+      "begin": "\\b(population)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#shared-archive-block"
+        },
+        {
+          "include": "#word-settings"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "shared-archive-block": {
+      "comment": "shared_archive { initial = 100; thin = 10; max = 1000; } inside population { } (extensions C2).",
+      "name": "meta.block.shared-archive.lapsampler",
+      "begin": "\\b(shared_archive)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#word-settings"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "optimize": {
+      "comment": "optimize(method = lbfgs, starts = 4, iterations = 2000, on_failure = restart) inside init { } (extensions B1).",
+      "begin": "\\b(optimize)\\s*(\\()",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.optimize.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.parens.begin.lapsampler"
+        }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.parens.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(=)(?!=)\\s*(?:([A-Za-z_][A-Za-z0-9_]*)\\b)?",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.lapsampler"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.lapsampler"
+            },
+            "3": {
+              "name": "constant.language.setting-value.lapsampler"
+            }
+          }
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "word-settings": {
+      "comment": "name = word; or name = number; in init { }, population { } and shared_archive { }. A word value (shared, per_member, hessian, hessian_adapt) is a constant; a number is left to #numbers.",
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(=)(?!=)\\s*(?:([A-Za-z_][A-Za-z0-9_-]*)\\b)?",
+      "captures": {
+        "1": {
+          "name": "variable.other.property.setting.lapsampler"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.lapsampler"
+        },
+        "3": {
+          "name": "constant.language.setting-value.lapsampler"
+        }
+      }
+    },
+    "hessian-setting": {
+      "comment": "Top-level hessian = finite-diff | autodiff; (extensions B1). The word may contain a hyphen.",
+      "match": "\\b(hessian)\\s*(=)(?!=)\\s*([A-Za-z][A-Za-z0-9_-]*)",
+      "captures": {
+        "1": {
+          "name": "variable.other.property.setting.lapsampler"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.lapsampler"
+        },
+        "3": {
+          "name": "constant.language.setting-value.lapsampler"
+        }
+      }
     }
   }
 }

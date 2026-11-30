@@ -5,10 +5,16 @@
   "fileTypes": [
     "lapkernel"
   ],
-  "comment": "A .lapkernel sampler kernel. Built from laplace-sample/src/lapkernel/grammar.pest and the built-in registry (lapkernel/builtins.rs). See docs/editor/phase-0-report.md section 0.2.1 for the token inventory. Rules shared exactly with .laplace are included from source.laplace (operators, function calls). Where the token sets differ, the rules are local: the kernel language has fewer types and control keywords, pi() and e() are functions, not constants, and /* */ comments. Doc comments are local too, because the .laplace rule leaves a doc line's text unscoped.",
+  "comment": "A .lapkernel sampler kernel. Built from laplace-sample/src/lapkernel/grammar.pest and the built-in registry (lapkernel/builtins.rs). See docs/editor/phase-0-report.md section 0.2.1 for the token inventory. Rules shared exactly with .laplace are included from source.laplace (operators, function calls). Where the token sets differ, the rules are local: the kernel language has fewer types and control keywords, pi() and e() are functions, not constants, and /* */ comments. Doc comments are local too, because the .laplace rule leaves a doc line's text unscoped. Extensions (experimental; docs/editor/ext-phase-0-report.md section 0.2): a `kernel <name> uses population {` header opens a scope in which the population context names are coloured; `array` is a type only before `[]`; `uses`, `population`, `array` and the population names are ordinary identifiers everywhere else, as in the pest grammar.",
   "patterns": [
     {
       "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#population-kernel"
     },
     {
       "include": "#kernel-header"
@@ -18,6 +24,12 @@
     },
     {
       "include": "#adapt-tag"
+    },
+    {
+      "include": "#warmup-tag"
+    },
+    {
+      "include": "#array-type"
     },
     {
       "include": "#types"
@@ -107,13 +119,19 @@
       ]
     },
     "kernel-header": {
-      "match": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "match": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(uses)\\s+(population)\\b)?",
       "captures": {
         "1": {
           "name": "keyword.control.block.kernel.lapkernel"
         },
         "2": {
           "name": "entity.name.type.kernel.lapkernel"
+        },
+        "3": {
+          "name": "storage.modifier.uses.lapkernel"
+        },
+        "4": {
+          "name": "storage.modifier.population.lapkernel"
         }
       }
     },
@@ -122,7 +140,7 @@
       "match": "\\b(tuning|state|init|functions|step)\\b(?=\\s*\\{)"
     },
     "adapt-tag": {
-      "comment": "@adapt(step_size, target_accept = 0.574) or @adapt(metric), after a tuning declaration.",
+      "comment": "@adapt(step_size, target_accept = 0.574), @adapt(step_size, stat = \"name\", target = x, increases = true, gain = g), @adapt(metric) or @adapt(trajectory_length, from = \"ess\", factor = x), after a tuning declaration.",
       "begin": "(@adapt)\\s*(\\()",
       "beginCaptures": {
         "1": {
@@ -144,7 +162,7 @@
         },
         {
           "name": "constant.language.adapt-kind.lapkernel",
-          "match": "\\b(step_size|metric)\\b(?!\\s*=)"
+          "match": "\\b(step_size|metric|trajectory_length)\\b(?!\\s*=)"
         },
         {
           "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?==(?!=))",
@@ -153,6 +171,13 @@
               "name": "variable.parameter.adapt.lapkernel"
             }
           }
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "name": "constant.language.boolean.lapkernel",
+          "match": "\\b(true|false)\\b"
         },
         {
           "include": "#parens"
@@ -190,15 +215,15 @@
     },
     "context-functions": {
       "name": "support.function.context.lapkernel",
-      "match": "\\b(log_density_grad|log_density|leapfrog)\\b(?=\\s*\\()"
+      "match": "\\b(log_density_hessian|hessian_vector|log_density_grad|log_density|leapfrog)\\b(?=\\s*\\()"
     },
     "builtin-functions": {
       "name": "support.function.builtin.lapkernel",
-      "match": "\\b(std_normal_rng|normal_rng|uniform_rng|normal_lpdf|std_normal_lpdf|dot_product|sum|rep_vector|exp|log|sqrt|square|abs|inv|inv_sqrt|inv_square|expm1|log1p|log1m|log1p_exp|log1m_exp|inv_logit|logit|log_inv_logit|log1m_inv_logit|tanh|fmin|fmax|log_diff_exp|log_sum_exp|max|min|mean|dot_self|norm2|squared_distance|softmax|log_softmax|is_inf|is_nan|pi|e|negative_infinity|positive_infinity)\\b(?=\\s*\\()"
+      "match": "\\b(stat|append|select|eigendecompose_sym|std_normal_rng|normal_rng|uniform_rng|normal_lpdf|std_normal_lpdf|dot_product|sum|rep_vector|exp|log|sqrt|square|abs|inv|inv_sqrt|inv_square|expm1|log1p|log1m|log1p_exp|log1m_exp|inv_logit|logit|log_inv_logit|log1m_inv_logit|tanh|fmin|fmax|log_diff_exp|log_sum_exp|max|min|mean|dot_self|norm2|squared_distance|softmax|log_softmax|is_inf|is_nan|pi|e|negative_infinity|positive_infinity)\\b(?=\\s*\\()"
     },
     "context-values": {
       "name": "constant.language.context.lapkernel",
-      "match": "\\b(q|lp|grad|dim|metric)\\b"
+      "match": "\\b(q|lp|grad|dim|metric|is_warmup|iteration)\\b"
     },
     "tuple-index": {
       "match": "(?<=[A-Za-z0-9_)\\]])(\\.)([0-9]+)",
@@ -225,6 +250,102 @@
       "comment": ".* and ./ (source.laplace#operators has only their compound-assignment forms).",
       "name": "keyword.operator.elementwise.lapkernel",
       "match": "\\.\\*|\\./"
+    },
+    "population-kernel": {
+      "comment": "kernel <name> uses population { ... } (extensions C2). The body is a scope so that the population context names are coloured only here; inner braces are balanced by #population-braces. A header split over lines falls back to #kernel-header: no context colour, nothing else lost.",
+      "name": "meta.kernel.population.lapkernel",
+      "begin": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(uses)\\s+(population)\\b\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.kernel.lapkernel"
+        },
+        "2": {
+          "name": "entity.name.type.kernel.lapkernel"
+        },
+        "3": {
+          "name": "storage.modifier.uses.lapkernel"
+        },
+        "4": {
+          "name": "storage.modifier.population.lapkernel"
+        },
+        "5": {
+          "name": "punctuation.section.block.begin.lapkernel"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapkernel"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#population-context"
+        },
+        {
+          "include": "#population-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "population-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#population-context"
+        },
+        {
+          "include": "#population-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "population-context": {
+      "comment": "Read-only context values of a `uses population` kernel (extensions C2). Only included inside #population-kernel.",
+      "name": "constant.language.context.population.lapkernel",
+      "match": "\\b(others_lp|others|n_others|shared_archive|n_shared_archive)\\b"
+    },
+    "strings": {
+      "comment": "A statistic's name: stat(\"accept\", a), @adapt(..., stat = \"accept\") (extensions A3). One line, no escapes.",
+      "name": "string.quoted.double.lapkernel",
+      "match": "\"[^\"\\n]*\""
+    },
+    "warmup-tag": {
+      "comment": "A state field written only during warmup (extensions A4).",
+      "name": "storage.type.annotation.warmup.lapkernel",
+      "match": "@warmup\\b"
+    },
+    "array-type": {
+      "comment": "array[] T, a growable array (extensions A4). `array` is not reserved: it is a type only before [].",
+      "match": "\\b(array)\\s*(\\[)\\s*(\\])",
+      "captures": {
+        "1": {
+          "name": "storage.type.lapkernel"
+        },
+        "2": {
+          "name": "punctuation.definition.array.begin.lapkernel"
+        },
+        "3": {
+          "name": "punctuation.definition.array.end.lapkernel"
+        }
+      }
     }
   }
 }

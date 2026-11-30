@@ -1,0 +1,134 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief An ordinary kernel: the population names are plain identifiers here
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param eps Step size
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#            ^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// Not `uses population`, so others, others_lp, n_others, shared_archive and
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// n_shared_archive are ordinary local names, and so are uses, population
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// and array (none is reserved). The grammar snapshot must not colour them.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel ordinary_names {
+#^^^^^^ source.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel
+#       ^^^^^^^^^^^^^^ source.lapkernel entity.name.type.kernel.lapkernel
+#                     ^^^ source.lapkernel
+>  tuning {
+#^^ source.lapkernel
+#  ^^^^^^ source.lapkernel keyword.control.block.lapkernel
+#        ^^^ source.lapkernel
+>    real<lower=0> eps = 0.5;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^^^^^ source.lapkernel
+#                      ^ source.lapkernel keyword.operator.laplace
+#                       ^ source.lapkernel
+#                        ^^^ source.lapkernel constant.numeric.lapkernel
+#                           ^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  step {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel keyword.control.block.lapkernel
+#      ^^^ source.lapkernel
+>    vector[dim] others = q;
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel
+#           ^^^ source.lapkernel constant.language.context.lapkernel
+#              ^^^^^^^^^ source.lapkernel
+#                       ^ source.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel
+#                         ^ source.lapkernel constant.language.context.lapkernel
+#                          ^^ source.lapkernel
+>    real others_lp = lp;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^^^^^^^^^^^ source.lapkernel
+#                   ^ source.lapkernel keyword.operator.laplace
+#                    ^ source.lapkernel
+#                     ^^ source.lapkernel constant.language.context.lapkernel
+#                       ^^ source.lapkernel
+>    int n_others = dim;
+#^^^^ source.lapkernel
+#    ^^^ source.lapkernel storage.type.lapkernel
+#       ^^^^^^^^^^ source.lapkernel
+#                 ^ source.lapkernel keyword.operator.laplace
+#                  ^ source.lapkernel
+#                   ^^^ source.lapkernel constant.language.context.lapkernel
+#                      ^^ source.lapkernel
+>    real shared_archive = 1;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^^^^^^^^^^^^^^^^ source.lapkernel
+#                        ^ source.lapkernel keyword.operator.laplace
+#                         ^ source.lapkernel
+#                          ^ source.lapkernel constant.numeric.lapkernel
+#                           ^^ source.lapkernel
+>    int n_shared_archive = 2;
+#^^^^ source.lapkernel
+#    ^^^ source.lapkernel storage.type.lapkernel
+#       ^^^^^^^^^^^^^^^^^^ source.lapkernel
+#                         ^ source.lapkernel keyword.operator.laplace
+#                          ^ source.lapkernel
+#                           ^ source.lapkernel constant.numeric.lapkernel
+#                            ^^ source.lapkernel
+>    real uses = 1;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^^^^^^ source.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel
+#                ^ source.lapkernel constant.numeric.lapkernel
+#                 ^^ source.lapkernel
+>    real population = 2;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^^^^^^^^^^^^ source.lapkernel
+#                    ^ source.lapkernel keyword.operator.laplace
+#                     ^ source.lapkernel
+#                      ^ source.lapkernel constant.numeric.lapkernel
+#                       ^^ source.lapkernel
+>    real array = uses + population;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^^^^^^^ source.lapkernel
+#               ^ source.lapkernel keyword.operator.laplace
+#                ^^^^^^ source.lapkernel
+#                      ^ source.lapkernel keyword.operator.laplace
+#                       ^^^^^^^^^^^^^ source.lapkernel
+>    propose(others + eps * array * std_normal_rng(n_others), 0);
+#^^^^ source.lapkernel
+#    ^^^^^^^ source.lapkernel keyword.control.terminal.lapkernel
+#           ^^^^^^^^ source.lapkernel
+#                   ^ source.lapkernel keyword.operator.laplace
+#                    ^^^^^ source.lapkernel
+#                         ^ source.lapkernel keyword.operator.laplace
+#                          ^^^^^^^ source.lapkernel
+#                                 ^ source.lapkernel keyword.operator.laplace
+#                                  ^ source.lapkernel
+#                                   ^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                                 ^^^^^^^^^^^^ source.lapkernel
+#                                                             ^ source.lapkernel constant.numeric.lapkernel
+#                                                              ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>
