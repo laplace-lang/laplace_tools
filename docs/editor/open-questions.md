@@ -2,7 +2,37 @@
 
 ## Open
 
-None.
+### Q15: Moving the laplace pin to `v0.3.0` and to the `editor` exports (from Ext Phase 3)
+
+**Where things stand:**
+- `laplace-lsp` pins laplace `b841a1f`. That commit is on `origin/main`
+  and contains the sampler extensions (C1–C4) and the 0.3 guide, so the
+  pin satisfies the plan ("the commit that contains C3").
+- laplace `main` is now `fac7d14` locally: the merge of
+  `editor-api/ext-symbols`, which re-exports `init_items`,
+  `init_settings`, `sampler_settings` and `sampler_sections` from
+  `editor`. **It is not pushed.** Cargo fetches the pinned commit from
+  GitHub, so pinning `fac7d14` now would break every build and CI run.
+- Until the pin moves, `features.rs` imports those four tables from
+  `laplace_sampler_syntax::symbols`, which also works at `fac7d14`. I
+  checked the LSP against the branch with a local cargo patch: all tests
+  pass.
+- `v0.3.0` is not tagged.
+
+**Steps, in order:**
+1. Push laplace `main` (`fac7d14`). (Yours to do or approve.)
+2. One commit in laplace_tools: both `rev`s to `fac7d14`,
+   `cargo update -p laplace -p laplace-sampler-syntax`, and the
+   `symbols::` import in `features.rs` moved to `editor::`. Checks as
+   usual.
+3. When `v0.3.0` exists, `tag = "v0.3.0"` instead of `rev`, as Q7 did
+   for the base plan. If the tag is not `fac7d14` or a descendant with no
+   sampler changes, rerun the Ext Phase 2 manual checklist.
+
+**Recommendation:** do step 2 right after step 1, and step 3 with the
+laplace release. Step 2 is not required: without it nothing breaks, the
+LSP just keeps one import from `symbols::`.
+
 
 ## Answered
 

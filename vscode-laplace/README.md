@@ -225,6 +225,12 @@ If `laplace-lsp` isn't found, syntax highlighting still works (it's a
 static grammar), but semantic coloring, autocomplete, and diagnostics
 will not.
 
+For sampler files (`.lapkernel`, `.lapsampler`, experimental) you need
+`laplace-lsp` 0.2.0 or later. The checker is built into the server, so it
+understands the sampler extensions of `laplace` 0.3.0 whatever `laplace`
+CLI you have installed. Running a sampler, and `laplace sampler check
+--model`, need the `laplace` 0.3.0 CLI.
+
 ## Extension Settings
 
 This extension contributes the following settings:
