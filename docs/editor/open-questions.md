@@ -2,7 +2,22 @@
 
 ## Open
 
-None.
+### Q14: Auto-closing `"` in `.lapkernel` (from Ext Phase 1)
+
+`.lapkernel` has had strings since extensions A3, for statistic names:
+`stat("accept", a)` and `@adapt(step_size, stat = "accept", ...)`.
+
+The language configuration doesn't auto-close `"`, and
+`src/test/kernelLanguages.test.ts` asserts that, with the reason "the
+language has no strings". That reason is now out of date.
+
+**Options:**
+- **(a)** Auto-close `"` everywhere except in comments, and update the
+  test.
+- **(b)** Keep things as they are, and only update the test's reason.
+
+**Recommendation: (a).** Strings are short names, so a closing quote is
+always wanted. `.lapsampler` has no strings and stays as it is.
 
 ## Answered
 
