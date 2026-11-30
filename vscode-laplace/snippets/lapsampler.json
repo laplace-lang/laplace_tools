@@ -26,5 +26,39 @@
     "body": [
       "adapt(${1:mala()}, target_accept = ${2:0.574})$0"
     ]
+  },
+  "population": {
+    "prefix": ["population"],
+    "description": "Experimental. Run each chain as a population of interacting members (for uses population kernels). size is required; adapt = shared pools the adaptation over members.",
+    "body": [
+      "population {",
+      "  size = ${1:32};",
+      "  adapt = ${2|shared,per_member|};",
+      "  init_jitter = ${3:0.1};",
+      "}$0"
+    ]
+  },
+  "population with a shared archive": {
+    "prefix": ["population-archive"],
+    "description": "Experimental. A population whose kernels read shared_archive (DE-MC-Z): the archive is seeded with initial draws, grows every thin iterations during warmup, keeps at most max, and is frozen after warmup. Defaults: initial 10 * d, thin 10, max 1000 * ceil(d / 10).",
+    "body": [
+      "population {",
+      "  size = ${1:32};",
+      "  shared_archive {",
+      "    initial = ${2:100};",
+      "    thin = ${3:10};",
+      "    max = ${4:1000};",
+      "  }",
+      "}$0"
+    ]
+  },
+  "init with optimize": {
+    "prefix": ["init"],
+    "description": "Experimental. Start each chain at a mode: L-BFGS from random starts. on_failure = restart tries new starts, error stops the run.",
+    "body": [
+      "init {",
+      "  optimize(starts = ${1:4}, on_failure = ${2|restart,error|});",
+      "}$0"
+    ]
   }
 }

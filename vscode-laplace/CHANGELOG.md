@@ -28,6 +28,13 @@ support.
   - the top-level `hessian = finite-diff | autodiff;`;
   - `population { size; adapt; init_jitter; shared_archive { initial;
     thin; max; } }`.
+- Snippets, each checked by `laplace sampler check` with no warning:
+  - `.lapkernel`: `kernel-population` (a DE-MC population kernel),
+    `adapt-stat` (`@adapt(step_size, stat = …)`) and `stat`;
+  - `.lapsampler`: `population`, `population-archive` and `init`
+    (`optimize`).
+
+  These tests need a `laplace` CLI built from the pinned commit or later.
 
 ### Added: sampler files, experimental
 
