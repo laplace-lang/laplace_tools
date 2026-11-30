@@ -107,10 +107,10 @@ Names are documented where they are used:
 
 | Feature | `.lapkernel` | `.lapsampler` |
 |---|---|---|
-| Hover | built-ins (`q`, `grad`, `log_density_grad`, `propose`, ...): signatures, doc, random numbers drawn | kernels (what `laplace sampler doc` prints: doc comment, tuning values with `@adapt` tags, `propose`/`move`), combinators, a kernel's settings |
+| Hover | built-ins (`q`, `grad`, `log_density_grad`, `propose`, ...): signatures, doc, random numbers drawn; `@adapt` tags and their arguments | kernels (what `laplace sampler doc` prints: doc comment, tuning values with `@adapt` tags, `propose`/`move`), combinators, a kernel's settings |
 | Completion | built-ins in any block; in `tuning { }` only those a default may use | `block` / `rest`; the model's parameters inside `block(...)`; kernels (built-in, `package::kernel`, local files) and combinators wherever a kernel goes; a kernel's settings inside its parentheses, with defaults |
 | Go to definition | | a kernel's `.lapkernel` (a path dependency's own file); a built-in's Rust source, opened read-only |
-| Signature help | | combinators, and kernel calls with each setting's default |
+| Signature help | built-in function calls, with every overload | combinators, and kernel calls with each setting's default |
 
 Inside `block(...)`, completion offers the model's parameters that no
 other block names yet. A `.lapsampler` doesn't name its model, so the
@@ -124,6 +124,43 @@ editor uses, in order:
 Only the names written in the model's `parameters { }` block are offered.
 The check that every parameter is in exactly one block is still
 `laplace sampler check --model`.
+
+### Sampler extensions (experimental)
+
+The extensions in `laplace` 0.3.0 are covered by highlighting, snippets,
+diagnostics, hover, completion and signature help. All doc text comes from
+laplace itself, so it matches `laplace sampler doc` and the guide.
+
+- **Kernels:**
+  - `@warmup` state fields, `array[] T` with `append`, `is_warmup` and
+    `iteration`, `stat("name", x)`, `select`, `eigendecompose_sym`,
+    `log_density_hessian` and `hessian_vector` have hover, completion and
+    signature help (all overloads, the one that fits the arguments first).
+  - Hovering any `@adapt` argument (`stat`, `target`, `increases`, `gain`,
+    `from`, `factor`) shows its tag's doc, including
+    `@adapt(trajectory_length)`.
+  - In `@adapt(…, stat = "|")`, completion offers the names the kernel
+    reports with `stat("…", …)`. Typing `"` triggers it.
+  - **Population kernels** (`kernel <name> uses population { }`): `others`,
+    `others_lp`, `n_others`, `shared_archive` and `n_shared_archive` are
+    highlighted, hovered and completed only inside such a kernel, and not
+    in its tuning defaults. In an ordinary kernel they are your own names.
+    Hovering `uses population` lists them.
+  - Warnings (an unguarded write to a `@warmup` field, a population kernel
+    reading an archive the sampler does not keep) are shown as warnings,
+    not errors.
+- **Samplers:**
+  - `init { optimize(…); metric = …; }`: hover, completion of the
+    `optimize` arguments and of each setting's words, signature help on
+    `optimize(`.
+  - `population { size; adapt; init_jitter; shared_archive { … } }`:
+    hover with each setting's default and words; completion offers the
+    settings not yet written, then the words (`adapt = shared |
+    per_member`).
+  - The top-level `hessian = finite-diff | autodiff;`: hover and word
+    completion.
+- **Snippets:** `kernel-population`, `adapt-stat` and `stat` in kernels;
+  `population`, `population-archive` and `init` in samplers.
 
 ## Math symbols
 
@@ -231,7 +268,11 @@ This is an early release. Not yet supported:
   a function's `@brief` in a completion item, so the hover is currently the
   only place a formula can appear.
 - Signature help for `.laplace` calls. Signature help exists only in
-  `.lapsampler` files (combinators and kernel calls).
+  sampler files: `.lapsampler` (combinators, kernel calls, `optimize`) and
+  `.lapkernel` (built-in functions).
+- Sampler files: overloads are chosen by argument count only (there is no
+  type information), so for `select` the first overload is shown and the
+  others are a page away.
 - Sampler files: block coverage (every model parameter in exactly one
   block) is checked by `laplace sampler check --model`, not the editor.
   Parameter names in `block(...)` come from a guessed model; see

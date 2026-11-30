@@ -38,6 +38,12 @@ support.
 - `.lapkernel`: `"` auto-closes (outside comments) and surrounds a
   selection, for statistic names in `stat("name", x)` and
   `@adapt(…, stat = "name")`.
+- Hover, completion and signature help for all of the above, from
+  `laplace-lsp` 0.2.0 (its CHANGELOG has the details). Population names
+  are completed and hovered only inside a `uses population` kernel;
+  `stat = "` offers the kernel's own statistic names; the `init`,
+  `population` and `shared_archive` settings complete with their words.
+- README: a "Sampler extensions" section.
 
 ### Added: sampler files, experimental
 
