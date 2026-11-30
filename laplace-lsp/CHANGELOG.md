@@ -2,6 +2,41 @@
 
 ## 0.2.0 (unreleased)
 
+### Added: hover, completion and signature help for the sampler extensions, experimental
+
+All of the text comes from laplace's editor API, as for the rest of the
+sampler support.
+
+- **Hover:**
+  - the population context values, inside a `uses population` kernel
+    only, and `uses population` itself;
+  - `@warmup` and `array[]`;
+  - every `@adapt` argument (`stat`, `target`, `increases`, `gain`,
+    `from`, `factor`), which shows its tag's doc. The doc warns that
+    MCLMC is approximate, and `log_density_hessian`'s that a full Hessian
+    is for small models;
+  - `init`, `optimize` and its arguments, and `metric =`;
+  - `population`, `shared_archive` and their settings, with defaults and
+    words;
+  - the top-level `hessian`.
+- **Hover in kernels finds names inside expressions**, such as `q[1]` or
+  `a*dim`. Before, an index or an operator right after a name hid it.
+- **Completion:**
+  - the population context values, offered only inside a
+    `uses population` kernel (not in tuning defaults, and never in an
+    ordinary kernel, where those names are the user's own);
+  - in `@adapt(…, stat = "|`, the statistic names the kernel reports
+    with `stat("…")`. `"` is a new trigger character, which `.laplace`
+    ignores;
+  - the settings and value words of `population { }`,
+    `shared_archive { }` and `init { }` (with `optimize(…)` arguments and
+    their words), each offered once;
+  - the words after the top-level `hessian =`.
+- **Signature help** in `.lapkernel`, for every built-in function call:
+  all overloads, with the one that fits the arguments active, for
+  example `log_density_hessian`, `hessian_vector`, `select` and
+  `eigendecompose_sym`. Also for `optimize(…)` in `init { }`.
+
 ### Changed: laplace pinned to `b841a1f` (the sampler extensions)
 
 - The checker now knows the sampler extensions, all experimental:

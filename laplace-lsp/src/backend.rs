@@ -132,7 +132,7 @@ impl LanguageServer for Backend {
                     // `:` for `pkg::`. The rest are for sampler files only
                     // (a setting after `(` or `,`, a path after `/`); a
                     // .laplace request they trigger answers nothing.
-                    trigger_characters: Some([":", "(", ",", "/"].map(String::from).to_vec()),
+                    trigger_characters: Some([":", "(", ",", "/", "\""].map(String::from).to_vec()),
                     resolve_provider: Some(false),
                     ..Default::default()
                 }),
@@ -307,13 +307,19 @@ impl LanguageServer for Backend {
 
     async fn signature_help(&self, params: SignatureHelpParams) -> Result<Option<SignatureHelp>> {
         let uri = params.text_document_position_params.text_document.uri;
-        if Language::for_uri(&uri) != Some(Language::Sampler) {
+        let language = Language::for_uri(&uri);
+        if language.is_none() {
             return Ok(None);
         }
         let position = params.text_document_position_params.position;
         let Some(text) = self.documents.get(&uri).map(|entry| entry.clone()) else {
             return Ok(None);
         };
+        if language == Some(Language::Kernel) {
+            let offset = position::position_to_offset(&text, position);
+            return Ok(features::kernel_signature_help(&text, offset)
+                .map(|(sigs, active, arg)| signature_help_of(sigs, active, Some(arg))));
+        }
         Ok(sampler_signature_help(&uri, text, position).await)
     }
 
@@ -587,35 +593,51 @@ async fn sampler_signature_help(
     let offset = position::position_to_offset(&text, position);
     let index = sampler_index(uri, Language::Sampler).await?;
     let sig = features::signature_help(&text, offset, &index)?;
-    // Parameter labels are [start, end) offsets into the label, in UTF-16
-    // code units.
-    let utf16 = |byte: usize| sig.label[..byte].encode_utf16().count() as u32;
-    let parameters = sig
-        .parameters
-        .iter()
-        .map(|(range, doc)| ParameterInformation {
-            label: ParameterLabel::LabelOffsets([utf16(range.start), utf16(range.end)]),
-            documentation: doc.clone().map(|value| {
-                Documentation::MarkupContent(MarkupContent {
-                    kind: MarkupKind::Markdown,
-                    value,
+    let active = sig.active;
+    Some(signature_help_of(vec![sig], 0, active))
+}
+
+/// LSP signature help for `signatures`, `active` being the one shown first.
+fn signature_help_of(
+    signatures: Vec<features::Signature>,
+    active: usize,
+    active_parameter: Option<usize>,
+) -> SignatureHelp {
+    let information = signatures
+        .into_iter()
+        .map(|sig| {
+            // Parameter labels are [start, end) offsets into the label, in
+            // UTF-16 code units.
+            let utf16 = |byte: usize| sig.label[..byte].encode_utf16().count() as u32;
+            let parameters = sig
+                .parameters
+                .iter()
+                .map(|(range, doc)| ParameterInformation {
+                    label: ParameterLabel::LabelOffsets([utf16(range.start), utf16(range.end)]),
+                    documentation: doc.clone().map(|value| {
+                        Documentation::MarkupContent(MarkupContent {
+                            kind: MarkupKind::Markdown,
+                            value,
+                        })
+                    }),
                 })
-            }),
+                .collect();
+            SignatureInformation {
+                label: sig.label.clone(),
+                documentation: sig.documentation.map(|value| {
+                    Documentation::MarkupContent(MarkupContent {
+                        kind: MarkupKind::Markdown,
+                        value,
+                    })
+                }),
+                parameters: Some(parameters),
+                active_parameter: sig.active.map(|a| a as u32),
+            }
         })
         .collect();
-    Some(SignatureHelp {
-        signatures: vec![SignatureInformation {
-            label: sig.label.clone(),
-            documentation: sig.documentation.map(|value| {
-                Documentation::MarkupContent(MarkupContent {
-                    kind: MarkupKind::Markdown,
-                    value,
-                })
-            }),
-            parameters: Some(parameters),
-            active_parameter: sig.active.map(|a| a as u32),
-        }],
-        active_signature: Some(0),
-        active_parameter: sig.active.map(|a| a as u32),
-    })
+    SignatureHelp {
+        signatures: information,
+        active_signature: Some(active as u32),
+        active_parameter: active_parameter.map(|a| a as u32),
+    }
 }

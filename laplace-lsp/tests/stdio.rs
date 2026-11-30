@@ -603,3 +603,64 @@ fn block_completes_the_sibling_models_parameters() {
     drop(child.stdin.take());
     assert!(child.wait().unwrap().success());
 }
+
+#[test]
+fn kernel_signature_help_and_quote_triggered_stat_names() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut child, mut out) = initialized();
+    let kernel = format!("file://{}/k.lapkernel", tmp.path().display());
+    open(
+        &mut child,
+        &kernel,
+        "lapkernel",
+        "kernel k {\n  tuning {\n    real<lower=0> e = 1 @adapt(step_size, stat = \"\", target = 0.5);\n  }\n  step {\n    stat(\"rate\", 0.5);\n    real s = select(1, \n    propose(q, 0);\n  }\n}\n",
+    );
+    // select( has five overloads; the cursor is in the second argument.
+    let h = request(
+        &mut child,
+        &mut out,
+        2,
+        "textDocument/signatureHelp",
+        &kernel,
+        6,
+        24,
+    );
+    assert_eq!(h["signatures"].as_array().unwrap().len(), 5, "{h}");
+    assert_eq!(h["activeSignature"], 0);
+    assert_eq!(h["activeParameter"], 1);
+    assert_eq!(
+        h["signatures"][0]["label"],
+        "real select(real c, real a, real b)"
+    );
+
+    // Typing the opening `"` of `stat = "` offers the reported statistics.
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 3, "method": "textDocument/completion", "params": {
+               "textDocument": {"uri": kernel}, "position": {"line": 2, "character": 50},
+               "context": {"triggerKind": 2, "triggerCharacter": "\""}}}),
+    );
+    let items = response(&mut out, 3)["result"].clone();
+    assert_eq!(items[0]["label"], "rate", "{items}");
+    assert_eq!(items[0]["textEdit"]["newText"], "rate");
+
+    // The new trigger is ignored in a .laplace file.
+    let model = format!("file://{}/m.laplace", tmp.path().display());
+    open(&mut child, &model, "laplace", "model {\n  print(\"\n}\n");
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 4, "method": "textDocument/completion", "params": {
+               "textDocument": {"uri": model}, "position": {"line": 1, "character": 9},
+               "context": {"triggerKind": 2, "triggerCharacter": "\""}}}),
+    );
+    assert_eq!(response(&mut out, 4)["result"], Value::Null);
+
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 9, "method": "shutdown"}),
+    );
+    response(&mut out, 9);
+    send(&mut child, json!({"jsonrpc": "2.0", "method": "exit"}));
+    drop(child.stdin.take());
+    assert!(child.wait().unwrap().success());
+}
