@@ -89,7 +89,7 @@ rerun the Ext Phase 2 manual checklist.
    `laplace/pin-c767226` and Ext Phases 0–3. Merge with a merge commit, not
    a squash, so the commits the phase reports cite stay in history.
 3. CI (`.github/workflows/editor.yml`) must be green:
-   - `lsp`: fmt, clippy, tests (165 at this branch);
+   - `lsp`: fmt, clippy, tests (164 at this branch);
    - `extension`: type check, unit (68), grammar snapshots (59) and
      `test:grammar:assert`, bundle, and snippet tests against the real CLI,
      then the VSIX build.
