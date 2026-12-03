@@ -206,7 +206,7 @@ This extension is a thin client — the actual language intelligence comes
 from **`laplace-lsp`**, a separate binary that must be available on your
 system.
 
-1. Build it from the [laplace_tools](https://github.com/mlatinov/laplace_tools)
+1. Build it from the [laplace_tools](https://github.com/laplace-lang/laplace_tools)
    repo:
    ```bash
    cd laplace-lsp
@@ -301,8 +301,8 @@ the diff.
 
 ## Related
 
-- [laplace](https://github.com/mlatinov/laplace) — the compiler/preprocessor itself
-- [laplace_tools](https://github.com/mlatinov/laplace_tools) — this extension's source, including `laplace-lsp`
+- [laplace](https://github.com/laplace-lang/laplace) — the compiler/preprocessor itself
+- [laplace_tools](https://github.com/laplace-lang/laplace_tools) — this extension's source, including `laplace-lsp`
 
 ## License
 

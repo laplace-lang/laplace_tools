@@ -72,8 +72,8 @@ The items in laplace's `docs/sampler/ext-merge-plan.md` and
 ### 4. `laplace_tools`: pin to the tag (Q15 step 3)
 
 ```toml
-laplace = { git = "https://github.com/mlatinov/laplace", tag = "v0.3.0" }
-laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", tag = "v0.3.0" }
+laplace = { git = "https://github.com/laplace-lang/laplace", tag = "v0.3.0" }
+laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", tag = "v0.3.0" }
 ```
 
 Then `cargo update -p laplace -p laplace-sampler-syntax` and the checks.

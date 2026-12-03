@@ -562,8 +562,8 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "laplace"
-version = "0.3.0"
-source = "git+https://github.com/mlatinov/laplace?rev=b841a1f236204a48bafdcaf2003a1bc47219b0ce#b841a1f236204a48bafdcaf2003a1bc47219b0ce"
+version = "0.4.0"
+source = "git+https://github.com/laplace-lang/laplace?tag=v0.4.0#151b2fda34730764ecb5ed8d12f410dab911d56d"
 dependencies = [
  "clap",
  "semver",
@@ -593,8 +593,8 @@ dependencies = [
 
 [[package]]
 name = "laplace-sampler-syntax"
-version = "0.3.0"
-source = "git+https://github.com/mlatinov/laplace?rev=b841a1f236204a48bafdcaf2003a1bc47219b0ce#b841a1f236204a48bafdcaf2003a1bc47219b0ce"
+version = "0.4.0"
+source = "git+https://github.com/laplace-lang/laplace?tag=v0.4.0#151b2fda34730764ecb5ed8d12f410dab911d56d"
 dependencies = [
  "anyhow",
  "laplace",

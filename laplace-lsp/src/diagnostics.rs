@@ -22,6 +22,7 @@ use laplace::codegen::{self, CodegenError, CodegenOptions};
 use laplace::expand::blocks::BlockExpandError;
 use laplace::expand::macros::MacroExpandError;
 use laplace::parser::blocks::{find_top_level_blocks, BlockKind};
+use laplace::parser::directives::check_directives;
 use laplace::parser::identifiers::check_identifiers;
 use laplace::parser::laplacelib::{self, LaplaceLibError};
 use laplace::parser::library_block::{parse_library_block, ImportStatement, LibraryBlock};
@@ -56,6 +57,9 @@ pub mod code {
     /// A hand-written identifier containing `__`, which laplace reserves
     /// for the names it generates.
     pub const RESERVED_IDENTIFIER: &str = "reserved-identifier";
+    /// An `@<word>` laplace does not know. `@` words are reserved for
+    /// laplace's own constructs (`laplace::parser::directives`).
+    pub const UNKNOWN_DIRECTIVE: &str = "unknown-directive";
     /// A `.laplacelib` definition the compiler rejects: a misplaced `pub`,
     /// or a malformed `@template` / `@macro`.
     pub const LIBRARY_ITEM: &str = "library-item";
@@ -114,9 +118,29 @@ pub fn compute_diagnostics(
         }
     };
 
+    // The compiler checks `@` words right after `__`, in both dialects
+    // (`pipeline::Pass::Parse`, `laplacelib::parse`). `codegen` alone, which
+    // the checks below use, does not, so without this an unknown `@word`
+    // would only surface later as a confusing `stanc` error.
+    let directives_ok = match check_directives(source) {
+        Ok(()) => true,
+        Err(err) => {
+            let range = err.offset..err.offset + 1 + err.word.len();
+            let message = format!("{err}\n  help: {}", err.help());
+            diags.push(diagnostic(
+                source,
+                &starts,
+                range,
+                code::UNKNOWN_DIRECTIVE,
+                message,
+            ));
+            false
+        }
+    };
+
     if dialect.is_library() {
         diags.extend(forbidden_block_diagnostics(source, &starts));
-        if identifiers_ok {
+        if identifiers_ok && directives_ok {
             diags.extend(library_item_diagnostic(source, &starts));
         }
     }
@@ -314,7 +338,8 @@ fn library_item_diagnostic(source: &str, starts: &[usize]) -> Option<Diagnostic>
         | LaplaceLibError::Template { line, column, .. } => (*line, *column),
         LaplaceLibError::ForbiddenBlock { .. }
         | LaplaceLibError::Imports { .. }
-        | LaplaceLibError::ReservedIdentifier { .. } => return None,
+        | LaplaceLibError::ReservedIdentifier { .. }
+        | LaplaceLibError::UnknownDirective { .. } => return None,
     };
     let range = line_range_from(source, line_col_to_offset(source, line, column));
     let message = without_own_location(&err.to_string());
@@ -527,6 +552,7 @@ mod tests {
                 name: "gps".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -560,6 +586,7 @@ mod tests {
                 name: "gps".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -746,6 +773,7 @@ pub real half(real x) {
                 name: "stats".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -937,5 +965,51 @@ generated quantities {
         let diags = compute_diagnostics(source, Dialect::Library, &Lockfile::default(), tmp.path());
         assert_eq!(codes(&diags), vec![code::LIBRARY_ITEM], "{diags:?}");
         assert_eq!(diags[0].range.start.line, 4);
+    }
+
+    // --- `@` words -----------------------------------------------------
+
+    #[test]
+    fn an_unknown_directive_is_flagged_in_both_dialects() {
+        let tmp = tempfile::tempdir().unwrap();
+        for (source, dialect) in [
+            (
+                "@portable\nreal f(real x) { return x; }\n",
+                Dialect::Library,
+            ),
+            (
+                "model {\n  @portable\n  target += 0;\n}\n",
+                Dialect::Laplace,
+            ),
+        ] {
+            let diags = compute_diagnostics(source, dialect, &Lockfile::default(), tmp.path());
+            let found: Vec<_> = diags
+                .iter()
+                .filter(|d| d.code == Some(NumberOrString::String(code::UNKNOWN_DIRECTIVE.into())))
+                .collect();
+            assert_eq!(found.len(), 1, "{dialect:?}: {diags:?}");
+            assert!(found[0]
+                .message
+                .contains("`@portable` is not a laplace construct"));
+            assert!(found[0].message.contains("help:"));
+            let at = source.find('@').unwrap();
+            let starts = line_starts(source);
+            assert_eq!(
+                found[0].range.start,
+                offset_to_position(source, &starts, at)
+            );
+            assert_eq!(
+                found[0].range.end,
+                offset_to_position(source, &starts, at + "@portable".len())
+            );
+        }
+    }
+
+    #[test]
+    fn known_directives_and_at_words_in_comments_are_not_flagged() {
+        let tmp = tempfile::tempdir().unwrap();
+        let source = "/** @laplace\n * @param x a value\n */\npub real f(real x) { return x; }\n// @portable\n";
+        let diags = compute_diagnostics(source, Dialect::Library, &Lockfile::default(), tmp.path());
+        assert!(diags.is_empty(), "{diags:?}");
     }
 }
