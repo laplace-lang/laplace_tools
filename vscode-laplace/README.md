@@ -26,6 +26,10 @@ for `.laplace` files — a source-to-source preprocessor for
   for the active theme.
 - **Laplace patch-1 syntax** — highlighting, snippets and diagnostics; see
   below.
+- **Library tests** (`.laplacetest`, laplace 0.4): highlighting, snippets,
+  and the diagnostics `laplace test --no-run` would give, live, including
+  `stanc` errors mapped back to the test file; completion, hover and
+  go-to-definition for the package under test. See below.
 - **Sampler files** (`.lapkernel`, `.lapsampler`), **experimental**:
   highlighting, snippets, live diagnostics, hover, completion,
   go-to-definition and signature help; see below.
@@ -76,6 +80,24 @@ laplace-level checks above run.
 | `macro` | `.laplacelib` | a `@macro` skeleton with `each` and `: stmt in model` |
 | `use` | `.laplace` | `@use pkg::name(...);` |
 | `expand` | `.laplace` | `@expand pkg::name([...], ...);` |
+
+## Library tests
+
+A library's tests live in `tests/*.laplacetest` next to its `laplace.toml`
+(laplace 0.4, `laplace test`). In the editor:
+
+| You write | You get |
+| --- | --- |
+| `test "name" {` | the header highlighted; snippet `test` |
+| `expect_near(`, `expect_rel_near(`, `expect_eq(`, `expect_true(` | highlighted, completed, and a hover saying when each passes |
+| `mypkg::` | the package's public functions (the package under test is in no lock) |
+| a mistake | the diagnostic `laplace test --no-run` would print, at the same place, as you type |
+
+The diagnostics come from the compiler itself: the test program is built
+the way `laplace test` builds it and, when a `stanc` is found
+(`LAPLACE_STANC`, `stanc` on `PATH`, or the newest `~/.cmdstan`), checked
+by it, with errors mapped back to the test file. Running the tests is still
+`laplace test`.
 
 ## Sampler files (experimental)
 
@@ -225,8 +247,10 @@ If `laplace-lsp` isn't found, syntax highlighting still works (it's a
 static grammar), but semantic coloring, autocomplete, and diagnostics
 will not.
 
-For sampler files (`.lapkernel`, `.lapsampler`, experimental) you need
-`laplace-lsp` 0.2.0 or later. The checker is built into the server, so it
+For test files (`.laplacetest`) and sampler files (`.lapkernel`,
+`.lapsampler`, experimental) you need `laplace-lsp` 0.2.0 or later. It is
+built with the laplace 0.4.0 compiler inside, so it checks exactly what
+`laplace` 0.4.0 checks. The checker is built into the server, so it
 understands the sampler extensions of `laplace` 0.3.0 whatever `laplace`
 CLI you have installed. Running a sampler, and `laplace sampler check
 --model`, need the `laplace` 0.3.0 CLI.

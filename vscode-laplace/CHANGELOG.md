@@ -2,8 +2,28 @@
 
 ## 0.5.0 (unreleased)
 
-Needs `laplace-lsp` 0.2.0 for the sampler-file features. With an older
-server, sampler files get highlighting and snippets only.
+Needs `laplace-lsp` 0.2.0 for the sampler-file features and for test files.
+With an older server, they get highlighting and snippets only.
+
+### Added: library tests (laplace 0.4)
+
+- **`.laplacetest` files** (a library's `tests/*.laplacetest`): a language
+  of their own, with the Laplace file icon. Highlighting for `test "<name>"
+  { }` headers and the assertions `expect_true`, `expect_eq`, `expect_near`
+  and `expect_rel_near`; test bodies highlight as Stan, like a `.laplace`
+  file. A reserved `@attribute` before `test` is marked invalid.
+- Live diagnostics, completion, hover and go-to-definition for test files
+  (from `laplace-lsp` 0.2.0; see its changelog).
+- Snippets: `test`, one per assertion, and `library`.
+- Math symbols (when turned on) are drawn in test files too.
+
+### Added: `/** ... */` comments (laplace 0.4)
+
+- `/* ... */` block comments highlight as comments in `.laplace`,
+  `.laplacelib` and `.laplacetest`. They used to highlight as code.
+- A `/** ... */` block is a documentation comment, as in laplace 0.4, with
+  `@laplace` and the doc tags highlighted like the `//` form.
+- Toggle Block Comment works in these files.
 
 ### Added: the sampler extensions, experimental
 

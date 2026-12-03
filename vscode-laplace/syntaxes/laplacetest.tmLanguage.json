@@ -1,0 +1,65 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "laplacetest",
+  "scopeName": "source.laplacetest",
+  "fileTypes": [
+    "laplacetest"
+  ],
+  "comment": "A library's test file (laplace 0.4): `test \"<name>\" { ... }` items and an optional `library { }` block. A test body is ordinary Stan statements, so everything but the test header and the assertions comes from `source.laplace`. An `@word` before `test` is reserved (every attribute is an error today) and is marked invalid.",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#test-header"
+    },
+    {
+      "include": "#test-attribute"
+    },
+    {
+      "include": "#assertion"
+    },
+    {
+      "include": "source.laplace#common"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "include": "source.laplace#comments"
+        }
+      ]
+    },
+    "test-header": {
+      "match": "^\\s*(test)\\s+(\"(?:[^\"\\\\]|\\\\.)*\")\\s*(\\{)?",
+      "captures": {
+        "1": {
+          "name": "keyword.control.test.laplacetest"
+        },
+        "2": {
+          "name": "string.quoted.double.test-name.laplacetest"
+        },
+        "3": {
+          "name": "punctuation.section.block.begin.laplace"
+        }
+      }
+    },
+    "test-attribute": {
+      "match": "^\\s*(@[A-Za-z_][A-Za-z0-9_]*)(?=[^\\n]*\\btest\\b|\\s*$)",
+      "captures": {
+        "1": {
+          "name": "invalid.illegal.reserved-attribute.laplacetest"
+        }
+      }
+    },
+    "assertion": {
+      "match": "\\b(expect_true|expect_eq|expect_near|expect_rel_near)\\s*(?=\\()",
+      "captures": {
+        "1": {
+          "name": "support.function.assertion.laplacetest"
+        }
+      }
+    }
+  }
+}

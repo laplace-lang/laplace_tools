@@ -25,6 +25,7 @@
   "activationEvents": [
     "onLanguage:laplace",
     "onLanguage:laplacelib",
+    "onLanguage:laplacetest",
     "onLanguage:lapkernel",
     "onLanguage:lapsampler"
   ],
@@ -66,6 +67,17 @@
         "configuration": "./language-configuration.json"
       },
       {
+        "id": "laplacetest",
+        "aliases": [
+          "Laplace Test",
+          "laplacetest"
+        ],
+        "extensions": [
+          ".laplacetest"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
         "id": "lapkernel",
         "aliases": [
           "Laplace Kernel",
@@ -100,6 +112,11 @@
         "path": "./syntaxes/laplacelib.tmLanguage.json"
       },
       {
+        "language": "laplacetest",
+        "scopeName": "source.laplacetest",
+        "path": "./syntaxes/laplacetest.tmLanguage.json"
+      },
+      {
         "language": "lapkernel",
         "scopeName": "source.lapkernel",
         "path": "./syntaxes/lapkernel.tmLanguage.json"
@@ -118,6 +135,10 @@
       {
         "language": "laplacelib",
         "path": "./snippets/laplacelib.json"
+      },
+      {
+        "language": "laplacetest",
+        "path": "./snippets/laplacetest.json"
       },
       {
         "language": "lapkernel",
@@ -266,9 +287,9 @@
     "watch": "node esbuild.js --watch",
     "check": "tsc --noEmit -p ./",
     "test:unit": "node esbuild.js --tests && node --test out/test",
-    "test:grammar": "vscode-tmgrammar-snap \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
-    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.lapkernel\"",
-    "test:grammar:update": "vscode-tmgrammar-snap -u \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
+    "test:grammar": "vscode-tmgrammar-snap \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
+    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.lapkernel\" \"grammar-tests/*.test.laplacetest\" \"grammar-tests/*.test.laplacelib\"",
+    "test:grammar:update": "vscode-tmgrammar-snap -u \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
     "test": "npm run check && npm run test:unit && npm run test:grammar && npm run test:grammar:assert && npm run test:bundle",
     "package": "npm run compile -- --production && npx --yes @vscode/vsce package --no-dependencies",
     "test:bundle": "npm run compile && node scripts/check-bundle.js"

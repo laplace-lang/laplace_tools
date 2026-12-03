@@ -2,6 +2,45 @@
 
 ## 0.2.0 (unreleased)
 
+Built against laplace **v0.4.0** (the release tag).
+
+### Added: library tests (`.laplacetest`, laplace 0.4)
+
+- **Diagnostics are `laplace test --no-run`'s, on the unsaved buffer.** The
+  compiler's test-file parser, then the test program built exactly as
+  `laplace test` builds it (the package from its directory, dependencies
+  from its own `laplace.lock`), then `stanc` on that program when one is
+  found, with each error mapped back to its line and column in the test
+  file. Generated names in `stanc` messages are shown as written
+  (`pkg::func`, not `pkg__func`). Nothing is written to disk and CmdStan
+  never runs.
+- Errors found: syntax, a reserved `@attribute`, `__` names, an unknown or
+  private function, a test name used twice (also across files), an import
+  the package does not declare, a dependency that is not pinned or
+  installed, and every `stanc` error in a test body. A file outside a
+  package's `tests/` directory gets a warning, since `laplace test` never
+  runs it; a kernel package's test file too.
+- **Completion:** the four assertions, `<package>::` for the package under
+  test and every import, and after `<package>::` the package's public
+  functions (it is not in any lock).
+- **Hover:** an assertion shows its signature and when it passes; a
+  package function shows its docs, with a note when it is private.
+- **Go-to-definition** on a package function opens the library source.
+
+### Added: unknown `@` words (laplace 0.4)
+
+- An `@word` laplace does not know is flagged on the word, with the
+  compiler's help, in `.laplace` and `.laplacelib` files (code
+  `unknown-directive`). The server called codegen directly, which does not
+  check them, so it used to surface only as a `stanc` error.
+
+### Fixed
+
+- Go-to-definition on `pkg::func` could open the function's own doc
+  comment instead of its definition: an `// @example` line calling the
+  function matched first. Comments, strings and qualified calls are now
+  skipped.
+
 ### Added: hover, completion and signature help for the sampler extensions, experimental
 
 All of the text comes from laplace's editor API, as for the rest of the

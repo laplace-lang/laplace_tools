@@ -68,7 +68,7 @@ test("every Laplace file extension gets the Laplace icon, in dark and light them
     light: { fileExtensions: Record<string, string> };
   };
   const extensions = manifest.contributes.languages.flatMap((l) => l.extensions.map((e) => e.replace(/^\./, "")));
-  assert.deepEqual(extensions, ["laplace", "laplacelib", "lapkernel", "lapsampler"]);
+  assert.deepEqual(extensions, ["laplace", "laplacelib", "laplacetest", "lapkernel", "lapsampler"]);
   for (const ext of extensions) {
     assert.equal(theme.fileExtensions[ext], "_laplace_file", ext);
     assert.equal(theme.light.fileExtensions[ext], "_laplace_file_light", ext);

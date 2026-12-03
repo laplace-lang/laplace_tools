@@ -1,0 +1,19 @@
+// SYNTAX TEST "source.laplacelib" "/** */ documentation blocks (laplace 0.4) are comments"
+/**
+// <--- comment.block.documentation.laplace
+ * @laplace
+// ^^^^^^^^ storage.type.annotation.laplace
+ * @brief Log density of the half-normal distribution.
+// ^^^^^^ keyword.other.doctag.laplace
+//        ^^^ comment.block.documentation.laplace
+ * @param sigma Scale; real x = 1;
+// ^^^^^^ keyword.other.doctag.laplace
+//                     ^^^^ comment.block.documentation.laplace
+//                     ^^^^ - storage.type.laplace
+ */
+pub real hn_lpdf(real x, real sigma) {
+//       ^^^^^^^ entity.name.function.laplace
+  /* not a doc block */ return log(2);
+//^^^^^^^^^^^^^^^^^^^^^ comment.block.laplace
+//                      ^^^^^^ keyword.control.laplace
+}

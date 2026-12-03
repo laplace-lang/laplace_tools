@@ -22,6 +22,7 @@ use crate::hover;
 use crate::position;
 use crate::sampler::{self, features, model, Language};
 use crate::stanc;
+use crate::testfile;
 use crate::workspace;
 
 /// How long to wait after the last edit before running diagnostics, so a
@@ -74,6 +75,36 @@ impl Backend {
                 // Reads kernel files and laplace.lock from disk.
                 let Ok(diags) = tokio::task::spawn_blocking(move || {
                     sampler::diagnostics(language, &path, &text)
+                })
+                .await
+                else {
+                    return;
+                };
+                if generation.load(Ordering::SeqCst) != my_generation {
+                    return;
+                }
+                client.publish_diagnostics(uri, diags, None).await;
+            });
+            return;
+        }
+
+        if testfile::is_test_file(&uri) {
+            tokio::spawn(async move {
+                tokio::time::sleep(DIAGNOSTICS_DEBOUNCE).await;
+                if generation.load(Ordering::SeqCst) != my_generation {
+                    return;
+                }
+                let Some(text) = documents.get(&uri).map(|entry| entry.clone()) else {
+                    return;
+                };
+                let Ok(path) = uri.to_file_path() else {
+                    return;
+                };
+                // Loads the package and its dependencies from disk and may
+                // run stanc, so off the async executor.
+                let Ok(diags) = tokio::task::spawn_blocking(move || {
+                    let cache_root = workspace::default_cache_root();
+                    testfile::diagnostics(&path, &text, &cache_root, stanc::stanc_path())
                 })
                 .await
                 else {
@@ -249,12 +280,33 @@ impl LanguageServer for Backend {
             let Ok(path) = uri.to_file_path() else {
                 return Ok(None);
             };
+            if testfile::is_test_path(&path) {
+                if let Some(items) = testfile::own_package_completions(&path, &package) {
+                    return Ok(Some(CompletionResponse::Array(items)));
+                }
+            }
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             let cache_root = workspace::default_cache_root();
             let lock = workspace::find_lockfile(dir)
                 .and_then(|p| laplace::resolve::lockfile::read_lockfile(&p).ok())
                 .unwrap_or_default();
             let items = completion::package_completions(&lock, &cache_root, &package);
+            return Ok(Some(CompletionResponse::Array(items)));
+        }
+
+        if testfile::is_test_file(&uri) {
+            let Ok(path) = uri.to_file_path() else {
+                return Ok(None);
+            };
+            let mut items = testfile::general_completions(&path, &text);
+            // Variables the test declares; no block keywords, which a test
+            // file has none of.
+            let analysis = analysis::analyze(&text);
+            items.extend(
+                completion::general_completions(&analysis, Dialect::Library)
+                    .into_iter()
+                    .filter(|i| i.kind == Some(CompletionItemKind::VARIABLE)),
+            );
             return Ok(Some(CompletionResponse::Array(items)));
         }
 
@@ -275,6 +327,15 @@ impl LanguageServer for Backend {
         }
 
         let offset = position::position_to_offset(&text, position);
+        let test_path = uri
+            .to_file_path()
+            .ok()
+            .filter(|p| testfile::is_test_path(p));
+        if test_path.is_some() {
+            if let Some(md) = testfile::assertion_hover(&text, offset) {
+                return Ok(Some(markdown_hover(md)));
+            }
+        }
         let analysis = analysis::analyze(&text);
         let Some(call) = analysis
             .library_calls
@@ -283,6 +344,11 @@ impl LanguageServer for Backend {
         else {
             return Ok(None);
         };
+        if let Some(path) = &test_path {
+            if let Some(rendered) = testfile::own_package_hover(path, &call.package, &call.func) {
+                return Ok(Some(markdown_hover(hover::markdown(&rendered))));
+            }
+        }
 
         let Ok(path) = uri.to_file_path() else {
             return Ok(None);
@@ -351,18 +417,28 @@ impl LanguageServer for Backend {
         let Ok(path) = uri.to_file_path() else {
             return Ok(None);
         };
-        let dir = path.parent().unwrap_or_else(|| Path::new("."));
-        let Some(lockfile_path) = workspace::find_lockfile(dir) else {
-            return Ok(None);
+        // A test's own package is its source directory, not a cache entry.
+        let package_dir = match testfile::is_test_path(&path)
+            .then(|| testfile::own_package_dir(&path, &call.package))
+            .flatten()
+        {
+            Some(dir) => dir,
+            None => {
+                let dir = path.parent().unwrap_or_else(|| Path::new("."));
+                let Some(lockfile_path) = workspace::find_lockfile(dir) else {
+                    return Ok(None);
+                };
+                let Ok(lock) = laplace::resolve::lockfile::read_lockfile(&lockfile_path) else {
+                    return Ok(None);
+                };
+                let Some(locked) = lock.packages.iter().find(|p| p.name == call.package) else {
+                    return Ok(None);
+                };
+                workspace::default_cache_root()
+                    .join(&locked.name)
+                    .join(&locked.version)
+            }
         };
-        let Ok(lock) = laplace::resolve::lockfile::read_lockfile(&lockfile_path) else {
-            return Ok(None);
-        };
-        let Some(locked) = lock.packages.iter().find(|p| p.name == call.package) else {
-            return Ok(None);
-        };
-        let cache_root = workspace::default_cache_root();
-        let package_dir = cache_root.join(&locked.name).join(&locked.version);
 
         let Some((file, def_offset)) =
             workspace::find_function_definition(&package_dir, &call.func)
@@ -410,6 +486,16 @@ impl LanguageServer for Backend {
             result_id: None,
             data,
         })))
+    }
+}
+
+fn markdown_hover(value: String) -> Hover {
+    Hover {
+        contents: HoverContents::Markup(MarkupContent {
+            kind: MarkupKind::Markdown,
+            value,
+        }),
+        range: None,
     }
 }
 
