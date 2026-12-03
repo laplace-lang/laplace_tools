@@ -9,9 +9,9 @@ Metodi's to take: nothing has been merged, tagged or published.
 
 | PR | Branch → base | What | State |
 |---|---|---|---|
-| [#7](https://github.com/mlatinov/laplace/pull/7) | `editor-api/syntax-crate` → `main` | The `laplace-sampler-syntax` crate: the sampler parsers and model-free checks, buildable without libclang; CI for it | merged 2026-11-26 (`bd106bc`) |
-| [#8](https://github.com/mlatinov/laplace/pull/8) | `editor-api/symbols` → `editor-api/syntax-crate` | `builtins()`, `combinators()`, `kernel_index()`; built-in signatures in the registry; only nearby files indexed without a lock (Q9) | merged 2026-11-26 (`029cda3`) |
-| [#9](https://github.com/mlatinov/laplace/pull/9) | `sampler/kernel-math` → `editor-api/symbols` | The kernel math library (32 safe Stan functions, `docs/sampler/kernel-functions.md`); library names no longer reserved; deeper `propose`/`move` docs; `ADAPT_DOC`, `adapt_tags()` | merged 2026-11-26 (`3051d20`) |
+| [#7](https://github.com/laplace-lang/laplace/pull/7) | `editor-api/syntax-crate` → `main` | The `laplace-sampler-syntax` crate: the sampler parsers and model-free checks, buildable without libclang; CI for it | merged 2026-11-26 (`bd106bc`) |
+| [#8](https://github.com/laplace-lang/laplace/pull/8) | `editor-api/symbols` → `editor-api/syntax-crate` | `builtins()`, `combinators()`, `kernel_index()`; built-in signatures in the registry; only nearby files indexed without a lock (Q9) | merged 2026-11-26 (`029cda3`) |
+| [#9](https://github.com/laplace-lang/laplace/pull/9) | `sampler/kernel-math` → `editor-api/symbols` | The kernel math library (32 safe Stan functions, `docs/sampler/kernel-functions.md`); library names no longer reserved; deeper `propose`/`move` docs; `ADAPT_DOC`, `adapt_tags()` | merged 2026-11-26 (`3051d20`) |
 
 laplace PR #6 (`sampler/phase-3`) is unrelated: it's 36 commits behind
 `main`, which already has the sampler work. It doesn't block anything here.
@@ -20,8 +20,8 @@ laplace PR #6 (`sampler/phase-3`) is unrelated: it's 36 commits behind
 
 | PR / branch | What | State |
 |---|---|---|
-| [#5](https://github.com/mlatinov/laplace_tools/pull/5) `lsp/fix-tests-fmt` | LSP test build fixed; `cargo fmt` | open; already merged into `editor/phase-2`, so in every later phase branch |
-| [#6](https://github.com/mlatinov/laplace_tools/pull/6) `laplace/doc-comment-scope` | Q6: the whole doc-comment line is a comment in `.laplace` | merged 2026-11-26 (`835b74d`) |
+| [#5](https://github.com/laplace-lang/laplace_tools/pull/5) `lsp/fix-tests-fmt` | LSP test build fixed; `cargo fmt` | open; already merged into `editor/phase-2`, so in every later phase branch |
+| [#6](https://github.com/laplace-lang/laplace_tools/pull/6) `laplace/doc-comment-scope` | Q6: the whole doc-comment line is a comment in `.laplace` | merged 2026-11-26 (`835b74d`) |
 | `editor/phase-4` (no PR yet) | Phases 0–4, each stacked on the one before: languages, grammars, snippets, diagnostics, hover, completion, definition, signature help, versions, CI | 25 commits ahead of `main`, 0 behind; not pushed until Metodi says |
 
 `laplace-lsp` depends on the `laplace` and `laplace-sampler-syntax` crates
@@ -29,8 +29,8 @@ by git, pinned to `3051d20`, the `laplace` `main` commit that merged #7, #8
 and #9 (steps 1 and 2 below are done):
 
 ```toml
-laplace = { git = "https://github.com/mlatinov/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
-laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
+laplace = { git = "https://github.com/laplace-lang/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
+laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
 ```
 
 ## Order
@@ -75,8 +75,8 @@ Then Metodi tags `v0.3.0`.
 ### 4. `laplace_tools`: switch the dependency to the `v0.3.0` tag
 
 ```toml
-laplace = { git = "https://github.com/mlatinov/laplace", tag = "v0.3.0" }
-laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", tag = "v0.3.0" }
+laplace = { git = "https://github.com/laplace-lang/laplace", tag = "v0.3.0" }
+laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", tag = "v0.3.0" }
 ```
 
 - Then `cargo update -p laplace -p laplace-sampler-syntax` and the checks.
@@ -120,7 +120,7 @@ None of this is done; publishing is Metodi's call.
 - [ ] **`laplace-lsp` 0.2.0 has to reach users.** The extension doesn't
       bundle the server; the README tells users to build it
       (`cargo install --path laplace-lsp`, or `cargo install --git
-      https://github.com/mlatinov/laplace_tools laplace-lsp`). With an old
+      https://github.com/laplace-lang/laplace_tools laplace-lsp`). With an old
       0.1.0 server, sampler files get highlighting and snippets only, as the
       README says. Shipping server binaries is a separate decision.
 - [ ] Build the VSIX from `main`: either CI's `vsix` artifact or `npm run

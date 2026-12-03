@@ -77,8 +77,8 @@ rescan on every keystroke.
 ### Q7: Moving the laplace pin from the PR branch to `main`, then to `v0.3.0` (from Phase 2)
 
 `laplace-lsp` takes `laplace` and `laplace-sampler-syntax` from
-`github.com/mlatinov/laplace` at `rev = 1dd1b69`. That's the tip of
-`editor-api/syntax-crate`, [laplace PR #7](https://github.com/mlatinov/laplace/pull/7),
+`github.com/laplace-lang/laplace` at `rev = 1dd1b69`. That's the tip of
+`editor-api/syntax-crate`, [laplace PR #7](https://github.com/laplace-lang/laplace/pull/7),
 which isn't merged yet.
 
 Steps, in order:
@@ -98,7 +98,7 @@ pushed. Don't delete that branch until the pin has moved.
 **Answered 2026-11-24: as recommended.**
 - PR #7 isn't merged yet, so step 2 waits for it.
 - Phase 3 moved the pin to the tip of `editor-api/symbols`
-  ([laplace PR #8](https://github.com/mlatinov/laplace/pull/8), stacked on
+  ([laplace PR #8](https://github.com/laplace-lang/laplace/pull/8), stacked on
   #7), which Phase 3 needs.
 - Once #7 and #8 are merged, the first commit afterwards moves the pin to
   the merge commit on `main`; Phase 4 moves it to `v0.3.0`.
@@ -123,7 +123,7 @@ Options:
 language features" is out of scope here, and it is a highlighting-only fix.
 
 **Answered 2026-11-24: (a),** outside the plan:
-[laplace_tools PR #6](https://github.com/mlatinov/laplace_tools/pull/6),
+[laplace_tools PR #6](https://github.com/laplace-lang/laplace_tools/pull/6),
 branch `laplace/doc-comment-scope`. Only the tag is highlighted: the
 `@param` name is not, because `stats_patch1` writes `//@param vector t :`.
 Only doc lines change in the four affected snapshots.
@@ -174,7 +174,7 @@ reported and merged separately. It is also where Phase 3.1's `builtins()`,
 
 **Answered 2026-11-24: (A),** the `laplace-sampler-syntax` crate, on `laplace` branch `editor-api/syntax-crate`. Needed by Phase 2.2.
 
-**Done in Phase 2:** [laplace PR #7](https://github.com/mlatinov/laplace/pull/7)
+**Done in Phase 2:** [laplace PR #7](https://github.com/laplace-lang/laplace/pull/7)
 (open). One correction to Phase 0. The crate needs no libclang and no C++,
 but building it does need a **C compiler**: `pest` depends on
 `pest_stack_guard`, which uses `psm`, which assembles one file through `cc`.
@@ -184,7 +184,7 @@ extra gets installed. But "no C toolchain at all" was wrong.
 ### Q3: Pinning `laplace` in `laplace-lsp` (from Phase 0)
 
 Today it's `path = "../../laplace"`, the working tree. Phase 2.2 adds a git
-dependency on `mlatinov/laplace` for the syntax crate.
+dependency on `laplace-lang/laplace` for the syntax crate.
 
 Options:
 
@@ -192,7 +192,7 @@ Options:
 - **(b)** Keep the path dependency for `laplace` (two copies of the crate in
   the graph).
 
-**Recommendation: (a)**, with a `[patch."https://github.com/mlatinov/laplace"]`
+**Recommendation: (a)**, with a `[patch."https://github.com/laplace-lang/laplace"]`
 path override documented for local co-development. Switch both to the
 `v0.3.0` tag once it exists (Phase 4).
 
