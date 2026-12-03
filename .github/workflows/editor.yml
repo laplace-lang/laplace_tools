@@ -51,7 +51,7 @@ jobs:
         id: pin
         working-directory: .
         run: |
-          rev=$(grep -o 'git+https://github.com/mlatinov/laplace?[^"]*' laplace-lsp/Cargo.lock \
+          rev=$(grep -o 'git+https://github.com/laplace-lang/laplace?[^"]*' laplace-lsp/Cargo.lock \
             | sed 's/.*#//' | sort -u)
           test "$(echo "$rev" | wc -w)" = 1 || { echo "want one laplace commit, got: $rev"; exit 1; }
           echo "rev=$rev" >> "$GITHUB_OUTPUT"
@@ -67,7 +67,7 @@ jobs:
         working-directory: .
         run: >
           cargo install --locked --root ~/laplace-cli
-          --git https://github.com/mlatinov/laplace --rev ${{ steps.pin.outputs.rev }}
+          --git https://github.com/laplace-lang/laplace --rev ${{ steps.pin.outputs.rev }}
           laplace laplace-sample
       - run: echo "$HOME/laplace-cli/bin" >> "$GITHUB_PATH"
       - run: laplace --version

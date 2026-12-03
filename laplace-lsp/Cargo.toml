@@ -15,11 +15,11 @@ description = "Language server for .laplace files (semantic tokens, completion, 
 #
 # To build against a local laplace checkout instead, add this to
 # `.cargo/config.toml` (not committed) or uncomment it below:
-#   [patch."https://github.com/mlatinov/laplace"]
+#   [patch."https://github.com/laplace-lang/laplace"]
 #   laplace = { path = "../../laplace" }
 #   laplace-sampler-syntax = { path = "../../laplace/laplace-sampler-syntax" }
-laplace = { git = "https://github.com/mlatinov/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
-laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
+laplace = { git = "https://github.com/laplace-lang/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
+laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", rev = "3051d207e9cc649c4bc5ba3496f113e10925968a" }
 tower-lsp = "0.20"
 tokio = { version = "1", features = ["rt-multi-thread", "io-std", "io-util", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
