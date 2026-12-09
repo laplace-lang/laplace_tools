@@ -113,8 +113,29 @@ fn find_function_header_offset(source: &str, name: &str) -> Option<usize> {
     let name_bytes = name.as_bytes();
     let mut i = 0usize;
     while i + name_bytes.len() <= bytes.len() {
+        // Comments and strings first: a doc comment's `@example` line
+        // usually calls the very function it documents
+        // (`// @example real lh = pkg::f(2.0);`), and must not win.
+        if bytes[i..].starts_with(b"//") {
+            i = source[i..].find('\n').map_or(bytes.len(), |n| i + n);
+            continue;
+        }
+        if bytes[i..].starts_with(b"/*") {
+            i = source[i + 2..]
+                .find("*/")
+                .map_or(bytes.len(), |n| i + 2 + n + 2);
+            continue;
+        }
+        if bytes[i] == b'"' {
+            i = source[i + 1..]
+                .find('"')
+                .map_or(bytes.len(), |n| i + 1 + n + 1);
+            continue;
+        }
         if &bytes[i..i + name_bytes.len()] == name_bytes {
-            let before_ok = i == 0 || !laplace::parser::brace_match::is_ident_char(bytes[i - 1]);
+            let before_ok = i == 0
+                || (!laplace::parser::brace_match::is_ident_char(bytes[i - 1])
+                    && !source[..i].ends_with("::"));
             let end = i + name_bytes.len();
             let after_ok = end < bytes.len() && bytes[end] == b'(';
             if before_ok && after_ok {
@@ -186,5 +207,26 @@ mod tests {
         assert_eq!(file.file_name().unwrap(), "lib.laplacelib");
         assert_eq!(&source[offset..offset + 1], "f");
         assert!(source[..offset].ends_with("real "));
+    }
+
+    #[test]
+    fn a_call_in_a_doc_comment_is_not_the_definition() {
+        let source = "\
+/* f(1) in a block comment */
+// @laplace
+// @example real lh = stats::f(2.0);
+/**
+ * @example f(3.0)
+ */
+pub real f(real t) {
+  return t;
+}
+";
+        let at = find_function_header_offset(source, "f").unwrap();
+        assert!(source[..at].ends_with("pub real "), "{:?}", &source[at..]);
+        assert_eq!(
+            find_function_header_offset("real g() { return \"f(\"; }", "f"),
+            None
+        );
     }
 }

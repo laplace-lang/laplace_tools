@@ -1,0 +1,96 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief A random walk that also evaluates the Hessian (extensions A2 fixture)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>// Two Hessian-vector calls per step, whose results do not change the walk:
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// for the n_hess__ accounting tests. hessian_vector is never cached, so the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// count is exactly 2 per step (log_density_hessian is: Q30).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel hessian_probe {
+#^^^^^^ source.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel
+#       ^^^^^^^^^^^^^ source.lapkernel entity.name.type.kernel.lapkernel
+#                    ^^^ source.lapkernel
+>  tuning {
+#^^ source.lapkernel
+#  ^^^^^^ source.lapkernel keyword.control.block.lapkernel
+#        ^^^ source.lapkernel
+>    real<lower=0> eps = 0.5;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^^^^^ source.lapkernel
+#                      ^ source.lapkernel keyword.operator.laplace
+#                       ^ source.lapkernel
+#                        ^^^ source.lapkernel constant.numeric.lapkernel
+#                           ^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  step {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel keyword.control.block.lapkernel
+#      ^^^ source.lapkernel
+>    (real a, vector[dim] hv) = hessian_vector(q, rep_vector(1, dim));
+#^^^^^ source.lapkernel
+#     ^^^^ source.lapkernel storage.type.lapkernel
+#         ^^^^ source.lapkernel
+#             ^^^^^^ source.lapkernel storage.type.lapkernel
+#                   ^ source.lapkernel
+#                    ^^^ source.lapkernel constant.language.context.lapkernel
+#                       ^^^^^^ source.lapkernel
+#                             ^ source.lapkernel keyword.operator.laplace
+#                              ^ source.lapkernel
+#                               ^^^^^^^^^^^^^^ source.lapkernel support.function.context.lapkernel
+#                                             ^ source.lapkernel
+#                                              ^ source.lapkernel constant.language.context.lapkernel
+#                                               ^^ source.lapkernel
+#                                                 ^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                                           ^ source.lapkernel
+#                                                            ^ source.lapkernel constant.numeric.lapkernel
+#                                                             ^^ source.lapkernel
+#                                                               ^^^ source.lapkernel constant.language.context.lapkernel
+#                                                                  ^^^^ source.lapkernel
+>    (real b, vector[dim] hw) = hessian_vector(q, hv);
+#^^^^^ source.lapkernel
+#     ^^^^ source.lapkernel storage.type.lapkernel
+#         ^^^^ source.lapkernel
+#             ^^^^^^ source.lapkernel storage.type.lapkernel
+#                   ^ source.lapkernel
+#                    ^^^ source.lapkernel constant.language.context.lapkernel
+#                       ^^^^^^ source.lapkernel
+#                             ^ source.lapkernel keyword.operator.laplace
+#                              ^ source.lapkernel
+#                               ^^^^^^^^^^^^^^ source.lapkernel support.function.context.lapkernel
+#                                             ^ source.lapkernel
+#                                              ^ source.lapkernel constant.language.context.lapkernel
+#                                               ^^^^^^^ source.lapkernel
+>    propose(q + eps * std_normal_rng(dim), 0);
+#^^^^ source.lapkernel
+#    ^^^^^^^ source.lapkernel keyword.control.terminal.lapkernel
+#           ^ source.lapkernel
+#            ^ source.lapkernel constant.language.context.lapkernel
+#             ^ source.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^^^^^ source.lapkernel
+#                    ^ source.lapkernel keyword.operator.laplace
+#                     ^ source.lapkernel
+#                      ^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                    ^ source.lapkernel
+#                                     ^^^ source.lapkernel constant.language.context.lapkernel
+#                                        ^^^ source.lapkernel
+#                                           ^ source.lapkernel constant.numeric.lapkernel
+#                                            ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>

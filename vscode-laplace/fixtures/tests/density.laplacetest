@@ -1,0 +1,17 @@
+// Reference values from an independent implementation (Python):
+//   log(2) - log(s) - 0.5*log(2*pi) - 0.5*(x/s)^2
+
+library {
+  import dist
+}
+
+test "matches the closed form" {
+  expect_near(halfnormal::hn_lpdf(1.5 | 2.0), -1.2001885332046727, 1e-12);
+}
+
+test "scale multiplies every element" {
+  vector[3] v = [1, 2, 3]';
+  expect_near(halfnormal::scale(v, 2), [2, 4, 6]', 1e-12);
+  expect_eq(num_elements(v), 3);
+  expect_true(min(v) > 0);
+}

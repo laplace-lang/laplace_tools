@@ -84,6 +84,27 @@
     "comments": {
       "patterns": [
         {
+          "comment": "A /** ... */ documentation block (laplace 0.4): a comment, with @laplace and the doc tags highlighted as in the // form.",
+          "name": "comment.block.documentation.laplace",
+          "begin": "/\\*\\*(?!/)",
+          "end": "\\*/",
+          "patterns": [
+            {
+              "match": "@laplace\\b",
+              "name": "storage.type.annotation.laplace"
+            },
+            {
+              "match": "@(?:brief|param|return|example|math)\\b",
+              "name": "keyword.other.doctag.laplace"
+            }
+          ]
+        },
+        {
+          "name": "comment.block.laplace",
+          "begin": "/\\*",
+          "end": "\\*/"
+        },
+        {
           "name": "comment.line.double-slash.laplace",
           "begin": "//\\s*@laplace\\b",
           "beginCaptures": {

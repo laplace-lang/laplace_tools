@@ -261,6 +261,16 @@
 #          ^ source.lapkernel
 #           ^ source.lapkernel constant.numeric.lapkernel
 #            ^^ source.lapkernel
+>      if (k > 5) break;
+#^^^^^^ source.lapkernel
+#      ^^ source.lapkernel keyword.control.lapkernel
+#        ^^^^ source.lapkernel
+#            ^ source.lapkernel keyword.operator.laplace
+#             ^ source.lapkernel
+#              ^ source.lapkernel constant.numeric.lapkernel
+#               ^^ source.lapkernel
+#                 ^^^^^ source.lapkernel keyword.control.lapkernel
+#                      ^^ source.lapkernel
 >    }
 #^^^^^^ source.lapkernel
 >    if (k % 2 == 0 || h <= -1.5e-2) {
@@ -432,6 +442,16 @@
 #               ^ source.lapkernel
 #                ^^^ source.lapkernel constant.language.context.lapkernel
 #                   ^^^^ source.lapkernel
+>      if (i > 10) continue;
+#^^^^^^ source.lapkernel
+#      ^^ source.lapkernel keyword.control.lapkernel
+#        ^^^^ source.lapkernel
+#            ^ source.lapkernel keyword.operator.laplace
+#             ^ source.lapkernel
+#              ^^ source.lapkernel constant.numeric.lapkernel
+#                ^^ source.lapkernel
+#                  ^^^^^^^^ source.lapkernel keyword.control.lapkernel
+#                          ^^ source.lapkernel
 >      first += 0 * q_new[i];
 #^^^^^^^^^^^^ source.lapkernel
 #            ^^ source.lapkernel keyword.operator.laplace

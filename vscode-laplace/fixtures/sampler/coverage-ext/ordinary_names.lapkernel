@@ -1,0 +1,23 @@
+//@laplace
+//@brief An ordinary kernel: the population names are plain identifiers here
+//@param eps Step size
+//
+// Not `uses population`, so others, others_lp, n_others, shared_archive and
+// n_shared_archive are ordinary local names, and so are uses, population
+// and array (none is reserved). The grammar snapshot must not colour them.
+kernel ordinary_names {
+  tuning {
+    real<lower=0> eps = 0.5;
+  }
+  step {
+    vector[dim] others = q;
+    real others_lp = lp;
+    int n_others = dim;
+    real shared_archive = 1;
+    int n_shared_archive = 2;
+    real uses = 1;
+    real population = 2;
+    real array = uses + population;
+    propose(others + eps * array * std_normal_rng(n_others), 0);
+  }
+}

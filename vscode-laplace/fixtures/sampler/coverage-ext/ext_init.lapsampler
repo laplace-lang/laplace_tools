@@ -1,0 +1,13 @@
+// The extension settings of an ordinary sampler (grammar coverage, extensions B1).
+sampler ext_init {
+  kernel {
+    rest : nuts()
+  }
+  init {
+    optimize(method = lbfgs, starts = 4, iterations = 2000, on_failure = restart);
+    metric = hessian_adapt;
+  }
+  hessian = finite-diff;
+  warmup { iterations = 500; }
+  draws { iterations = 500; thin = 1; }
+}

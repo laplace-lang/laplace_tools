@@ -237,7 +237,7 @@ impl WrappedLibrary {
 /// generate on success to a throwaway tempfile -- we only want the
 /// syntax/type-checking, never actual codegen. `None` if `stanc` couldn't be
 /// spawned/piped to at all, or if it succeeded (nothing to report).
-fn run_stanc(stanc: &Path, stan_source: &str) -> Option<String> {
+pub(crate) fn run_stanc(stanc: &Path, stan_source: &str) -> Option<String> {
     let out_file = tempfile::NamedTempFile::new().ok()?;
 
     let mut child = Command::new(stanc)
@@ -340,7 +340,7 @@ fn package_fallback(
 /// most Stan users actually have it installed (CmdStan bundles its own
 /// `stanc` but doesn't put it on `PATH`). `None` if nothing was found; live
 /// type-checking is then silently skipped rather than failing.
-fn stanc_path() -> Option<&'static Path> {
+pub(crate) fn stanc_path() -> Option<&'static Path> {
     static PATH: OnceLock<Option<PathBuf>> = OnceLock::new();
     PATH.get_or_init(locate_stanc).as_deref()
 }
@@ -507,6 +507,7 @@ Something deprecated.
                 name: "gps".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -699,6 +700,7 @@ Ill-formed statement.
                 name: "stats".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),

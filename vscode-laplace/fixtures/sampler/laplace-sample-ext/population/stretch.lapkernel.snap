@@ -1,0 +1,147 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief Affine-invariant stretch move over the other half of the population (extensions C3 reference fixture)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param a Stretch scale (> 1): z is drawn from g(z) ~ 1/sqrt(z) on [1/a, a]
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// Goodman and Weare (2010); the split-half (parallel) form of
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// Foreman-Mackey et al. (2013), Algorithm 3. Member X_k moves along the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// line through a member X_j of the other half:
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   Y = X_j + z (X_k - X_j),
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// accepted with probability min(1, z^(d - 1) p(Y) / p(X_k)). With
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// `others` fixed for the step the move is a valid Metropolis-Hastings
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// step for X_k, so split-half updates keep the product posterior (E8).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// No tuning is adapted: a = 2 is the authors' default.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel stretch uses population {
+#^^^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel meta.kernel.population.lapkernel
+#       ^^^^^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.type.kernel.lapkernel
+#              ^ source.lapkernel meta.kernel.population.lapkernel
+#               ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.modifier.uses.lapkernel
+#                   ^ source.lapkernel meta.kernel.population.lapkernel
+#                    ^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel storage.modifier.population.lapkernel
+#                              ^ source.lapkernel meta.kernel.population.lapkernel
+#                               ^ source.lapkernel meta.kernel.population.lapkernel punctuation.section.block.begin.lapkernel
+>  tuning {
+#^^ source.lapkernel meta.kernel.population.lapkernel
+#  ^^^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.block.lapkernel
+#        ^ source.lapkernel meta.kernel.population.lapkernel
+#         ^ source.lapkernel meta.kernel.population.lapkernel
+>    real<lower=1> a = 2;
+#^^^^ source.lapkernel meta.kernel.population.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel meta.kernel.population.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                 ^^^ source.lapkernel meta.kernel.population.lapkernel
+#                    ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                     ^ source.lapkernel meta.kernel.population.lapkernel
+#                      ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                       ^^ source.lapkernel meta.kernel.population.lapkernel
+>  }
+#^^ source.lapkernel meta.kernel.population.lapkernel
+#  ^ source.lapkernel meta.kernel.population.lapkernel
+>  step {
+#^^ source.lapkernel meta.kernel.population.lapkernel
+#  ^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.block.lapkernel
+#      ^ source.lapkernel meta.kernel.population.lapkernel
+#       ^ source.lapkernel meta.kernel.population.lapkernel
+>    int j = discrete_range_rng(1, n_others);
+#^^^^ source.lapkernel meta.kernel.population.lapkernel
+#    ^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
+#       ^^^ source.lapkernel meta.kernel.population.lapkernel
+#          ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#           ^ source.lapkernel meta.kernel.population.lapkernel
+#            ^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
+#                              ^ source.lapkernel meta.kernel.population.lapkernel
+#                               ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                                ^^ source.lapkernel meta.kernel.population.lapkernel
+#                                  ^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.population.lapkernel
+#                                          ^^^ source.lapkernel meta.kernel.population.lapkernel
+>    real u = uniform_rng(0, 1);
+#^^^^ source.lapkernel meta.kernel.population.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
+#        ^^^ source.lapkernel meta.kernel.population.lapkernel
+#           ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#            ^ source.lapkernel meta.kernel.population.lapkernel
+#             ^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
+#                        ^ source.lapkernel meta.kernel.population.lapkernel
+#                         ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                          ^^ source.lapkernel meta.kernel.population.lapkernel
+#                            ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                             ^^^ source.lapkernel meta.kernel.population.lapkernel
+>    real z = square((a - 1) * u + 1) / a;
+#^^^^ source.lapkernel meta.kernel.population.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
+#        ^^^ source.lapkernel meta.kernel.population.lapkernel
+#           ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#            ^ source.lapkernel meta.kernel.population.lapkernel
+#             ^^^^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
+#                   ^^^^ source.lapkernel meta.kernel.population.lapkernel
+#                       ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel meta.kernel.population.lapkernel
+#                         ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                          ^^ source.lapkernel meta.kernel.population.lapkernel
+#                            ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                             ^^^ source.lapkernel meta.kernel.population.lapkernel
+#                                ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                                 ^ source.lapkernel meta.kernel.population.lapkernel
+#                                  ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                                   ^^ source.lapkernel meta.kernel.population.lapkernel
+#                                     ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                                      ^^^^ source.lapkernel meta.kernel.population.lapkernel
+>    propose(col(others, j) + z * (q - col(others, j)), (dim - 1) * log(z));
+#^^^^ source.lapkernel meta.kernel.population.lapkernel
+#    ^^^^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.terminal.lapkernel
+#           ^ source.lapkernel meta.kernel.population.lapkernel
+#            ^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
+#               ^ source.lapkernel meta.kernel.population.lapkernel
+#                ^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.population.lapkernel
+#                      ^^^^^ source.lapkernel meta.kernel.population.lapkernel
+#                           ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                            ^^^ source.lapkernel meta.kernel.population.lapkernel
+#                               ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                                ^^ source.lapkernel meta.kernel.population.lapkernel
+#                                  ^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.lapkernel
+#                                   ^ source.lapkernel meta.kernel.population.lapkernel
+#                                    ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                                     ^ source.lapkernel meta.kernel.population.lapkernel
+#                                      ^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
+#                                         ^ source.lapkernel meta.kernel.population.lapkernel
+#                                          ^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.population.lapkernel
+#                                                ^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel
+#                                                        ^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.lapkernel
+#                                                           ^ source.lapkernel meta.kernel.population.lapkernel
+#                                                            ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                                                             ^ source.lapkernel meta.kernel.population.lapkernel
+#                                                              ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                                                               ^^ source.lapkernel meta.kernel.population.lapkernel
+#                                                                 ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
+#                                                                  ^ source.lapkernel meta.kernel.population.lapkernel
+#                                                                   ^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
+#                                                                      ^^^^^^ source.lapkernel meta.kernel.population.lapkernel
+>  }
+#^^ source.lapkernel meta.kernel.population.lapkernel
+#  ^ source.lapkernel meta.kernel.population.lapkernel
+>}
+#^ source.lapkernel meta.kernel.population.lapkernel punctuation.section.block.end.lapkernel
+>

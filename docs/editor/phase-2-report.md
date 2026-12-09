@@ -23,7 +23,7 @@ picks a range and links the related files. It checks nothing itself.
 
 ## Changes in the `laplace` repo (separate merge)
 
-Branch `editor-api/syntax-crate`, **[laplace PR #7](https://github.com/mlatinov/laplace/pull/7)**.
+Branch `editor-api/syntax-crate`, **[laplace PR #7](https://github.com/laplace-lang/laplace/pull/7)**.
 It is open and not merged. The LSP is pinned to its tip, `1dd1b69`.
 
 | Commit | What |

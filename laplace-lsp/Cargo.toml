@@ -1,8 +1,8 @@
 [package]
 name = "laplace-lsp"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-description = "Language server for .laplace files (semantic tokens, completion, diagnostics) and .lapkernel/.lapsampler files (diagnostics, hover, completion, go-to-definition, signature help)"
+description = "Language server for .laplace files (semantic tokens, completion, diagnostics), .laplacetest files (diagnostics, completion, hover) and .lapkernel/.lapsampler files (diagnostics, hover, completion, go-to-definition, signature help)"
 
 [dependencies]
 # The compiler's library and the sampler-file checker, both from the laplace
@@ -10,17 +10,18 @@ description = "Language server for .laplace files (semantic tokens, completion, 
 # release checks. laplace-sampler-syntax is the part of laplace-sample that
 # needs no runtime: laplace-sample itself needs libclang to build and does
 # not compile outside its own workspace (docs/editor/phase-0-report.md 0.3).
-# Pinned to the laplace main commit that merged #7 to #12 (#10-#12: matrix
-# builtins, density-only log_density, the kernel standard library); moves to
-# the v0.3.0 tag once that exists (docs/editor/open-questions.md, Q3 and Q7).
+# Pinned to the laplace v0.5.0 release: the sampler extensions of 0.3, the
+# library tests, registry and `/** */` doc comments of 0.4, and the JAX
+# backend of 0.5 (`: jax` kernels, `target { }`, `sgld`/`sghmc`). CI reads
+# the exact commit from Cargo.lock.
 #
 # To build against a local laplace checkout instead, add this to
 # `.cargo/config.toml` (not committed) or uncomment it below:
-#   [patch."https://github.com/mlatinov/laplace"]
+#   [patch."https://github.com/laplace-lang/laplace"]
 #   laplace = { path = "../../laplace" }
 #   laplace-sampler-syntax = { path = "../../laplace/laplace-sampler-syntax" }
-laplace = { git = "https://github.com/mlatinov/laplace", rev = "05d02d8d82912f415467ae89cf43cd56d07ce699" }
-laplace-sampler-syntax = { git = "https://github.com/mlatinov/laplace", rev = "05d02d8d82912f415467ae89cf43cd56d07ce699" }
+laplace = { git = "https://github.com/laplace-lang/laplace", tag = "v0.5.0" }
+laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", tag = "v0.5.0" }
 tower-lsp = "0.20"
 tokio = { version = "1", features = ["rt-multi-thread", "io-std", "io-util", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,48 @@
+{
+  "test": {
+    "prefix": "test",
+    "description": "A library test: Stan statements that call the package and assert on the results.",
+    "body": [
+      "test \"${1:what it checks}\" {",
+      "  ${0}",
+      "}"
+    ]
+  },
+  "expect_near": {
+    "prefix": "expect_near",
+    "description": "Passes when |a - b| <= tol (also element by element for vectors, matrices and real arrays).",
+    "body": [
+      "expect_near(${1:actual}, ${2:expected}, ${3:1e-12});"
+    ]
+  },
+  "expect_rel_near": {
+    "prefix": "expect_rel_near",
+    "description": "Passes when |a - b| <= tol * max(|a|, |b|): a relative tolerance.",
+    "body": [
+      "expect_rel_near(${1:actual}, ${2:expected}, ${3:1e-12});"
+    ]
+  },
+  "expect_eq": {
+    "prefix": "expect_eq",
+    "description": "Passes when the integers a and b are equal.",
+    "body": [
+      "expect_eq(${1:actual}, ${2:expected});"
+    ]
+  },
+  "expect_true": {
+    "prefix": "expect_true",
+    "description": "Passes when the condition is non-zero.",
+    "body": [
+      "expect_true(${1:condition});"
+    ]
+  },
+  "library": {
+    "prefix": "library",
+    "description": "Import another of the package's own dependencies into this test file.",
+    "body": [
+      "library {",
+      "  import ${1:dependency}",
+      "}"
+    ]
+  }
+}

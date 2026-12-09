@@ -1,6 +1,141 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+Built against laplace **v0.5.0** (the JAX backend).
+
+### Added: parameter-name inlay hints
+
+- `textDocument/inlayHint`: the parameter's name before each argument, as
+  rust-analyzer shows them. In `.lapkernel` files for the built-ins (their
+  registry signatures carry the names), the population and batch context
+  functions, and the file's and package's shared functions (which replace
+  a built-in of the same name). In a `.lapsampler` for the function a
+  target line names, from the local file (`./model.lapkernel::f`) or the
+  imported kernel or model package (`pkg::f`). In `.laplace`,
+  `.laplacelib` and `.laplacetest` for the file's own functions (also
+  `y ~ f(...)` for `f_lpdf` / `f_lpmf`, without the variate) and for
+  `pkg::func` (from the docs sidecar, as hover). Stan's built-ins get none.
+- Rust-analyzer's rules for leaving one out: the argument is the
+  parameter's name, or contains it as a `_` part (`prior_sigma`); the
+  parameter is one letter or starts with `_`; a one-parameter function
+  named after its parameter. Beyond rust-analyzer: also when the parameter
+  is the argument's name with a part added (`move(q)` for `q_new`). Where
+  overloads with the same number of arguments disagree, no hint.
+- Each hint carries `data.literal` (the argument is a number,
+  `true`/`false` or a string), which the extension's `literals` setting
+  uses.
+
+### Added: the JAX backend (laplace 0.5)
+
+- Kernels: the header `kernel <name> [: jax[(float32)]] [uses population |
+  batches]` is read as one, even split over lines; hovering the marker or
+  `uses batches` shows laplace's doc for them. In a `uses batches` kernel
+  the batch context (`log_density_grad_batch`, `data_size`, `batch_size`)
+  is completed, hovered and given signature help; not in tuning defaults,
+  and not in other kernels. `array[<= N]` hovers as an array type.
+- Samplers: hover on `target` and its parts (`data`, `batch`,
+  `parameters`, `log_density`, `log_prior`, `log_likelihood`), and
+  completion of the parts not yet written, at the start of a statement.
+  `sgld` and `sghmc` are in the kernel index (completion, hover, settings),
+  and go-to-definition opens their `.lapkernel` source, written read-only
+  under the cache like the Rust built-ins'.
+- The doc text, the target parts and the JAX kernels come from laplace's
+  editor API (`target_parts`, `JAX_MARKER_DOC`, `BATCHES_DOC`,
+  `library_functions`, and `sgld`/`sghmc` in `kernel_index`).
+- A test keeps the `.lapkernel` grammar's built-in list equal to
+  laplace's registry.
+
 ## 0.2.0 (unreleased)
+
+Built against laplace **v0.4.0** (the release tag).
+
+### Added: library tests (`.laplacetest`, laplace 0.4)
+
+- **Diagnostics are `laplace test --no-run`'s, on the unsaved buffer.** The
+  compiler's test-file parser, then the test program built exactly as
+  `laplace test` builds it (the package from its directory, dependencies
+  from its own `laplace.lock`), then `stanc` on that program when one is
+  found, with each error mapped back to its line and column in the test
+  file. Generated names in `stanc` messages are shown as written
+  (`pkg::func`, not `pkg__func`). Nothing is written to disk and CmdStan
+  never runs.
+- Errors found: syntax, a reserved `@attribute`, `__` names, an unknown or
+  private function, a test name used twice (also across files), an import
+  the package does not declare, a dependency that is not pinned or
+  installed, and every `stanc` error in a test body. A file outside a
+  package's `tests/` directory gets a warning, since `laplace test` never
+  runs it; a kernel package's test file too.
+- **Completion:** the four assertions, `<package>::` for the package under
+  test and every import, and after `<package>::` the package's public
+  functions (it is not in any lock).
+- **Hover:** an assertion shows its signature and when it passes; a
+  package function shows its docs, with a note when it is private.
+- **Go-to-definition** on a package function opens the library source.
+
+### Added: unknown `@` words (laplace 0.4)
+
+- An `@word` laplace does not know is flagged on the word, with the
+  compiler's help, in `.laplace` and `.laplacelib` files (code
+  `unknown-directive`). The server called codegen directly, which does not
+  check them, so it used to surface only as a `stanc` error.
+
+### Fixed
+
+- Go-to-definition on `pkg::func` could open the function's own doc
+  comment instead of its definition: an `// @example` line calling the
+  function matched first. Comments, strings and qualified calls are now
+  skipped.
+
+### Added: hover, completion and signature help for the sampler extensions, experimental
+
+All of the text comes from laplace's editor API, as for the rest of the
+sampler support.
+
+- **Hover:**
+  - the population context values, inside a `uses population` kernel
+    only, and `uses population` itself;
+  - `@warmup` and `array[]`;
+  - every `@adapt` argument (`stat`, `target`, `increases`, `gain`,
+    `from`, `factor`), which shows its tag's doc. The doc warns that
+    MCLMC is approximate, and `log_density_hessian`'s that a full Hessian
+    is for small models;
+  - `init`, `optimize` and its arguments, and `metric =`;
+  - `population`, `shared_archive` and their settings, with defaults and
+    words;
+  - the top-level `hessian`.
+- **Hover in kernels finds names inside expressions**, such as `q[1]` or
+  `a*dim`. Before, an index or an operator right after a name hid it.
+- **Completion:**
+  - the population context values, offered only inside a
+    `uses population` kernel (not in tuning defaults, and never in an
+    ordinary kernel, where those names are the user's own);
+  - in `@adapt(…, stat = "|`, the statistic names the kernel reports
+    with `stat("…")`. `"` is a new trigger character, which `.laplace`
+    ignores;
+  - the settings and value words of `population { }`,
+    `shared_archive { }` and `init { }` (with `optimize(…)` arguments and
+    their words), each offered once;
+  - the words after the top-level `hessian =`.
+- **Signature help** in `.lapkernel`, for every built-in function call:
+  all overloads, with the one that fits the arguments active, for
+  example `log_density_hessian`, `hessian_vector`, `select` and
+  `eigendecompose_sym`. Also for `optimize(…)` in `init { }`.
+
+### Changed: laplace pinned to `b841a1f` (the sampler extensions)
+
+- The checker now knows the sampler extensions, all experimental:
+  - dense metrics, Hessian functions and `@adapt(step_size, stat = …)`;
+  - `@warmup` state, `array[]` and shared `functions { }`;
+  - `@adapt(trajectory_length)`;
+  - `init { optimize(…); }` and `hessian = …`;
+  - `uses population` kernels and `population { }`.
+
+  Diagnostics, hover and completion of existing names follow it with no
+  LSP change.
+- Some diagnostics are now **warnings**: an unguarded `@warmup` write, and
+  a shared-archive mismatch in `population { }`. They are reported with
+  warning severity, not as errors.
 
 ### Added: `.lapkernel` and `.lapsampler` files, experimental
 
@@ -28,6 +163,10 @@
   `multi_normal_cholesky_rng`, ...) and 22 densities. `_lpmf`, `_lcdf` and
   `_lccdf` calls take `y | ...` like `_lpdf`. Elementwise functions show
   their matrix overload.
+- Kernels may use `break` and `continue` (laplace `c767226`), acting on the
+  innermost loop as in Stan. Either one outside a `for` or `while` is
+  marked where it is written; before this, both were reported as an
+  unknown name.
 - Parameter names inside `block(...)` come from the model's
   `parameters { }` block. The model is a `// model:` comment, else the
   `.laplace` file with the sampler's name, else the only `.laplace` file

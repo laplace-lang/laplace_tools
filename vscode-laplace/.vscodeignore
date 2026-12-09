@@ -1,6 +1,7 @@
 .vscode/**
 src/**
 fixtures/**
+grammar-tests/**
 scripts/**
 node_modules/**
 out/test/**
