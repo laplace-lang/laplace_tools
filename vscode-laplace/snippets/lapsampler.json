@@ -60,5 +60,38 @@
       "  optimize(starts = ${1:4}, on_failure = ${2|restart,error|});",
       "}$0"
     ]
+  },
+  "target": {
+    "prefix": ["target"],
+    "description": "A target { } (JAX backend): the model as lapkernel functions, with its data and constrained parameters. Pairs with the .lapkernel `model` snippet.",
+    "body": [
+      "target {",
+      "  data {",
+      "    int<lower=0> ${1:N};",
+      "    vector[$1] ${2:y};",
+      "  }",
+      "  parameters {",
+      "    real ${3:mu};",
+      "    real<lower=0> ${4:sigma};",
+      "  }",
+      "  log_density = ./${5:model}.lapkernel::${6:normal_model}($2, $3, $4);$0",
+      "}"
+    ]
+  },
+  "target with batched data": {
+    "prefix": ["target-batched"],
+    "description": "A target { } with batched data (JAX step 9): a prior, and a likelihood summed over observations, for sgld, sghmc or another `uses batches` kernel.",
+    "body": [
+      "target {",
+      "  data {",
+      "    int<lower=1> ${1:N};",
+      "    int<lower=1> ${2:D};",
+      "    batch(${3:100}) { matrix[$1, $2] ${4:X}; vector[$1] ${5:y}; }",
+      "  }",
+      "  parameters { vector[$2] ${6:beta}; }",
+      "  log_prior = ./${7:model}.lapkernel::${8:prior}($6);",
+      "  log_likelihood = ./$7.lapkernel::${9:likelihood}($4, $5, $6);$0",
+      "}"
+    ]
   }
 }

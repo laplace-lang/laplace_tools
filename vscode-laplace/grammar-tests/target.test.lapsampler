@@ -1,0 +1,30 @@
+// SYNTAX TEST "source.lapsampler" "a batched target and a stochastic-gradient kernel"
+sampler lr {
+  target {
+//^^^^^^ keyword.control.block.lapsampler
+    data {
+//  ^^^^ keyword.control.block.lapsampler
+      int<lower=1> N;
+//    ^^^ storage.type.lapsampler
+//        ^^^^^ storage.modifier.bound.lapsampler
+      batch(100) { matrix[N, 3] X; vector[N] y; }
+//    ^^^^^ keyword.control.block.lapsampler
+//          ^^^ constant.numeric.lapsampler
+//                 ^^^^^^ storage.type.lapsampler
+    }
+    parameters { vector<lower=0>[3] beta; }
+//  ^^^^^^^^^^ keyword.control.block.lapsampler
+//               ^^^^^^ storage.type.lapsampler
+    log_prior = ./model.lapkernel::prior(beta);
+//  ^^^^^^^^^ variable.other.property.density.lapsampler
+//              ^^^^^^^^^^^^^^^^^ string.unquoted.path.lapsampler
+//                                 ^^^^^ entity.name.function.lapsampler
+    log_likelihood = models::lik(X, y, beta);
+//  ^^^^^^^^^^^^^^ variable.other.property.density.lapsampler
+//                   ^^^^^^ entity.name.namespace.lapsampler
+//                           ^^^ entity.name.function.lapsampler
+  }
+  kernel { rest : sghmc(noise = 0.05); }
+//                ^^^^^ support.function.builtin.kernel.lapsampler
+//                      ^^^^^ variable.parameter.lapsampler
+}

@@ -104,16 +104,18 @@
 #  ^^^^^ source.lapkernel meta.kernel.population.lapkernel keyword.control.block.lapkernel
 #       ^ source.lapkernel meta.kernel.population.lapkernel
 #        ^ source.lapkernel meta.kernel.population.lapkernel
->    array[] real accepts @warmup;
+>    array[<= 100000] real accepts @warmup;
 #^^^^ source.lapkernel meta.kernel.population.lapkernel
 #    ^^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
 #         ^ source.lapkernel meta.kernel.population.lapkernel punctuation.definition.array.begin.lapkernel
-#          ^ source.lapkernel meta.kernel.population.lapkernel punctuation.definition.array.end.lapkernel
-#           ^ source.lapkernel meta.kernel.population.lapkernel
-#            ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
-#                ^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel
-#                         ^^^^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.annotation.warmup.lapkernel
-#                                ^^ source.lapkernel meta.kernel.population.lapkernel
+#          ^^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.capacity.lapkernel
+#            ^ source.lapkernel meta.kernel.population.lapkernel
+#             ^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
+#                   ^^ source.lapkernel meta.kernel.population.lapkernel
+#                     ^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
+#                         ^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel
+#                                  ^^^^^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.annotation.warmup.lapkernel
+#                                         ^^ source.lapkernel meta.kernel.population.lapkernel
 >    int jumps = 0;
 #^^^^ source.lapkernel meta.kernel.population.lapkernel
 #    ^^^ source.lapkernel meta.kernel.population.lapkernel storage.type.lapkernel
@@ -136,7 +138,7 @@
 #       ^^^^ source.lapkernel meta.kernel.population.lapkernel
 #           ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
 #            ^ source.lapkernel meta.kernel.population.lapkernel
-#             ^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.function.laplace
+#             ^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
 #                               ^ source.lapkernel meta.kernel.population.lapkernel
 #                                ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
 #                                 ^^ source.lapkernel meta.kernel.population.lapkernel
@@ -148,7 +150,7 @@
 #       ^^^^ source.lapkernel meta.kernel.population.lapkernel
 #           ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
 #            ^ source.lapkernel meta.kernel.population.lapkernel
-#             ^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.function.laplace
+#             ^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
 #                               ^ source.lapkernel meta.kernel.population.lapkernel
 #                                ^ source.lapkernel meta.kernel.population.lapkernel constant.numeric.lapkernel
 #                                 ^^ source.lapkernel meta.kernel.population.lapkernel
@@ -170,13 +172,13 @@
 #              ^^^^ source.lapkernel meta.kernel.population.lapkernel
 #                  ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
 #                   ^ source.lapkernel meta.kernel.population.lapkernel
-#                    ^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.function.laplace
+#                    ^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
 #                       ^ source.lapkernel meta.kernel.population.lapkernel
 #                        ^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.population.lapkernel
 #                              ^^^^^^ source.lapkernel meta.kernel.population.lapkernel
 #                                    ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
 #                                     ^ source.lapkernel meta.kernel.population.lapkernel
-#                                      ^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.function.laplace
+#                                      ^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
 #                                         ^ source.lapkernel meta.kernel.population.lapkernel
 #                                          ^^^^^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel constant.language.context.population.lapkernel
 #                                                        ^^^^^^^ source.lapkernel meta.kernel.population.lapkernel
@@ -290,7 +292,7 @@
 #^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel
 #          ^^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
 #            ^ source.lapkernel meta.kernel.population.lapkernel
-#             ^^^^ source.lapkernel meta.kernel.population.lapkernel entity.name.function.laplace
+#             ^^^^ source.lapkernel meta.kernel.population.lapkernel support.function.builtin.lapkernel
 #                 ^^^^^^^^^^ source.lapkernel meta.kernel.population.lapkernel
 #                           ^ source.lapkernel meta.kernel.population.lapkernel keyword.operator.laplace
 #                            ^ source.lapkernel meta.kernel.population.lapkernel

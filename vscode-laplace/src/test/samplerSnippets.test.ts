@@ -188,3 +188,54 @@ test("lapkernel `adapt-stat` with a matching `stat` call checks", { skip }, () =
   writeFileSync(file, kernel);
   checkClean(file);
 });
+
+// ---- laplace 0.5 (JAX backend): targets, batched targets, batch kernels.
+// `laplace sampler check` reads target { } only from 0.5 on: with an older
+// CLI these are skipped like the others are without one.
+
+const version = hasCli ? (cli.stdout.match(/laplace (\d+)\.(\d+)/) ?? []) : [];
+const atLeast05 = Number(version[1]) > 0 || Number(version[2]) >= 5;
+const skip05 =
+  skip ||
+  (atLeast05
+    ? false
+    : process.env.LAPLACE_REQUIRE_CLI === "1"
+      ? false
+      : `the \`laplace\` CLI on PATH is older than 0.5 (${cli.stdout.trim()})`);
+
+test("lapsampler `target` with the lapkernel `model` snippet checks", { skip: skip05 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "laplace-snippet-"));
+  const model = expand(byPrefix("lapkernel", "model").body);
+  const target = expand(byPrefix("lapsampler", "target").body);
+  assert.match(target, /log_density = \.\/model\.lapkernel::normal_model\(y, mu, sigma\);/);
+  writeFileSync(join(dir, "model.lapkernel"), model);
+  checkClean(join(dir, "model.lapkernel"));
+  const file = join(dir, "fit.lapsampler");
+  writeFileSync(file, samplerWith("mala()", target));
+  checkClean(file);
+});
+
+test("lapsampler `target-batched` runs sgld and the `kernel-batches` snippet, and checks", { skip: skip05 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "laplace-snippet-"));
+  writeFileSync(
+    join(dir, "model.lapkernel"),
+    [
+      "functions {",
+      "  real prior(vector beta) { return normal_lpdf(beta | 0, 10); }",
+      "  real likelihood(matrix X, vector y, vector beta) { return normal_lpdf(y | X * beta, 1); }",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  const target = expand(byPrefix("lapsampler", "target-batched").body);
+  assert.match(target, /batch\(100\) \{ matrix\[N, D\] X; vector\[N\] y; \}/);
+  const kernel = expand(byPrefix("lapkernel", "kernel-batches").body);
+  assert.match(kernel, /^kernel my_kernel : jax uses batches \{$/m);
+  writeFileSync(join(dir, "my_kernel.lapkernel"), kernel);
+  checkClean(join(dir, "my_kernel.lapkernel"));
+  for (const k of ["sgld()", "sghmc(noise = 0.05)", "./my_kernel.lapkernel"]) {
+    const file = join(dir, "batched.lapsampler");
+    writeFileSync(file, samplerWith(k, target));
+    checkClean(file);
+  }
+});

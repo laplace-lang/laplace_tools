@@ -63,7 +63,7 @@
 #         ^^^ source.lapkernel
 #            ^ source.lapkernel keyword.operator.laplace
 #             ^ source.lapkernel
-#              ^^^^ source.lapkernel entity.name.function.laplace
+#              ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                  ^^^^^ source.lapkernel
 >      real gn = norm2(g);
 #^^^^^^ source.lapkernel

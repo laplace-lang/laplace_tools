@@ -21,10 +21,11 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use laplace_sampler_syntax::editor::{
-    adapt_tags, builtins, combinators, kernel_index, population_builtins, population_settings,
-    shared_archive_settings, AdaptTag, Builtin, BuiltinKind, Combinator, KernelEntry, KernelOrigin,
-    KernelSetting, PopulationSetting, Project, ADAPT_DOC, ARRAY_DOC, POPULATION_DOC,
-    SHARED_ARCHIVE_DOC, WARMUP_DOC,
+    adapt_tags, batch_builtins, builtins, combinators, kernel_index, population_builtins,
+    population_settings, shared_archive_settings, target_parts, AdaptTag, Builtin, BuiltinKind,
+    Combinator, KernelEntry, KernelOrigin, KernelSetting, PopulationSetting, Project, TargetPart,
+    ADAPT_DOC, ARRAY_DOC, BATCHES_DOC, JAX_MARKER_DOC, POPULATION_DOC, SHARED_ARCHIVE_DOC,
+    TARGET_DOC, WARMUP_DOC,
 };
 // The B1 sampler tables are public in `symbols` but not re-exported by
 // `editor` at the pinned commit (re-export: laplace `editor-api/ext-symbols`).
@@ -121,38 +122,130 @@ fn words(masked: &str) -> impl Iterator<Item = (usize, &str)> {
     out.into_iter()
 }
 
-/// The kernel header `kernel <name> uses population`: the byte range from
-/// `kernel` to the end of `population`, if the file's kernel has one.
-fn population_header(masked: &str) -> Option<Range<usize>> {
-    let w: Vec<(usize, &str)> = words(masked).collect();
-    w.windows(4).find_map(|x| {
-        let between = |a: (usize, &str), b: (usize, &str)| {
-            masked[a.0 + a.1.len()..b.0]
-                .chars()
-                .all(char::is_whitespace)
-        };
-        (x[0].1 == "kernel"
-            && x[2].1 == "uses"
-            && x[3].1 == "population"
-            && between(x[0], x[1])
-            && between(x[1], x[2])
-            && between(x[2], x[3]))
-        .then(|| x[0].0..x[3].0 + x[3].1.len())
-    })
+/// A kernel header, `kernel <name> [: jax[(word)]] [uses <context>] {`.
+#[derive(Debug, PartialEq)]
+struct Header {
+    /// From `kernel` to the end of the last word before `{`.
+    range: Range<usize>,
+    /// From `:` to the end of the marker (`jax` or its `)`).
+    marker: Option<Range<usize>>,
+    /// The word after `uses`, and the range of `uses <word>`.
+    context: Option<(String, Range<usize>)>,
 }
 
-/// `offset` is inside the body of a `uses population` kernel (its own
-/// blocks, `functions { }` included), where the population context names
-/// are defined. Not in a top-level `functions { }` (A5), not in tuning
+/// The file's kernel header, if it has one of the form [`Header`] reads.
+/// A header may be split over lines; comments are already masked.
+fn kernel_header(masked: &str) -> Option<Header> {
+    let b = masked.as_bytes();
+    for (start, w) in words(masked) {
+        if w != "kernel" || !cursor::sections(masked, start).is_empty() {
+            continue;
+        }
+        // The header's tokens up to `{`: identifiers and `:`, `(`, `)`.
+        let mut toks: Vec<(Range<usize>, &str)> = vec![];
+        let mut i = start + w.len();
+        let ok = loop {
+            match b.get(i) {
+                None => break false,
+                Some(b'{') => break true,
+                Some(c) if c.is_ascii_whitespace() => i += 1,
+                Some(b':' | b'(' | b')') => {
+                    toks.push((i..i + 1, &masked[i..i + 1]));
+                    i += 1;
+                }
+                Some(c) if is_ident_char(*c as char) => {
+                    let e = masked[i..]
+                        .find(|c: char| !is_ident_char(c))
+                        .map_or(masked.len(), |e| i + e);
+                    toks.push((i..e, &masked[i..e]));
+                    i = e;
+                }
+                Some(_) => break false,
+            }
+        };
+        if !ok
+            || toks.is_empty()
+            || !toks[0]
+                .1
+                .starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        {
+            continue;
+        }
+        let mut t = 1;
+        let mut marker = None;
+        if toks.get(t).map(|x| x.1) == Some(":") && toks.get(t + 1).is_some_and(|x| x.1 == "jax") {
+            let from = toks[t].0.start;
+            t += 2;
+            let mut end = toks[t - 1].0.end;
+            if toks.get(t).map(|x| x.1) == Some("(") && toks.get(t + 2).map(|x| x.1) == Some(")") {
+                end = toks[t + 2].0.end;
+                t += 3;
+            }
+            marker = Some(from..end);
+        }
+        let mut context = None;
+        if toks.get(t).map(|x| x.1) == Some("uses") {
+            if let Some(word) = toks.get(t + 1) {
+                context = Some((word.1.to_string(), toks[t].0.start..word.0.end));
+                t += 2;
+            }
+        }
+        if t != toks.len() {
+            continue;
+        }
+        return Some(Header {
+            range: start..toks[t - 1].0.end,
+            marker,
+            context,
+        });
+    }
+    None
+}
+
+/// The header of a `uses <context>` kernel: from `kernel` to the end of
+/// the context word.
+fn context_header(masked: &str, context: &str) -> Option<Range<usize>> {
+    let h = kernel_header(masked)?;
+    let (word, range) = h.context?;
+    (word == context).then_some(h.range.start..range.end)
+}
+
+/// `offset` is inside the body of a `uses <context>` kernel (its own
+/// blocks, `functions { }` included), where that context's names are
+/// defined. Not in a top-level `functions { }` (A5), not in tuning
 /// defaults.
-fn in_population_kernel(masked: &str, offset: usize) -> bool {
-    let Some(header) = population_header(masked) else {
+fn in_context_kernel(masked: &str, offset: usize, context: &str) -> bool {
+    let Some(header) = context_header(masked, context) else {
         return false;
     };
     let sections = cursor::sections(masked, offset);
     offset > header.end
         && sections.first().map(String::as_str) == Some("kernel")
         && sections.get(1).map(String::as_str) != Some("tuning")
+}
+
+fn in_population_kernel(masked: &str, offset: usize) -> bool {
+    in_context_kernel(masked, offset, "population")
+}
+
+fn in_batch_kernel(masked: &str, offset: usize) -> bool {
+    in_context_kernel(masked, offset, "batches")
+}
+
+fn batch_builtin(name: &str) -> Option<Builtin> {
+    batch_builtins().into_iter().find(|b| b.name == name)
+}
+
+fn batches_header_markdown() -> String {
+    let names: Vec<String> = batch_builtins()
+        .iter()
+        .flat_map(|b| b.signatures.iter().map(|s| format!("- `{s}`")))
+        .collect();
+    format!(
+        "{}\n\n{BATCHES_DOC}\n\n{}",
+        fenced("lapkernel", &["kernel <name> : jax uses batches { ... }"]),
+        names.join("\n")
+    )
 }
 
 fn population_header_markdown() -> String {
@@ -257,15 +350,26 @@ fn kernel_hover(masked: &str, token: &Token) -> Option<String> {
     }
     if token.text == "array" && masked[token.range.end..].trim_start().starts_with('[') {
         let after = masked[token.range.end..].trim_start()[1..].trim_start();
-        if after.starts_with(']') {
+        if after.starts_with(']') || after.starts_with("<=") {
             return Some(ARRAY_DOC.to_string());
         }
     }
-    // Extensions C2: `uses population` in the kernel header.
-    if matches!(token.text.as_str(), "uses" | "population") {
-        if let Some(h) = population_header(masked) {
-            if h.contains(&token.range.start) {
-                return Some(population_header_markdown());
+    // The kernel header: `: jax(float32)` (JAX steps 1 and 8), `uses
+    // population` (extensions C2), `uses batches` (JAX step 9).
+    if let Some(h) = kernel_header(masked) {
+        if h.marker
+            .as_ref()
+            .is_some_and(|m| m.contains(&token.range.start))
+        {
+            return Some(JAX_MARKER_DOC.to_string());
+        }
+        if let Some((word, range)) = &h.context {
+            if range.contains(&token.range.start) {
+                match word.as_str() {
+                    "population" => return Some(population_header_markdown()),
+                    "batches" => return Some(batches_header_markdown()),
+                    _ => {}
+                }
             }
         }
     }
@@ -279,6 +383,11 @@ fn kernel_hover(masked: &str, token: &Token) -> Option<String> {
     }
     if in_population_kernel(masked, token.range.start) {
         if let Some(b) = population_builtin(&token.text) {
+            return Some(builtin_markdown(&b));
+        }
+    }
+    if in_batch_kernel(masked, token.range.start) {
+        if let Some(b) = batch_builtin(&token.text) {
             return Some(builtin_markdown(&b));
         }
     }
@@ -401,6 +510,13 @@ fn sampler_extension_hover(masked: &str, token: &Token) -> Option<String> {
     match (inner.as_slice(), name, next) {
         // Section keywords.
         (["sampler"], "population", Some('{')) => Some(POPULATION_DOC.to_string()),
+        // target { } (JAX steps 5 and 9) and its parts.
+        (["sampler"], "target", Some('{')) => Some(TARGET_DOC.to_string()),
+        (["sampler", "target"], _, Some('{' | '='))
+        | (["sampler", "target", "data"], _, Some('(')) => {
+            let inside = inner.last().copied().unwrap_or_default();
+            target_part(name, inside).map(target_part_markdown)
+        }
         (["sampler"], "init", Some('{')) => Some(optimize_markdown()),
         (["sampler", "population"], "shared_archive", Some('{')) => {
             Some(SHARED_ARCHIVE_DOC.to_string())
@@ -702,6 +818,13 @@ fn kernel_completion(masked: &str, offset: usize, replace: Range<usize>) -> Vec<
                 .map(|b| builtin_item(b, replace.clone())),
         );
     }
+    if in_batch_kernel(masked, offset) {
+        items.extend(
+            batch_builtins()
+                .iter()
+                .map(|b| builtin_item(b, replace.clone())),
+        );
+    }
     items
 }
 
@@ -823,6 +946,84 @@ fn enclosing_block(masked: &str, offset: usize) -> Range<usize> {
 
 /// The `name =` settings written directly in `masked[block]` (not in a
 /// nested block), except the one in `skip`.
+/// The `target { }` part `name` written inside `inside` (`target` or
+/// `data`).
+fn target_part(name: &str, inside: &str) -> Option<&'static TargetPart> {
+    target_parts()
+        .iter()
+        .find(|p| p.name == name && p.inside == inside)
+}
+
+fn target_part_markdown(p: &TargetPart) -> String {
+    let form = match p.form {
+        " = " => format!("{} = source::f(args);", p.name),
+        f => format!("{}{f}", p.name),
+    };
+    format!("{}\n\n{}", fenced("lapsampler", &[&form]), p.doc)
+}
+
+fn target_part_item(p: &TargetPart, replace: &Range<usize>) -> Item {
+    let (insert, detail) = match p.form {
+        " { }" => (
+            format!("{} {{\n\t$0\n}}", p.name),
+            format!("{} {{ }}", p.name),
+        ),
+        "(n) { }" => (
+            format!("{}(${{1:100}}) {{\n\t$0\n}}", p.name),
+            format!("{}(n) {{ }}", p.name),
+        ),
+        _ => (
+            format!("{} = $0;", p.name),
+            format!("{} = source::f(args);", p.name),
+        ),
+    };
+    Item {
+        label: p.name.to_string(),
+        kind: ItemKind::Keyword,
+        detail: Some(detail),
+        documentation: Some(target_part_markdown(p)),
+        insert,
+        replace: replace.clone(),
+        sort: format!("0{}", p.name),
+    }
+}
+
+/// The parts already written directly in `block` (`data {`, `batch(`,
+/// `log_prior =`), except the word at `skip`.
+fn given_parts(masked: &str, block: Range<usize>, skip: Range<usize>) -> Vec<String> {
+    let mut out = vec![];
+    let mut depth = 0i64;
+    let b = masked.as_bytes();
+    let mut i = block.start;
+    while i < block.end {
+        match b[i] {
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            c if depth == 0
+                && is_ident_char(c as char)
+                && (i == 0 || !is_ident_char(b[i - 1] as char)) =>
+            {
+                let e = masked[i..block.end]
+                    .find(|c: char| !is_ident_char(c))
+                    .map_or(block.end, |e| i + e);
+                if !(i..e).contains(&skip.start)
+                    && target_parts().iter().any(|p| p.name == &masked[i..e])
+                {
+                    let next = masked[e..block.end].trim_start().chars().next();
+                    if matches!(next, Some('{' | '(' | '=')) {
+                        out.push(masked[i..e].to_string());
+                    }
+                }
+                i = e;
+                continue;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out
+}
+
 fn given_settings(masked: &str, block: Range<usize>, skip: Range<usize>) -> Vec<String> {
     let mut out = vec![];
     let mut depth = 0i64;
@@ -903,6 +1104,24 @@ fn sampler_extension_completion(
         return None;
     }
     match inner.as_slice() {
+        ["sampler", "target"] | ["sampler", "target", "data"] => {
+            // At the start of a statement: the parts not written yet.
+            if !stmt[..stmt.len() - masked[replace.clone()].len()]
+                .trim()
+                .is_empty()
+            {
+                return None;
+            }
+            let inside = inner[inner.len() - 1];
+            let given = given_parts(masked, block.clone(), replace.clone());
+            Some(
+                target_parts()
+                    .iter()
+                    .filter(|p| p.inside == inside && !given.iter().any(|g| g == p.name))
+                    .map(|p| target_part_item(p, replace))
+                    .collect(),
+            )
+        }
         ["sampler"] => {
             let name = value_of(stmt)?;
             let s = sampler_settings().iter().find(|s| s.name == name)?;
@@ -1415,6 +1634,11 @@ pub fn kernel_signature_help(text: &str, offset: usize) -> Option<(Vec<Signature
             in_population_kernel(&masked, offset)
                 .then(|| population_builtin(name))
                 .flatten()
+        })
+        .or_else(|| {
+            in_batch_kernel(&masked, offset)
+                .then(|| batch_builtin(name))
+                .flatten()
         })?;
     if b.kind == BuiltinKind::Value {
         return None;
@@ -1455,6 +1679,9 @@ pub enum Definition {
     File(PathBuf, Range<usize>),
     /// A built-in kernel, implemented in Rust (`BuiltIn::source()`).
     BuiltIn(BuiltIn),
+    /// `sgld` or `sghmc`: a built-in written as a `.lapkernel`
+    /// (`builtin_kernels::JAX_KERNELS`), opened as that source.
+    JaxBuiltIn(&'static str),
 }
 
 /// The definition of the kernel named at `offset` in a `.lapsampler`.
@@ -1470,6 +1697,9 @@ pub fn definition(text: &str, offset: usize, index: &Index) -> Option<Definition
     }
     let file = match index.find(&token) {
         Some(k) if k.origin == KernelOrigin::BuiltIn => {
+            if let Some(name) = jax_kernel_name(&k.name) {
+                return Some(Definition::JaxBuiltIn(name));
+            }
             return BuiltIn::parse(&k.name).ok().map(Definition::BuiltIn);
         }
         Some(k) => k.file.clone()?,
@@ -1489,12 +1719,40 @@ pub fn definition(text: &str, offset: usize, index: &Index) -> Option<Definition
 /// `<name>.rs`. The source is the one built into this server
 /// (`BuiltIn::source()`), so it matches the checker it was built with.
 pub fn builtin_source_file(cache: &Path, b: BuiltIn) -> std::io::Result<PathBuf> {
+    cached_source(cache, &format!("{}.rs", b.name()), b.source().1)
+}
+
+/// The name of a JAX built-in kernel (`sgld`, `sghmc`), as `'static`.
+fn jax_kernel_name(name: &str) -> Option<&'static str> {
+    laplace_sampler_syntax::builtin_kernels::JAX_KERNELS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(n, _)| *n)
+}
+
+/// A JAX built-in kernel's `.lapkernel` source as a file to open, written
+/// as [`builtin_source_file`] writes a Rust one, with the range of the
+/// kernel's name in it.
+pub fn jax_builtin_source_file(
+    cache: &Path,
+    name: &str,
+) -> std::io::Result<(PathBuf, Range<usize>)> {
+    let (_, source) = laplace_sampler_syntax::builtin_kernels::JAX_KERNELS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .ok_or_else(|| std::io::Error::other(format!("no JAX built-in kernel {name}")))?;
+    let file = cached_source(cache, &format!("{name}.lapkernel"), source)?;
+    Ok((file, kernel_name_range(source)))
+}
+
+/// `source` as the read-only file `<cache>/<hash of source>/<file_name>`,
+/// written only when it is not there already.
+fn cached_source(cache: &Path, file_name: &str, source: &str) -> std::io::Result<PathBuf> {
     use std::hash::{Hash, Hasher};
-    let (_, source) = b.source();
     let mut h = std::collections::hash_map::DefaultHasher::new();
     source.hash(&mut h);
     let dir = cache.join(format!("{:016x}", h.finish()));
-    let file = dir.join(format!("{}.rs", b.name()));
+    let file = dir.join(file_name);
     if std::fs::read_to_string(&file).ok().as_deref() != Some(source) {
         std::fs::create_dir_all(&dir)?;
         if file.exists() {

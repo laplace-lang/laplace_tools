@@ -111,7 +111,12 @@ fn every_working_fixture_has_no_diagnostics() {
         "/../vscode-laplace/fixtures/sampler"
     ));
     let mut n = 0;
-    for folder in ["laplace-sample", "laplace-sample-ext", "coverage-ext"] {
+    for folder in [
+        "laplace-sample",
+        "laplace-sample-ext",
+        "coverage-ext",
+        "laplace-jax",
+    ] {
         for path in sampler_files(&root.join(folder)) {
             let src = std::fs::read_to_string(&path).unwrap();
             let language = if path.extension().unwrap() == "lapkernel" {
@@ -394,7 +399,7 @@ fn built_in_kernels_and_their_settings() {
             11,
             2,
             15,
-            "unknown kernel `nutz`: the built-in kernels are nuts, rwm, mala and hmc; a local kernel is a path such as ./kernels/nutz.lapkernel; a library kernel is <package>::nutz",
+            "unknown kernel `nutz`: the built-in kernels are nuts, rwm, mala and hmc (and sgld and sghmc on the JAX backend); a local kernel is a path such as ./kernels/nutz.lapkernel; a library kernel is <package>::nutz",
         )],
     );
     assert_diagnostics(
@@ -745,4 +750,59 @@ fn population_archive_mismatches_are_warnings() {
     // Both matched: nothing to say.
     assert_diagnostics(&check_sampler(tmp.path(), &src("demcz", archive)), &[]);
     assert_diagnostics(&check_sampler(tmp.path(), &src("demc", "")), &[]);
+}
+
+/// The names one alternation rule of the `.lapkernel` grammar colours:
+/// the `\b(a|b|c)\b` group of `repository.<rule>.match`.
+fn grammar_names(rule: &str) -> Vec<String> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../vscode-laplace/syntaxes/lapkernel.tmLanguage.json"
+    );
+    let g: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let m = g["repository"][rule]["match"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no rule {rule}"));
+    let open = m.find("\\b(").unwrap_or_else(|| panic!("{rule}: {m}")) + 3;
+    let close = open + m[open..].find(')').unwrap();
+    m[open..close].split('|').map(str::to_string).collect()
+}
+
+/// The grammar colours exactly the registry's built-ins, so a function
+/// added to laplace cannot go uncoloured (it did between 0.4 and 0.5).
+#[test]
+fn the_kernel_grammar_colours_every_built_in() {
+    use laplace_sampler_syntax::symbols::{batch_builtins, BuiltinKind};
+    let mut functions = grammar_names("builtin-functions");
+    functions.extend(grammar_names("context-functions"));
+    let terminals = grammar_names("terminals");
+    let values = grammar_names("context-values");
+    let mut missing = vec![];
+    let mut seen = vec![];
+    for b in laplace_sampler_syntax::editor::builtins() {
+        let list = match b.kind {
+            BuiltinKind::Value => &values,
+            BuiltinKind::Function => &functions,
+            BuiltinKind::Terminal => &terminals,
+        };
+        if !list.iter().any(|n| n == b.name) {
+            missing.push(b.name);
+        }
+        seen.push(b.name);
+    }
+    let extra: Vec<&String> = functions
+        .iter()
+        .chain(&terminals)
+        .chain(&values)
+        .filter(|n| !seen.contains(&n.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty() && extra.is_empty(),
+        "missing {missing:?}, not built-ins {extra:?}"
+    );
+    // The batch context: coloured only in a `uses batches` kernel.
+    let batch = grammar_names("batch-context");
+    let want: Vec<&str> = batch_builtins().iter().map(|b| b.name).collect();
+    assert_eq!(batch, want);
 }

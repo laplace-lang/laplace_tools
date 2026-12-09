@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+For laplace 0.5 (the JAX backend). Needs `laplace-lsp` 0.3.0.
+
+### Changed: the file icon
+
+- The Laplace file icon is a calligraphic `ℒ` (TeX's `\mathcal{L}`, drawn
+  as a path, so it looks the same whatever fonts are installed) in the
+  same purples, instead of the `λ`, which is Haskell's logo.
+
+### Added: parameter-name hints
+
+- Inlay hints with the parameter's name before each argument, as
+  rust-analyzer shows them, in `.lapkernel`, `.lapsampler` targets,
+  `.laplace`, `.laplacelib` and `.laplacetest` files (from the server).
+  Left out where the argument already says it, for one-letter parameters,
+  and where overloads disagree.
+- Setting `laplace.inlayHints.parameterNames`: `all` (default), `literals`
+  or `none`. Changing it updates the open editors at once.
+
+### Added: the JAX backend (laplace 0.5)
+
+- Highlighting: `kernel k : jax { }`, `: jax(float32)`, `uses batches`
+  (with the batch context names inside such a kernel only), capacities
+  `array[<= N] T`; in samplers, `target { }` with `data { batch(n) { } }`,
+  `parameters { }` and the `log_density` / `log_prior` / `log_likelihood`
+  lines, and `sgld` / `sghmc` as built-in kernels.
+- Every built-in function of the kernel language is now highlighted as
+  one (about 150 were not, among them everything laplace 0.5 added), and a
+  server test keeps the grammar's list equal to laplace's registry.
+- Snippets: `target`, `target-batched`, `model`, `kernel-batches`.
+- Fixtures: the shipped `sgld` and `sghmc`, a batched and a full-data
+  target; two older fixtures gained array capacities, which laplace 0.5
+  asks for.
+
 ## 0.5.0 (unreleased)
 
 Needs `laplace-lsp` 0.2.0 for the sampler-file features and for test files.

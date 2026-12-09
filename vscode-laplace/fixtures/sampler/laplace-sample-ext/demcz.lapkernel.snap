@@ -29,6 +29,12 @@
 #        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
 #         ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
 #               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param archive_capacity The most entries the archive may hold (10 dim seeds plus one per warmup step)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
 >// ter Braak and Vrugt (2008), "Differential Evolution Markov Chain with
 #^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
 >// snooker updater and fewer chains", without the snooker update: the jump is
@@ -123,24 +129,37 @@
 #                                   ^ source.lapkernel
 #                                    ^^^ source.lapkernel constant.numeric.lapkernel
 #                                       ^^ source.lapkernel
+>    int<lower=1> archive_capacity = 100000;
+#^^^^ source.lapkernel
+#    ^^^ source.lapkernel storage.type.lapkernel
+#       ^ source.lapkernel keyword.operator.laplace
+#        ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#             ^ source.lapkernel keyword.operator.laplace
+#              ^ source.lapkernel constant.numeric.lapkernel
+#               ^ source.lapkernel keyword.operator.laplace
+#                ^^^^^^^^^^^^^^^^^^ source.lapkernel
+#                                  ^ source.lapkernel keyword.operator.laplace
+#                                   ^ source.lapkernel
+#                                    ^^^^^^ source.lapkernel constant.numeric.lapkernel
+#                                          ^^ source.lapkernel
 >  }
 #^^^^ source.lapkernel
 >  state {
 #^^ source.lapkernel
 #  ^^^^^ source.lapkernel keyword.control.block.lapkernel
 #       ^^^ source.lapkernel
->    array[] vector[dim] archive @warmup;
+>    array[<= archive_capacity] vector[dim] archive @warmup;
 #^^^^ source.lapkernel
 #    ^^^^^ source.lapkernel storage.type.lapkernel
 #         ^ source.lapkernel punctuation.definition.array.begin.lapkernel
-#          ^ source.lapkernel punctuation.definition.array.end.lapkernel
-#           ^ source.lapkernel
-#            ^^^^^^ source.lapkernel storage.type.lapkernel
-#                  ^ source.lapkernel
-#                   ^^^ source.lapkernel constant.language.context.lapkernel
-#                      ^^^^^^^^^^ source.lapkernel
-#                                ^^^^^^^ source.lapkernel storage.type.annotation.warmup.lapkernel
-#                                       ^^ source.lapkernel
+#          ^^ source.lapkernel keyword.operator.capacity.lapkernel
+#            ^^^^^^^^^^^^^^^^^^^ source.lapkernel
+#                               ^^^^^^ source.lapkernel storage.type.lapkernel
+#                                     ^ source.lapkernel
+#                                      ^^^ source.lapkernel constant.language.context.lapkernel
+#                                         ^^^^^^^^^^ source.lapkernel
+#                                                   ^^^^^^^ source.lapkernel storage.type.annotation.warmup.lapkernel
+#                                                          ^^ source.lapkernel
 >  }
 #^^^^ source.lapkernel
 >  init {
@@ -207,7 +226,7 @@
 #       ^^^ source.lapkernel
 #          ^ source.lapkernel keyword.operator.laplace
 #           ^ source.lapkernel
-#            ^^^^ source.lapkernel entity.name.function.laplace
+#            ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                ^^^^^^^^^^^ source.lapkernel
 >    int lo = 1;
 #^^^^ source.lapkernel
@@ -244,7 +263,7 @@
 #       ^^^^ source.lapkernel
 #           ^ source.lapkernel keyword.operator.laplace
 #            ^ source.lapkernel
-#             ^^^^^^^^^^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#             ^^^^^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                               ^^^^^^^^^ source.lapkernel
 >    int r2 = discrete_range_rng(lo, n - 1);
 #^^^^ source.lapkernel
@@ -252,7 +271,7 @@
 #       ^^^^ source.lapkernel
 #           ^ source.lapkernel keyword.operator.laplace
 #            ^ source.lapkernel
-#             ^^^^^^^^^^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#             ^^^^^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                               ^^^^^^^ source.lapkernel
 #                                      ^ source.lapkernel keyword.operator.laplace
 #                                       ^ source.lapkernel

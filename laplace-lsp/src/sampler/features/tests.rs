@@ -455,11 +455,13 @@ fn sampler_items_at(p: &TestProject, line: &str) -> (String, Vec<Item>) {
     (src, items)
 }
 
-const KERNELS: [&str; 12] = [
+const KERNELS: [&str; 14] = [
     "nuts",
     "rwm",
     "mala",
     "hmc",
+    "sgld",
+    "sghmc",
     "langevin::barker",
     "langevin::broken",
     "langevin::mala",
@@ -494,8 +496,22 @@ fn sampler_completion_after_the_colon_offers_kernels_and_combinators() {
         v.sort_by(|a, b| a.sort.cmp(&b.sort));
         v.iter().map(|i| i.label.as_str()).collect()
     };
-    assert_eq!(&sorted[..4], ["hmc", "mala", "nuts", "rwm"]);
-    assert_eq!(&sorted[8..], ["adapt", "mix", "repeat", "seq"]);
+    assert_eq!(
+        &sorted[..6],
+        ["hmc", "mala", "nuts", "rwm", "sghmc", "sgld"]
+    );
+    assert_eq!(&sorted[10..], ["adapt", "mix", "repeat", "seq"]);
+    // The JAX built-ins are offered like the others, with their own brief.
+    assert_eq!(item(&items, "sgld").insert, "sgld($0)");
+    assert!(
+        item(&items, "sghmc")
+            .detail
+            .as_deref()
+            .unwrap()
+            .contains("Stochastic-gradient Hamiltonian"),
+        "{:?}",
+        item(&items, "sghmc").detail
+    );
 }
 
 #[test]
@@ -631,6 +647,24 @@ fn definition_of_a_built_in_is_its_implementation() {
         let (src, o) = in_sampler(find, 0);
         assert_eq!(definition(&src, o, &p.index), Some(Definition::BuiltIn(b)));
     }
+}
+
+/// JAX step 9: `sgld` and `sghmc` open as their `.lapkernel` source, at
+/// the kernel's name.
+#[test]
+fn definition_of_a_jax_built_in_is_its_lapkernel_source() {
+    let p = project();
+    let (src, o) = at("sampler s {\n  kernel {\n    rest : sgh|mc(noise = 0.05)\n  }\n}\n");
+    assert_eq!(
+        definition(&src, o, &p.index),
+        Some(Definition::JaxBuiltIn("sghmc"))
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    let (file, range) = jax_builtin_source_file(tmp.path(), "sghmc").unwrap();
+    assert!(file.ends_with("sghmc.lapkernel"), "{}", file.display());
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(&text[range], "sghmc");
+    assert!(std::fs::metadata(&file).unwrap().permissions().readonly());
 }
 
 #[test]
@@ -1272,4 +1306,154 @@ fn kernel_hover_finds_names_inside_expressions() {
         let md = kernel_hover_at(src, find).unwrap_or_else(|| panic!("{find}"));
         assert!(md.contains(sig), "{find}: {md}");
     }
+}
+
+// ---- laplace 0.5: the JAX marker, `uses batches`, `target { }` ----------------
+
+const BATCH_KERNEL: &str = "kernel sg : jax(float32) uses batches {
+  tuning {
+    real<lower=0> noise = 0.1;
+  }
+  state {
+    array[<= 10] real seen;
+  }
+  step {
+    real r = 1.0 * data_size / batch_size;
+    (real l, vector[dim] g) = log_density_grad_batch(q);
+    move(q);
+  }
+}
+";
+
+#[test]
+fn the_batch_context_only_in_a_batch_kernel() {
+    // Completion offers the batch names in the step, not in tuning.
+    let step = BATCH_KERNEL.replace("    move(q);", "    |\n    move(q);");
+    let (_, items) = kernel_items_at(&step);
+    for name in ["log_density_grad_batch", "data_size", "batch_size"] {
+        item(&items, name);
+    }
+    let tuning = BATCH_KERNEL.replace("noise = 0.1;", "noise = |;");
+    let (_, items) = kernel_items_at(&tuning);
+    assert!(!labels(&items).contains(&"data_size"));
+    // Not in a kernel without `uses batches`.
+    let plain = step.replace(" uses batches", "");
+    let (_, items) = kernel_items_at(&plain);
+    assert!(!labels(&items).contains(&"log_density_grad_batch"));
+    // Hover and signature help.
+    let h = kernel_hover_at(BATCH_KERNEL, "log_density_grad_batch(").unwrap();
+    assert!(h.contains("log_density_grad_batch(vector[dim] x)"), "{h}");
+    assert!(kernel_hover_at(&plain.replace('|', ""), "data_size").is_none());
+    let (src, o) =
+        at(&BATCH_KERNEL.replace("log_density_grad_batch(q)", "log_density_grad_batch(|q)"));
+    let (sigs, _, arg) = kernel_signature_help(&src, o).unwrap();
+    assert_eq!(arg, 0);
+    assert!(sigs[0]
+        .label
+        .contains("log_density_grad_batch(vector[dim] x)"));
+}
+
+#[test]
+fn hover_on_the_kernel_header() {
+    let jax = kernel_hover_at(BATCH_KERNEL, "jax").unwrap();
+    assert!(jax.contains("`: jax(float32)`"), "{jax}");
+    assert_eq!(kernel_hover_at(BATCH_KERNEL, "float32").unwrap(), jax);
+    let batches = kernel_hover_at(BATCH_KERNEL, "batches").unwrap();
+    assert!(
+        batches.contains("random batch") && batches.contains("- `int data_size`"),
+        "{batches}"
+    );
+    assert_eq!(kernel_hover_at(BATCH_KERNEL, "uses").unwrap(), batches);
+    // A header split over lines is still a header.
+    let split = BATCH_KERNEL.replace(
+        "sg : jax(float32) uses batches",
+        "sg\n  : jax\n  uses population",
+    );
+    assert!(kernel_hover_at(&split, "jax")
+        .unwrap()
+        .contains("JAX backend"));
+    assert!(kernel_hover_at(&split, "population")
+        .unwrap()
+        .contains("uses population"));
+    // A capacity is an array type.
+    assert!(kernel_hover_at(BATCH_KERNEL, "array")
+        .unwrap()
+        .contains("growable array"));
+}
+
+const TARGET_SAMPLER: &str = "sampler s {
+  target {
+    data {
+      int<lower=1> N;
+      batch(100) { vector[N] y; }
+    }
+    parameters { real mu; }
+    log_prior = ./m.lapkernel::prior(mu);
+    log_likelihood = ./m.lapkernel::lik(y, mu);
+  }
+  kernel { rest : sgld(); }
+}
+";
+
+#[test]
+fn hover_on_target_parts() {
+    let p = project();
+    assert!(sampler_hover_at(&p, TARGET_SAMPLER, "target {")
+        .unwrap()
+        .contains("lapkernel functions"));
+    for (find, want) in [
+        ("data {", "given with `--data"),
+        ("batch(", "Batched data"),
+        ("parameters {", "constrained **parameters**"),
+        ("log_prior", "the **prior**"),
+        ("log_likelihood", "sum over its observations"),
+    ] {
+        let h = sampler_hover_at(&p, TARGET_SAMPLER, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(h.contains(want), "{find}: {h}");
+    }
+    // sgld, from its own source.
+    let h = sampler_hover_at(&p, TARGET_SAMPLER, "sgld").unwrap();
+    assert!(h.contains("Stochastic-gradient Langevin"), "{h}");
+}
+
+#[test]
+fn completion_of_target_parts_offers_what_is_not_written() {
+    let p = project();
+    let complete = |src: &str| {
+        let (src, o) = at(src);
+        labels(&completion(
+            Language::Sampler,
+            &src,
+            o,
+            Some(&p.index),
+            None,
+        ))
+        .into_iter()
+        .map(str::to_string)
+        .collect::<Vec<_>>()
+    };
+    let in_target = TARGET_SAMPLER.replace("    log_prior =", "    |\n    log_prior =");
+    assert_eq!(complete(&in_target), ["log_density"]);
+    let bare = "sampler s {\n  target {\n    |\n  }\n}\n";
+    assert_eq!(
+        complete(bare),
+        [
+            "data",
+            "parameters",
+            "log_density",
+            "log_prior",
+            "log_likelihood"
+        ]
+    );
+    // `batch` inside data, once.
+    let in_data = TARGET_SAMPLER.replace("      int<lower=1> N;", "      int<lower=1> N;\n      |");
+    assert!(complete(&in_data).is_empty());
+    let no_batch = "sampler s {\n  target {\n    data {\n      ba|\n    }\n  }\n}\n";
+    assert_eq!(complete(no_batch), ["batch"]);
+    // Not in the middle of a statement.
+    assert!(complete("sampler s {\n  target {\n    log_prior = |\n  }\n}\n").is_empty());
+    let (src, o) = at(bare);
+    let items = completion(Language::Sampler, &src, o, Some(&p.index), None);
+    assert_eq!(item(&items, "data").insert, "data {\n\t$0\n}");
+    assert_eq!(item(&items, "log_prior").insert, "log_prior = $0;");
 }

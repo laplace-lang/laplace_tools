@@ -88,5 +88,49 @@
     "body": [
       "stat(\"${1:my_stat}\", ${2:value});$0"
     ]
+  },
+  "model functions (a target)": {
+    "prefix": ["model"],
+    "description": "A functions-only .lapkernel holding a target's log density (JAX backend). Pairs with the .lapsampler `target` snippet.",
+    "body": [
+      "// The model's log density, for a .lapsampler target { }. It must be pure",
+      "// and differentiable: no *_rng, no sampler context.",
+      "functions {",
+      "  /** ${1:The log density of y given mu and sigma, with their priors.} */",
+      "  real ${2:normal_model}(vector ${3:y}, real ${4:mu}, real ${5:sigma}) {",
+      "    return normal_lpdf($3 | $4, $5) + normal_lpdf($4 | 0, 10) + exponential_lpdf($5 | 1);$0",
+      "  }",
+      "}",
+      ""
+    ]
+  },
+  "kernel (batches, JAX)": {
+    "prefix": ["kernel-batches"],
+    "description": "A stochastic-gradient kernel (JAX step 9): reads one random batch of the data each step, ends in move().",
+    "body": [
+      "//@laplace",
+      "//@brief ${1:my_kernel}: ${2:a one-line description of the kernel}",
+      "//",
+      "// A stochastic-gradient kernel for the JAX backend: each step reads one",
+      "// random batch of the data. log_density_grad_batch(x) is the log density",
+      "// and its gradient at x, estimated on this step's batch and scaled to the",
+      "// whole data. Batch estimates are noisy, so there is no accept test: the",
+      "// step ends in move(), and the chain is approximate.",
+      "kernel $1 : jax uses batches {",
+      "  tuning {",
+      "    real<lower=0> ${3:eps} = ${4:1e-3};",
+      "  }",
+      "  step {",
+      "    vector[dim] q_new = q + 0.5 * $3^2 * grad + $3 * std_normal_rng(dim);",
+      "    (real lp_new, vector[dim] g_new) = log_density_grad_batch(q_new);",
+      "    $0if (is_inf(lp_new) || is_nan(lp_new)) {",
+      "      move(q);",
+      "    } else {",
+      "      move(q_new);",
+      "    }",
+      "  }",
+      "}",
+      ""
+    ]
   }
 }

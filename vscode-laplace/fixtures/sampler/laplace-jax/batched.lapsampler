@@ -1,0 +1,15 @@
+// A batched target and a stochastic-gradient kernel (JAX backend).
+sampler batched {
+  target {
+    data {
+      int<lower=1> N;
+      int<lower=1> D;
+      batch(100) { matrix[N, D] X; vector[N] y; }
+    }
+    parameters { vector[D] beta; }
+    log_prior = ./model.lapkernel::prior(beta);
+    log_likelihood = ./model.lapkernel::lik(X, y, beta);
+  }
+  kernel { rest : sghmc(noise = 0.05); }
+  warmup { iterations = 2000; }
+}

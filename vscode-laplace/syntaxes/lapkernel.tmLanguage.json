@@ -17,6 +17,9 @@
       "include": "#population-kernel"
     },
     {
+      "include": "#batches-kernel"
+    },
+    {
       "include": "#kernel-header"
     },
     {
@@ -119,7 +122,8 @@
       ]
     },
     "kernel-header": {
-      "match": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(uses)\\s+(population)\\b)?",
+      "comment": "kernel <name> [: jax[(float32)]] [uses population|batches]: the backend marker (JAX steps 1 and 8) and the context a kernel uses. A header split over lines colours what is on each line.",
+      "match": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*(:)\\s*(jax)\\b(?:\\s*(\\()\\s*(float32)\\s*(\\)))?)?(?:\\s+(uses)\\s+(?:(population)|(batches))\\b)?",
       "captures": {
         "1": {
           "name": "keyword.control.block.kernel.lapkernel"
@@ -128,10 +132,28 @@
           "name": "entity.name.type.kernel.lapkernel"
         },
         "3": {
-          "name": "storage.modifier.uses.lapkernel"
+          "name": "punctuation.separator.backend.lapkernel"
         },
         "4": {
+          "name": "storage.modifier.backend.lapkernel"
+        },
+        "5": {
+          "name": "punctuation.definition.backend-option.begin.lapkernel"
+        },
+        "6": {
+          "name": "storage.modifier.precision.lapkernel"
+        },
+        "7": {
+          "name": "punctuation.definition.backend-option.end.lapkernel"
+        },
+        "8": {
+          "name": "storage.modifier.uses.lapkernel"
+        },
+        "9": {
           "name": "storage.modifier.population.lapkernel"
+        },
+        "10": {
+          "name": "storage.modifier.batches.lapkernel"
         }
       }
     },
@@ -219,7 +241,8 @@
     },
     "builtin-functions": {
       "name": "support.function.builtin.lapkernel",
-      "match": "\\b(stat|append|select|eigendecompose_sym|std_normal_rng|normal_rng|uniform_rng|normal_lpdf|std_normal_lpdf|dot_product|sum|rep_vector|exp|log|sqrt|square|abs|inv|inv_sqrt|inv_square|expm1|log1p|log1m|log1p_exp|log1m_exp|inv_logit|logit|log_inv_logit|log1m_inv_logit|tanh|fmin|fmax|log_diff_exp|log_sum_exp|max|min|mean|dot_self|norm2|squared_distance|softmax|log_softmax|is_inf|is_nan|pi|e|negative_infinity|positive_infinity)\\b(?=\\s*\\()"
+      "match": "\\b(append|stat|std_normal_rng|normal_rng|uniform_rng|normal_lpdf|std_normal_lpdf|dot_product|sum|rep_vector|exp|log|sqrt|square|abs|inv|inv_sqrt|inv_square|expm1|log1p|log1m|log1p_exp|log1m_exp|inv_logit|logit|log_inv_logit|log1m_inv_logit|tanh|fmin|fmax|log_diff_exp|log_sum_exp|max|min|mean|dot_self|norm2|squared_distance|softmax|log_softmax|is_inf|is_nan|rep_matrix|rows|cols|col|row|set_col|set_row|pi|e|negative_infinity|positive_infinity|sin|cos|tan|asin|acos|atan|sinh|cosh|asinh|acosh|atanh|log2|log10|exp2|cbrt|floor|ceil|round|trunc|erf|erfc|Phi|Phi_approx|inv_Phi|lgamma|tgamma|digamma|inv_cloglog|pow|atan2|hypot|fdim|fmod|lbeta|lchoose|log_mix|to_int|int_step|choose|to_vector|to_matrix|select|size|num_elements|prod|variance|sd|norm1|distance|zeros_vector|ones_vector|linspaced_vector|one_hot_vector|head|tail|segment|append_row|append_col|reverse|sort_asc|sort_desc|cumulative_sum|identity_matrix|diag_matrix|diagonal|trace|determinant|log_determinant|inverse|cholesky_decompose|eigenvalues_sym|eigenvectors_sym|eigendecompose_sym|crossprod|tcrossprod|multiply_lower_tri_self_transpose|quad_form|mdivide_left|mdivide_left_tri_low|mdivide_left_spd|exponential_rng|gamma_rng|beta_rng|lognormal_rng|cauchy_rng|double_exponential_rng|student_t_rng|chi_square_rng|bernoulli_rng|bernoulli_logit_rng|binomial_rng|poisson_rng|poisson_log_rng|categorical_rng|categorical_logit_rng|discrete_range_rng|multi_normal_rng|multi_normal_cholesky_rng|dirichlet_rng|exponential_lpdf|gamma_lpdf|beta_lpdf|lognormal_lpdf|cauchy_lpdf|double_exponential_lpdf|student_t_lpdf|uniform_lpdf|logistic_lpdf|multi_normal_lpdf|multi_normal_cholesky_lpdf|normal_lcdf|normal_lccdf|std_normal_lcdf|std_normal_lccdf|bernoulli_lpmf|bernoulli_logit_lpmf|poisson_lpmf|poisson_log_lpmf|binomial_lpmf|binomial_logit_lpmf|beta_binomial_lpmf|neg_binomial_2_lpmf|neg_binomial_2_log_lpmf|categorical_lpmf|categorical_logit_lpmf|inv_gamma_lpdf|weibull_lpdf|chi_square_lpdf|inv_chi_square_lpdf|scaled_inv_chi_square_lpdf|gumbel_lpdf|pareto_lpdf|skew_normal_lpdf|gp_exp_quad_cov|gp_matern32_cov|gp_matern52_cov|gp_exponential_cov|gp_periodic_cov|gp_dot_prod_cov|add_diag|diag_pre_multiply|diag_post_multiply|quad_form_diag|quad_form_sym|trace_quad_form|mdivide_right|mdivide_right_tri_low|mdivide_right_spd|log_determinant_spd|inverse_spd|chol2inv|rows_dot_product|rows_dot_self|symmetrize_from_lower_tri)\\b(?=\\s*\\()",
+      "comment": "Every function of the built-in registry (laplace-sampler-syntax editor::builtins()) except the context functions; laplace-lsp test the_kernel_grammar_colours_every_built_in keeps the two in step."
     },
     "context-values": {
       "name": "constant.language.context.lapkernel",
@@ -254,7 +277,7 @@
     "population-kernel": {
       "comment": "kernel <name> uses population { ... } (extensions C2). The body is a scope so that the population context names are coloured only here; inner braces are balanced by #population-braces. A header split over lines falls back to #kernel-header: no context colour, nothing else lost.",
       "name": "meta.kernel.population.lapkernel",
-      "begin": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(uses)\\s+(population)\\b\\s*(\\{)",
+      "begin": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*(:)\\s*(jax)\\b(?:\\s*(\\()\\s*(float32)\\s*(\\)))?)?\\s+(uses)\\s+(population)\\b\\s*(\\{)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.block.kernel.lapkernel"
@@ -263,12 +286,27 @@
           "name": "entity.name.type.kernel.lapkernel"
         },
         "3": {
-          "name": "storage.modifier.uses.lapkernel"
+          "name": "punctuation.separator.backend.lapkernel"
         },
         "4": {
-          "name": "storage.modifier.population.lapkernel"
+          "name": "storage.modifier.backend.lapkernel"
         },
         "5": {
+          "name": "punctuation.definition.backend-option.begin.lapkernel"
+        },
+        "6": {
+          "name": "storage.modifier.precision.lapkernel"
+        },
+        "7": {
+          "name": "punctuation.definition.backend-option.end.lapkernel"
+        },
+        "8": {
+          "name": "storage.modifier.uses.lapkernel"
+        },
+        "9": {
+          "name": "storage.modifier.population.lapkernel"
+        },
+        "10": {
           "name": "punctuation.section.block.begin.lapkernel"
         }
       },
@@ -322,6 +360,92 @@
       "name": "constant.language.context.population.lapkernel",
       "match": "\\b(others_lp|others|n_others|shared_archive|n_shared_archive)\\b"
     },
+    "batches-kernel": {
+      "comment": "kernel <name> : jax uses batches { ... } (JAX step 9): as #population-kernel, for the batch context.",
+      "name": "meta.kernel.batches.lapkernel",
+      "begin": "\\b(kernel)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*(:)\\s*(jax)\\b(?:\\s*(\\()\\s*(float32)\\s*(\\)))?)?\\s+(uses)\\s+(batches)\\b\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.kernel.lapkernel"
+        },
+        "2": {
+          "name": "entity.name.type.kernel.lapkernel"
+        },
+        "3": {
+          "name": "punctuation.separator.backend.lapkernel"
+        },
+        "4": {
+          "name": "storage.modifier.backend.lapkernel"
+        },
+        "5": {
+          "name": "punctuation.definition.backend-option.begin.lapkernel"
+        },
+        "6": {
+          "name": "storage.modifier.precision.lapkernel"
+        },
+        "7": {
+          "name": "punctuation.definition.backend-option.end.lapkernel"
+        },
+        "8": {
+          "name": "storage.modifier.uses.lapkernel"
+        },
+        "9": {
+          "name": "storage.modifier.batches.lapkernel"
+        },
+        "10": {
+          "name": "punctuation.section.block.begin.lapkernel"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapkernel"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#batch-context"
+        },
+        {
+          "include": "#batch-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "batch-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#batch-context"
+        },
+        {
+          "include": "#batch-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "batch-context": {
+      "comment": "The batch context of a `uses batches` kernel (JAX step 9). Only included inside #batches-kernel.",
+      "name": "constant.language.context.batch.lapkernel",
+      "match": "\\b(log_density_grad_batch|data_size|batch_size)\\b"
+    },
     "strings": {
       "comment": "A statistic's name: stat(\"accept\", a), @adapt(..., stat = \"accept\") (extensions A3). One line, no escapes.",
       "name": "string.quoted.double.lapkernel",
@@ -333,8 +457,8 @@
       "match": "@warmup\\b"
     },
     "array-type": {
-      "comment": "array[] T, a growable array (extensions A4). `array` is not reserved: it is a type only before [].",
-      "match": "\\b(array)\\s*(\\[)\\s*(\\])",
+      "comment": "array[] T, a growable array (extensions A4), and array[<= N] T, one with a capacity (JAX step 0). `array` is not reserved: it is a type only before [] or [<=, which an index cannot start with.",
+      "match": "\\b(array)\\s*(\\[)\\s*(?:(\\])|(<=))",
       "captures": {
         "1": {
           "name": "storage.type.lapkernel"
@@ -344,6 +468,9 @@
         },
         "3": {
           "name": "punctuation.definition.array.end.lapkernel"
+        },
+        "4": {
+          "name": "keyword.operator.capacity.lapkernel"
         }
       }
     }

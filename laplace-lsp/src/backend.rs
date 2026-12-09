@@ -19,6 +19,7 @@ use crate::completion;
 use crate::diagnostics;
 use crate::dialect::Dialect;
 use crate::hover;
+use crate::inlay;
 use crate::position;
 use crate::sampler::{self, features, model, Language};
 use crate::stanc;
@@ -175,6 +176,8 @@ impl LanguageServer for Backend {
                     work_done_progress_options: Default::default(),
                 }),
                 definition_provider: Some(OneOf::Left(true)),
+                // Parameter names before arguments, in every language.
+                inlay_hint_provider: Some(OneOf::Left(true)),
                 semantic_tokens_provider: Some(
                     SemanticTokensServerCapabilities::SemanticTokensOptions(
                         SemanticTokensOptions {
@@ -468,6 +471,54 @@ impl LanguageServer for Backend {
         })))
     }
 
+    async fn inlay_hint(&self, params: InlayHintParams) -> Result<Option<Vec<InlayHint>>> {
+        let uri = params.text_document.uri;
+        let Some(text) = self.documents.get(&uri).map(|entry| entry.clone()) else {
+            return Ok(None);
+        };
+        let language = Language::for_uri(&uri);
+        let path = uri.to_file_path().ok();
+        let range = params.range;
+        let hints = tokio::task::spawn_blocking(move || {
+            let within = position::position_to_offset(&text, range.start)
+                ..position::position_to_offset(&text, range.end);
+            let found = match (language, &path) {
+                (Some(Language::Kernel), _) => {
+                    let label = path.as_ref().map_or_else(
+                        || "untitled.lapkernel".to_string(),
+                        |p| p.display().to_string(),
+                    );
+                    inlay::kernel_hints(&label, &text, within)
+                }
+                (Some(Language::Sampler), Some(p)) => {
+                    let dir = p.parent().unwrap_or_else(|| Path::new("."));
+                    inlay::sampler_hints(p, &text, within, &sampler::project_for(dir))
+                }
+                (Some(Language::Sampler), None) => vec![],
+                (None, _) => inlay::laplace_hints(path.as_deref(), &text, within),
+            };
+            let starts = position::line_starts(&text);
+            found
+                .into_iter()
+                .map(|h| InlayHint {
+                    position: position::offset_to_position(&text, &starts, h.offset),
+                    label: InlayHintLabel::String(h.label),
+                    kind: Some(InlayHintKind::PARAMETER),
+                    text_edits: None,
+                    tooltip: None,
+                    padding_left: None,
+                    padding_right: Some(true),
+                    // The extension's `laplace.inlayHints.parameterNames =
+                    // "literals"` keeps only these.
+                    data: Some(serde_json::json!({ "literal": h.literal })),
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        Ok(Some(hints))
+    }
+
     async fn semantic_tokens_full(
         &self,
         params: SemanticTokensParams,
@@ -658,6 +709,9 @@ async fn sampler_definition(
             features::Definition::BuiltIn(b) => {
                 let file = features::builtin_source_file(&builtin_kernels_cache()?, b).ok()?;
                 (file, 0..0)
+            }
+            features::Definition::JaxBuiltIn(name) => {
+                features::jax_builtin_source_file(&builtin_kernels_cache()?, name).ok()?
             }
         };
         let source = std::fs::read_to_string(&file).ok()?;

@@ -33,6 +33,11 @@ for `.laplace` files — a source-to-source preprocessor for
 - **Sampler files** (`.lapkernel`, `.lapsampler`), **experimental**:
   highlighting, snippets, live diagnostics, hover, completion,
   go-to-definition and signature help; see below.
+- **Parameter-name hints**, as rust-analyzer shows them:
+  `normal_lpdf(y | mu: 0, sigma: 2)`. See below.
+- **The JAX backend** (laplace 0.5): `: jax` kernels, `uses batches`,
+  array capacities, `target { }` with batched data, `sgld` and `sghmc`.
+  See below.
 - **Math symbols (optional, off by default)** — show `sigma_obs` as σ with a
   subscript, `sum(x)` as ∑(x), `<=` as ≤, and type them LaTeX-style with
   `\sigma_{obs}`. Display only; see below.
@@ -255,6 +260,51 @@ understands the sampler extensions of `laplace` 0.3.0 whatever `laplace`
 CLI you have installed. Running a sampler, and `laplace sampler check
 --model`, need the `laplace` 0.3.0 CLI.
 
+### The JAX backend (laplace 0.5)
+
+- **Kernels:** the backend marker `kernel k : jax { }` and
+  `: jax(float32)`, `uses batches`, and capacities `array[<= N] T` are
+  highlighted, and hovering the marker, `uses batches` or `array[<=` shows
+  what they mean. Inside a `uses batches` kernel, `log_density_grad_batch`,
+  `data_size` and `batch_size` are highlighted, completed, hovered and
+  given signature help, as the population names are in a population
+  kernel. Every built-in function laplace has is highlighted as one: the
+  list is checked against laplace's own registry, so it cannot fall
+  behind again.
+- **Samplers:** `target { data { batch(n) { } } parameters { }
+  log_density | log_prior | log_likelihood = ...; }` is highlighted, its
+  parts are hovered (with what a batch does to the likelihood), and
+  completion offers the parts not written yet. `sgld` and `sghmc` are
+  offered, hovered and checked like the other built-in kernels, with
+  their settings; go-to-definition opens their `.lapkernel` source.
+- **Snippets:** `target` and `target-batched` in samplers; `model` (a
+  functions-only file for a target) and `kernel-batches` in kernels.
+
+### Parameter-name hints
+
+Before each argument, the name of the parameter it is passed to, as
+rust-analyzer does:
+
+```lapkernel
+real l = normal_lpdf(q | mu: 0, sigma: 2 * s);
+```
+
+- **Where:** in `.lapkernel` files, for the built-ins and your own and your
+  package's functions; in a `.lapsampler` target, for the function a
+  density line names (`./model.lapkernel::f(...)` or `pkg::f(...)`); in
+  `.laplace`, `.laplacelib` and `.laplacetest` files, for your functions
+  (also in a sampling statement, `y ~ my_dist(...)` for `my_dist_lpdf`)
+  and for `pkg::func(...)`. Stan's own functions get none: laplace has no
+  parameter names for them, and no hint is better than a wrong one.
+- **Left out** where the argument already says it (`mu` for `mu`,
+  `prior_sigma` for `sigma`, `q` for `q_new`), for one-letter parameters,
+  for a one-parameter function named after its parameter, and where
+  overloads disagree on a name.
+- `laplace.inlayHints.parameterNames`: `all` (default), `literals` (only
+  before numbers, `true`/`false` and strings) or `none`. VS Code's
+  `editor.inlayHints.enabled` turns every inlay hint on or off (and
+  `onUnlessPressed`: shown while Ctrl+Alt is not held).
+
 ## Extension Settings
 
 This extension contributes the following settings:
@@ -264,6 +314,7 @@ This extension contributes the following settings:
 | `laplace.serverPath`      | `laplace-lsp`   | Path to the `laplace-lsp` executable. Defaults to resolving `laplace-lsp` on `PATH`. Set an absolute path if it isn't on `PATH`. |
 | `laplace.trace.server`    | `off`           | Trace communication between the editor and `laplace-lsp` (`off` \| `messages` \| `verbose`) — useful for debugging the extension itself, not your `.laplace` code. |
 | `laplace.docs.renderMath` | `true`          | Render a doc comment's `//@math` section as a formula in hovers. Set to `false` to see the LaTeX source as written. |
+| `laplace.inlayHints.parameterNames` | `all` | Parameter-name hints before arguments: `all`, `literals` (only before literal arguments) or `none`. See [Parameter-name hints](#parameter-name-hints). |
 | `laplace.symbols.enabled` | `false`         | Draw math symbols over plain names (σ for `sigma`, ∑ for `sum(`, ≤ for `<=`) and offer `\sigma`-style input. Display only — the file is never changed. See [Math symbols](#math-symbols). |
 
 ## Commands

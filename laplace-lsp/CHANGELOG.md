@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+Built against laplace **v0.5.0** (the JAX backend).
+
+### Added: parameter-name inlay hints
+
+- `textDocument/inlayHint`: the parameter's name before each argument, as
+  rust-analyzer shows them. In `.lapkernel` files for the built-ins (their
+  registry signatures carry the names), the population and batch context
+  functions, and the file's and package's shared functions (which replace
+  a built-in of the same name). In a `.lapsampler` for the function a
+  target line names, from the local file (`./model.lapkernel::f`) or the
+  imported kernel or model package (`pkg::f`). In `.laplace`,
+  `.laplacelib` and `.laplacetest` for the file's own functions (also
+  `y ~ f(...)` for `f_lpdf` / `f_lpmf`, without the variate) and for
+  `pkg::func` (from the docs sidecar, as hover). Stan's built-ins get none.
+- Rust-analyzer's rules for leaving one out: the argument is the
+  parameter's name, or contains it as a `_` part (`prior_sigma`); the
+  parameter is one letter or starts with `_`; a one-parameter function
+  named after its parameter. Beyond rust-analyzer: also when the parameter
+  is the argument's name with a part added (`move(q)` for `q_new`). Where
+  overloads with the same number of arguments disagree, no hint.
+- Each hint carries `data.literal` (the argument is a number,
+  `true`/`false` or a string), which the extension's `literals` setting
+  uses.
+
+### Added: the JAX backend (laplace 0.5)
+
+- Kernels: the header `kernel <name> [: jax[(float32)]] [uses population |
+  batches]` is read as one, even split over lines; hovering the marker or
+  `uses batches` shows laplace's doc for them. In a `uses batches` kernel
+  the batch context (`log_density_grad_batch`, `data_size`, `batch_size`)
+  is completed, hovered and given signature help; not in tuning defaults,
+  and not in other kernels. `array[<= N]` hovers as an array type.
+- Samplers: hover on `target` and its parts (`data`, `batch`,
+  `parameters`, `log_density`, `log_prior`, `log_likelihood`), and
+  completion of the parts not yet written, at the start of a statement.
+  `sgld` and `sghmc` are in the kernel index (completion, hover, settings),
+  and go-to-definition opens their `.lapkernel` source, written read-only
+  under the cache like the Rust built-ins'.
+- The doc text, the target parts and the JAX kernels come from laplace's
+  editor API (`target_parts`, `JAX_MARKER_DOC`, `BATCHES_DOC`,
+  `library_functions`, and `sgld`/`sghmc` in `kernel_index`).
+- A test keeps the `.lapkernel` grammar's built-in list equal to
+  laplace's registry.
+
 ## 0.2.0 (unreleased)
 
 Built against laplace **v0.4.0** (the release tag).

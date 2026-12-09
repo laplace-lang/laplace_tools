@@ -5,7 +5,7 @@
   "fileTypes": [
     "lapsampler"
   ],
-  "comment": "A .lapsampler sampler definition. Built from laplace-sample/src/lapsampler/grammar.pest; see docs/editor/phase-0-report.md section 0.2.2. `library { import pkg }` is the same syntax as in .laplace, so it is included from source.laplace. Everything else is local. Extensions (experimental): `init { optimize(...); metric = word; }`, top-level `hessian = word;`, and `population { ...; shared_archive { ... } }` are scoped blocks, so their setting names and value words do not leak into kernel lines.",
+  "comment": "A .lapsampler sampler definition. Built from laplace-sample/src/lapsampler/grammar.pest; see docs/editor/phase-0-report.md section 0.2.2. `library { import pkg }` is the same syntax as in .laplace, so it is included from source.laplace. Everything else is local. Extensions (experimental): `init { optimize(...); metric = word; }`, top-level `hessian = word;`, and `population { ...; shared_archive { ... } }` are scoped blocks, so their setting names and value words do not leak into kernel lines. JAX steps 5 and 9: `target { data { batch(n) { } } parameters { } log_density|log_prior|log_likelihood = ...; }` is a scoped block too; `sgld` and `sghmc` are built-in kernel names.",
   "patterns": [
     {
       "include": "#comments"
@@ -15,6 +15,9 @@
     },
     {
       "include": "source.laplace#library-block"
+    },
+    {
+      "include": "#target-block"
     },
     {
       "include": "#init-block"
@@ -167,7 +170,7 @@
     },
     "builtin-kernels": {
       "name": "support.function.builtin.kernel.lapsampler",
-      "match": "\\b(nuts|rwm|mala|hmc)\\b(?=\\s*\\()"
+      "match": "\\b(nuts|rwm|mala|hmc|sgld|sghmc)\\b(?=\\s*\\()"
     },
     "namespaced-kernel": {
       "comment": "pkg::kernel, with or without (settings).",
@@ -402,6 +405,208 @@
           "name": "constant.language.setting-value.lapsampler"
         }
       }
+    },
+    "target-block": {
+      "comment": "target { data { } parameters { } log_density = source::f(args); } (JAX step 5), or log_prior and log_likelihood for a target with batch(n) { } data (step 9). Scoped, so `data` and `parameters` are section names only here.",
+      "name": "meta.block.target.lapsampler",
+      "begin": "\\b(target)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#target-data"
+        },
+        {
+          "include": "#target-parameters"
+        },
+        {
+          "include": "#target-density"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "target-data": {
+      "comment": "The target's data { }: Stan-style declarations, and at most one batch(n) { } group.",
+      "name": "meta.block.target-data.lapsampler",
+      "begin": "\\b(data)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#batch-group"
+        },
+        {
+          "include": "#declarations"
+        }
+      ]
+    },
+    "batch-group": {
+      "comment": "batch(n) { ... } inside the target's data { } (JAX step 9): data split into observations, n the batch size.",
+      "name": "meta.block.batch.lapsampler",
+      "begin": "\\b(batch)\\s*(\\()\\s*([0-9]+)?\\s*(\\))\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.parens.begin.lapsampler"
+        },
+        "3": {
+          "name": "constant.numeric.lapsampler"
+        },
+        "4": {
+          "name": "punctuation.section.parens.end.lapsampler"
+        },
+        "5": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#declarations"
+        }
+      ]
+    },
+    "target-parameters": {
+      "comment": "The target's parameters { }: constrained parameters, Stan-style.",
+      "name": "meta.block.target-parameters.lapsampler",
+      "begin": "\\b(parameters)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.lapsampler"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.lapsampler"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.lapsampler"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#declarations"
+        }
+      ]
+    },
+    "declarations": {
+      "comment": "Stan-style declarations in a target: types, <lower=, upper=> bounds and array capacities; names are left plain.",
+      "patterns": [
+        {
+          "name": "storage.type.lapsampler",
+          "match": "\\b(int|real|vector|matrix|array)\\b"
+        },
+        {
+          "match": "\\b(lower|upper)\\s*(=)",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.bound.lapsampler"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.lapsampler"
+            }
+          }
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "target-density": {
+      "comment": "log_density | log_prior | log_likelihood = ./file.lapkernel::f(args) or pkg::f(args): which function is the density, and what it is given.",
+      "patterns": [
+        {
+          "match": "\\b(log_density|log_prior|log_likelihood)\\s*(=)(?!=)",
+          "captures": {
+            "1": {
+              "name": "variable.other.property.density.lapsampler"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.lapsampler"
+            }
+          }
+        },
+        {
+          "match": "(?<![A-Za-z0-9_])((?:\\.\\.?/|/)[^()\\s,;:]+)(::)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "string.unquoted.path.lapsampler"
+            },
+            "2": {
+              "name": "punctuation.accessor.double-colon.lapsampler"
+            },
+            "3": {
+              "name": "entity.name.function.lapsampler"
+            }
+          }
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(::)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "entity.name.namespace.lapsampler"
+            },
+            "2": {
+              "name": "punctuation.accessor.double-colon.lapsampler"
+            },
+            "3": {
+              "name": "entity.name.function.lapsampler"
+            }
+          }
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
     }
   }
 }

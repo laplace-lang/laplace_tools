@@ -12,7 +12,7 @@ kernel population_ext uses population {
     real<lower=0> scale = 1 @adapt(step_size, stat = "jump_accept", target = 0.25, increases = false, gain = 0.5);
   }
   state {
-    array[] real accepts @warmup;
+    array[<= 100000] real accepts @warmup;
     int jumps = 0;
   }
   step {

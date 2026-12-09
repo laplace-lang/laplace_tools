@@ -1554,10 +1554,10 @@
       "fontColor": "#6d8086"
     },
     "_laplace_file": {
-      "iconPath": "../laplace-lambda-v2.svg"
+      "iconPath": "../laplace-calligraphic-l.svg"
     },
     "_laplace_file_light": {
-      "iconPath": "../laplace-lambda-v2-light.svg"
+      "iconPath": "../laplace-calligraphic-l-light.svg"
     }
   },
   "file": "_default",

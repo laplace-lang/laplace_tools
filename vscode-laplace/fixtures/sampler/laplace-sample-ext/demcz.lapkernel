@@ -4,6 +4,7 @@
 //@param window Proposals difference two of the last `window` archive entries
 //@param noise Standard deviation of the small Gaussian added to every jump
 //@param p_jump Probability of a jump of size 1 (gamma = 1), which lets the chain move between modes
+//@param archive_capacity The most entries the archive may hold (10 dim seeds plus one per warmup step)
 // ter Braak and Vrugt (2008), "Differential Evolution Markov Chain with
 // snooker updater and fewer chains", without the snooker update: the jump is
 // q + gamma * (z[r1] - z[r2]) + e for two different archive entries.
@@ -19,9 +20,10 @@ kernel demcz {
     int<lower=2> window = 500;
     real<lower=0> noise = 1e-4;
     real<lower=0, upper=1> p_jump = 0.1;
+    int<lower=1> archive_capacity = 100000;
   }
   state {
-    array[] vector[dim] archive @warmup;
+    array[<= archive_capacity] vector[dim] archive @warmup;
   }
   init {
     // A seed so the first steps have differences to take. A window of

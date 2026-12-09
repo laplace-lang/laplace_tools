@@ -165,13 +165,13 @@
 #^^^^^^^ source.lapkernel
 #       ^^^^^^ source.lapkernel storage.type.lapkernel
 #             ^ source.lapkernel
-#              ^^^^ source.lapkernel entity.name.function.laplace
+#              ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                  ^^^^^ source.lapkernel
-#                       ^^^^ source.lapkernel entity.name.function.laplace
+#                       ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                           ^^^^^^^^ source.lapkernel
 #                                   ^^^^^^ source.lapkernel storage.type.lapkernel
 #                                         ^ source.lapkernel
-#                                          ^^^^ source.lapkernel entity.name.function.laplace
+#                                          ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                              ^^^^^^^^ source.lapkernel
 #                                                      ^ source.lapkernel keyword.operator.laplace
 #                                                       ^ source.lapkernel
@@ -183,7 +183,7 @@
 #^^^^^^ source.lapkernel
 #      ^^^^^^ source.lapkernel storage.type.lapkernel
 #            ^ source.lapkernel
-#             ^^^^ source.lapkernel entity.name.function.laplace
+#             ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                 ^^^^^^^ source.lapkernel
 #                        ^ source.lapkernel keyword.operator.laplace
 #                         ^ source.lapkernel
@@ -193,15 +193,15 @@
 #^^^^^^ source.lapkernel
 #      ^^^^^^ source.lapkernel storage.type.lapkernel
 #            ^ source.lapkernel
-#             ^^^^ source.lapkernel entity.name.function.laplace
+#             ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                 ^^^^^ source.lapkernel
-#                      ^^^^ source.lapkernel entity.name.function.laplace
+#                      ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                          ^^^^^^^ source.lapkernel
 #                                 ^ source.lapkernel keyword.operator.laplace
 #                                  ^^^ source.lapkernel
 #                                     ^ source.lapkernel keyword.operator.laplace
 #                                      ^ source.lapkernel
-#                                       ^^^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                                       ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                                  ^ source.lapkernel
 #                                                   ^ source.lapkernel constant.numeric.lapkernel
 #                                                    ^ source.lapkernel
@@ -213,17 +213,17 @@
 #^^^^^^ source.lapkernel
 #      ^^^^^^ source.lapkernel storage.type.lapkernel
 #            ^ source.lapkernel
-#             ^^^^ source.lapkernel entity.name.function.laplace
+#             ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                 ^^^^^ source.lapkernel
-#                      ^^^^ source.lapkernel entity.name.function.laplace
+#                      ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                          ^^^^^^^ source.lapkernel
 #                                 ^ source.lapkernel keyword.operator.laplace
 #                                  ^ source.lapkernel
-#                                   ^^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                                   ^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                             ^^^ source.lapkernel
 #                                                ^ source.lapkernel keyword.operator.laplace
 #                                                 ^ source.lapkernel
-#                                                  ^^^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                                                  ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                                             ^ source.lapkernel
 #                                                              ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                                                  ^^^^^^^ source.lapkernel
@@ -231,7 +231,7 @@
 #^^^^^^ source.lapkernel
 #      ^^^^^^ source.lapkernel storage.type.lapkernel
 #            ^ source.lapkernel
-#             ^^^^ source.lapkernel entity.name.function.laplace
+#             ^^^^ source.lapkernel support.function.builtin.lapkernel
 #                 ^^^^^^^^ source.lapkernel
 #                         ^ source.lapkernel keyword.operator.laplace
 #                          ^^^ source.lapkernel
@@ -247,7 +247,7 @@
 #                                             ^^ source.lapkernel
 #                                               ^ source.lapkernel keyword.operator.laplace
 #                                                ^^ source.lapkernel
-#                                                  ^^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                                                  ^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                                            ^^^^ source.lapkernel
 #                                                                ^ source.lapkernel keyword.operator.laplace
 #                                                                 ^^^^^ source.lapkernel
@@ -409,7 +409,7 @@
 #                      ^^^^^ source.lapkernel
 #                           ^ source.lapkernel keyword.operator.laplace
 #                            ^ source.lapkernel
-#                             ^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                             ^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                      ^^^^^^^^ source.lapkernel
 #                                              ^ source.lapkernel keyword.operator.laplace
 #                                               ^^^^^^ source.lapkernel
@@ -435,7 +435,7 @@
 #                      ^^^^^ source.lapkernel
 #                           ^ source.lapkernel keyword.operator.laplace
 #                            ^ source.lapkernel
-#                             ^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                             ^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
 #                                      ^^^^^ source.lapkernel
 #                                           ^ source.lapkernel constant.language.context.lapkernel
 #                                            ^ source.lapkernel

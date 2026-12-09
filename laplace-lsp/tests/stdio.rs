@@ -664,3 +664,112 @@ fn kernel_signature_help_and_quote_triggered_stat_names() {
     drop(child.stdin.take());
     assert!(child.wait().unwrap().success());
 }
+
+/// `(line, character, label, literal)` of each inlay hint for `uri`.
+fn inlay_hints(
+    child: &mut Child,
+    out: &mut BufReader<ChildStdout>,
+    id: u64,
+    uri: &str,
+) -> Vec<(u64, u64, String, bool)> {
+    send(
+        child,
+        json!({"jsonrpc": "2.0", "id": id, "method": "textDocument/inlayHint", "params": {
+               "textDocument": {"uri": uri},
+               "range": {"start": {"line": 0, "character": 0}, "end": {"line": 999, "character": 0}}}}),
+    );
+    let r = response(out, id)["result"].clone();
+    r.as_array()
+        .unwrap()
+        .iter()
+        .map(|h| {
+            assert_eq!(h["kind"], 2, "a parameter hint: {h}");
+            assert_eq!(h["paddingRight"], true);
+            (
+                h["position"]["line"].as_u64().unwrap(),
+                h["position"]["character"].as_u64().unwrap(),
+                h["label"].as_str().unwrap().to_string(),
+                h["data"]["literal"].as_bool().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn parameter_name_hints_in_every_language() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut child, mut out) = initialized();
+    let h = |l: u64, c: u64, label: &str, lit: bool| (l, c, label.to_string(), lit);
+
+    // A kernel: a built-in, and a shared function of its own file.
+    let kernel = format!("file://{}/k.lapkernel", tmp.path().display());
+    open(
+        &mut child,
+        &kernel,
+        "lapkernel",
+        "functions {\n  real shift(real base, real amount) { return base + amount; }\n}\n\
+         kernel k {\n  step {\n    real a = normal_lpdf(lp | 0, shift(lp, 2));\n    move(q);\n  }\n}\n",
+    );
+    assert_eq!(
+        inlay_hints(&mut child, &mut out, 2, &kernel),
+        [
+            h(5, 30, "mu:", true),
+            h(5, 33, "sigma:", false),
+            h(5, 39, "base:", false),
+            h(5, 43, "amount:", true),
+            // Not `move(q_new: q)`: the parameter is the argument's name
+            // with a part added.
+        ]
+    );
+
+    // A sampler's target line, from the file it names.
+    std::fs::write(
+        tmp.path().join("model.lapkernel"),
+        "functions {\n  real lik(vector obs, real loc, real scale) { return normal_lpdf(obs | loc, scale); }\n}\n",
+    )
+    .unwrap();
+    let sampler = format!("file://{}/s.lapsampler", tmp.path().display());
+    open(
+        &mut child,
+        &sampler,
+        "lapsampler",
+        "sampler s {\n  target {\n    data { int N; vector[N] y; }\n    parameters { real m; real<lower=0> s; }\n    \
+         log_density = ./model.lapkernel::lik(y, m, s);\n  }\n  kernel { rest : mala(); }\n}\n",
+    );
+    assert_eq!(
+        inlay_hints(&mut child, &mut out, 3, &sampler),
+        [
+            h(4, 41, "obs:", false),
+            h(4, 44, "loc:", false),
+            h(4, 47, "scale:", false)
+        ]
+    );
+
+    // A model: its own function, called and in a sampling statement.
+    let model = format!("file://{}/m.laplace", tmp.path().display());
+    open(
+        &mut child,
+        &model,
+        "laplace",
+        "functions {\n  real skew_lpdf(real y, real loc, real width) { return 0; }\n}\n\
+         parameters { real mu; }\nmodel {\n  mu ~ skew(0, 2);\n  target += skew_lpdf(mu | mu, 1);\n}\n",
+    );
+    assert_eq!(
+        inlay_hints(&mut child, &mut out, 4, &model),
+        [
+            h(5, 12, "loc:", true),
+            h(5, 15, "width:", true),
+            h(6, 27, "loc:", false),
+            h(6, 31, "width:", true),
+        ]
+    );
+
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 9, "method": "shutdown"}),
+    );
+    response(&mut out, 9);
+    send(&mut child, json!({"jsonrpc": "2.0", "method": "exit"}));
+    drop(child.stdin.take());
+    assert!(child.wait().unwrap().success());
+}
