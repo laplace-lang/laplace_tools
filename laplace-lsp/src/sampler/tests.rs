@@ -136,12 +136,14 @@ fn every_working_fixture_has_no_diagnostics() {
 fn a_syntax_error_marks_the_token_it_stopped_at() {
     assert_diagnostics(
         &check_kernel(&kernel("propose(q_new, 0);", "propose(q_new, 0)")),
+        // laplace 0.6 (rough edge 63) points at the line missing its `;`
+        // rather than at the token after it.
         &[(
-            7,
-            2,
-            7,
-            3,
-            "syntax error: expected an operator, `[` or `.N`",
+            6,
+            20,
+            6,
+            21,
+            "syntax error: missing `;` at the end of this line",
         )],
     );
 }
@@ -383,7 +385,7 @@ fn a_sampler_that_checks_has_no_diagnostics() {
     for line in [
         "rest : nuts()",
         "rest : adapt(./good.lapkernel)",
-        "rest : seq(mala(step_size = 1e-2), rwm())",
+        "rest : seq(mala(step_size = 1e-2), adapt(rwm()))",
     ] {
         assert_diagnostics(&check_sampler(tmp.path(), &sampler(line)), &[]);
     }
@@ -399,7 +401,7 @@ fn built_in_kernels_and_their_settings() {
             11,
             2,
             15,
-            "unknown kernel `nutz`: the built-in kernels are nuts, rwm, mala and hmc (and sgld and sghmc on the JAX backend); a local kernel is a path such as ./kernels/nutz.lapkernel; a library kernel is <package>::nutz",
+            "unknown kernel `nutz`: the built-in kernels are nuts, rwm, mala and hmc, demc and demcz for a population (and sgld and sghmc on the JAX backend); a local kernel is a path such as ./kernels/nutz.lapkernel; a library kernel is <package>::nutz",
         )],
     );
     assert_diagnostics(
@@ -721,7 +723,7 @@ fn population_kernel(reads_archive: bool) -> String {
 }
 
 #[test]
-fn population_archive_mismatches_are_warnings() {
+fn population_archive_mismatches_are_reported() {
     let tmp = tempfile::tempdir().unwrap();
     std::fs::write(tmp.path().join("demc.lapkernel"), population_kernel(false)).unwrap();
     std::fs::write(tmp.path().join("demcz.lapkernel"), population_kernel(true)).unwrap();
@@ -742,10 +744,16 @@ fn population_archive_mismatches_are_warnings() {
         ms[0]
     );
 
-    // A kernel reading shared_archive with no archive declared.
-    let ms = warnings_only(&check_sampler(tmp.path(), &src("demcz", "")));
-    assert_eq!(ms.len(), 1, "{ms:?}");
-    assert!(ms[0].contains("reads `shared_archive`"), "{}", ms[0]);
+    // A kernel reading shared_archive with no archive declared: an error
+    // since laplace 0.6, as there is nothing for it to read.
+    let ds = check_sampler(tmp.path(), &src("demcz", ""));
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert_eq!(ds[0].severity, Some(DiagnosticSeverity::ERROR));
+    assert!(
+        ds[0].message.contains("reads `shared_archive`"),
+        "{}",
+        ds[0].message
+    );
 
     // Both matched: nothing to say.
     assert_diagnostics(&check_sampler(tmp.path(), &src("demcz", archive)), &[]);

@@ -13,6 +13,13 @@
 //! `functions { }` block, which `stanc` accepts as a program on its own),
 //! and the offsets are mapped back through that rewrite as well as through
 //! `codegen`'s own `SourceMap`.
+//!
+//! A model with laplace 0.6's `posterior quantities` block is two Stan
+//! programs, and `stanc` sees each as `laplace build --validate` does:
+//! stage 1 is the model without the block (its text up to the block is
+//! unchanged, so the `SourceMap` still holds), and stage 2 is the block
+//! as its own program. Only stage 2's errors inside the block are kept:
+//! the rest of it is stage 1's code, already checked.
 
 use std::io::Write;
 use std::ops::Range;
@@ -99,7 +106,7 @@ fn compute_stanc_diagnostics(
         installed.push(pkg);
     }
 
-    let Ok((generated, source_map)) = codegen::generate_with_source_map(
+    let Ok((mut generated, source_map)) = codegen::generate_with_source_map(
         compiled,
         library_block.as_ref(),
         &installed,
@@ -108,9 +115,21 @@ fn compute_stanc_diagnostics(
         return Vec::new(); // codegen error; diagnostics.rs already flags it
     };
 
-    let Some(raw) = run_stanc(stanc, &generated.source) else {
-        return Vec::new();
-    };
+    // Stage 1 without the `posterior quantities` block, and stage 2 apart.
+    // A block that is misplaced, or stage 2 that cannot be built, is
+    // diagnostics.rs's to report; stanc would only add noise about it.
+    let mut stage2 = None;
+    if wrapper.is_none() {
+        if laplace::posterior::check(source).is_err()
+            || laplace::posterior::split_stages(&mut generated).is_err()
+        {
+            return Vec::new();
+        }
+        stage2 = generated.posterior.take();
+    }
+
+    // `None` when stage 1 checks clean; stage 2 is still to be checked.
+    let raw = run_stanc(stanc, &generated.source).unwrap_or_default();
 
     let starts = line_starts(source);
     let gen_starts = line_starts(&generated.source);
@@ -119,7 +138,7 @@ fn compute_stanc_diagnostics(
         wrapper: wrapper.as_ref(),
     };
 
-    validate::parse_stanc_output(&raw)
+    let mut out: Vec<Diagnostic> = validate::parse_stanc_output(&raw)
         .into_iter()
         .map(|d| {
             to_lsp_diagnostic(
@@ -131,6 +150,89 @@ fn compute_stanc_diagnostics(
                 original_library_block.as_ref(),
                 d,
             )
+        })
+        .collect();
+
+    if let Some(stage) = stage2 {
+        if let Some(raw) = run_stanc(stanc, &stage.program.source) {
+            out.extend(stage2_diagnostics(source, &starts, &stage.program, &raw));
+        }
+    }
+    out
+}
+
+/// `stanc`'s messages about stage 2 that are about the `posterior
+/// quantities` block, placed on the user's own lines. Stage 2's lines
+/// carry the line of the model they were copied from
+/// (`GeneratedStan::source_lines`); a line copied unchanged keeps stanc's
+/// columns, one rewritten (a mangled `pkg::f` call) is marked whole. A
+/// line laplace generated for stage 2 (a lifted draw array, say) is not
+/// the user's, so its message goes on the block's header.
+fn stage2_diagnostics(
+    source: &str,
+    starts: &[usize],
+    program: &GeneratedStan,
+    raw: &str,
+) -> Vec<Diagnostic> {
+    let Some(block) = find_top_level_blocks(source)
+        .into_iter()
+        .find(|b| b.kind == BlockKind::PosteriorQuantities)
+    else {
+        return Vec::new();
+    };
+    let header = block.byte_range.start..block.body_range.start.saturating_sub(1);
+    let header = header.start..source[header.clone()].trim_end().len() + header.start;
+    let gen_starts = line_starts(&program.source);
+    let line_text = |text: &str, starts: &[usize], line: usize| -> String {
+        starts
+            .get(line)
+            .map(|&start| text[start..].split('\n').next().unwrap_or("").to_string())
+            .unwrap_or_default()
+    };
+
+    validate::parse_stanc_output(raw)
+        .into_iter()
+        .filter_map(|d| {
+            let gen_line = d.line.checked_sub(1)?;
+            let range = match program.source_lines.get(gen_line).copied().flatten() {
+                Some(line) => {
+                    let &line_start = starts.get(line.checked_sub(1)?)?;
+                    if !block.byte_range.contains(&line_start) {
+                        return None; // stage 1's own code, checked there
+                    }
+                    let own = line_text(source, starts, line - 1);
+                    if own == line_text(&program.source, &gen_starts, gen_line) {
+                        let end = d.column_end.max(d.column_start + 1).min(own.len());
+                        line_start + d.column_start.min(own.len())..line_start + end
+                    } else {
+                        let indent = own.len() - own.trim_start().len();
+                        line_start + indent..line_start + own.trim_end().len()
+                    }
+                }
+                None => {
+                    if program
+                        .package_line_ranges
+                        .iter()
+                        .any(|r| r.lines.contains(&d.line))
+                    {
+                        return None; // an imported package's code, as in stage 1
+                    }
+                    header.clone()
+                }
+            };
+            Some(Diagnostic {
+                range: LspRange {
+                    start: offset_to_position(source, starts, range.start.min(source.len())),
+                    end: offset_to_position(source, starts, range.end.min(source.len())),
+                },
+                severity: Some(match d.severity {
+                    StancSeverity::Error => DiagnosticSeverity::ERROR,
+                    StancSeverity::Warning => DiagnosticSeverity::WARNING,
+                }),
+                source: Some("stanc".to_string()),
+                message: d.message,
+                ..Default::default()
+            })
         })
         .collect()
 }
@@ -775,5 +877,63 @@ pub real h(real x) {
         // `stanc` reports the line after the missing `;`: the closing brace
         // of `h`, line 21 -- in the user's file, past every patch-1 line.
         assert_eq!(diags[0].range.start.line, 20);
+    }
+
+    const POSTERIOR_MODEL: &str = "data {\n  int N;\n}\nparameters {\n  real mu;\n}\nmodel {\n  mu ~ normal(0, 1);\n}\nposterior quantities {\n  real m = mean(mu);\n  real best = mu[sort_indices_desc(@lp)[1]];\n}\n";
+
+    /// laplace 0.6: a model with `posterior quantities` is two programs,
+    /// and both are valid Stan, so stanc has nothing to say about either.
+    /// Before, the block went to stanc as part of stage 1, a syntax error.
+    #[test]
+    fn a_model_with_posterior_quantities_checks_clean() {
+        let Some(stanc) = real_stanc() else { return };
+        let tmp = tempfile::tempdir().unwrap();
+        let diags = compute_stanc_diagnostics(
+            stanc,
+            POSTERIOR_MODEL,
+            Dialect::Laplace,
+            &Lockfile::default(),
+            tmp.path(),
+        );
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    /// A type error inside the block is stage 2's, and lands on the
+    /// user's own line and columns: `mu` is every draw there, an array.
+    #[test]
+    fn a_stage_2_error_lands_on_the_line_in_the_block() {
+        let Some(stanc) = real_stanc() else { return };
+        let tmp = tempfile::tempdir().unwrap();
+        let source = POSTERIOR_MODEL.replace("real m = mean(mu);", "real m = mu + 1;");
+        let diags = compute_stanc_diagnostics(
+            stanc,
+            &source,
+            Dialect::Laplace,
+            &Lockfile::default(),
+            tmp.path(),
+        );
+        assert_eq!(diags.len(), 1, "{diags:?}");
+        assert_eq!(diags[0].severity, Some(DiagnosticSeverity::ERROR));
+        // Line 11 of the file (0-based 10): `  real m = mu + 1;`.
+        assert_eq!(diags[0].range.start.line, 10, "{diags:?}");
+        assert!(diags[0].range.start.character >= 2, "{diags:?}");
+    }
+
+    /// A stage 1 error is reported once, from stage 1, even though stage 2
+    /// copies the same `data` block.
+    #[test]
+    fn a_stage_1_error_is_not_repeated_by_stage_2() {
+        let Some(stanc) = real_stanc() else { return };
+        let tmp = tempfile::tempdir().unwrap();
+        let source = POSTERIOR_MODEL.replace("mu ~ normal(0, 1);", "mu ~ normal(0, 1, 2);");
+        let diags = compute_stanc_diagnostics(
+            stanc,
+            &source,
+            Dialect::Laplace,
+            &Lockfile::default(),
+            tmp.path(),
+        );
+        assert_eq!(diags.len(), 1, "{diags:?}");
+        assert_eq!(diags[0].range.start.line, 7, "{diags:?}");
     }
 }

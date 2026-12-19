@@ -5,7 +5,7 @@
   "fileTypes": [
     "lapsampler"
   ],
-  "comment": "A .lapsampler sampler definition. Built from laplace-sample/src/lapsampler/grammar.pest; see docs/editor/phase-0-report.md section 0.2.2. `library { import pkg }` is the same syntax as in .laplace, so it is included from source.laplace. Everything else is local. Extensions (experimental): `init { optimize(...); metric = word; }`, top-level `hessian = word;`, and `population { ...; shared_archive { ... } }` are scoped blocks, so their setting names and value words do not leak into kernel lines. JAX steps 5 and 9: `target { data { batch(n) { } } parameters { } log_density|log_prior|log_likelihood = ...; }` is a scoped block too; `sgld` and `sghmc` are built-in kernel names.",
+  "comment": "A .lapsampler sampler definition. Built from laplace-sample/src/lapsampler/grammar.pest; see docs/editor/phase-0-report.md section 0.2.2. `library { import pkg }` is the same syntax as in .laplace, so it is included from source.laplace. Everything else is local. Extensions (experimental): `init { optimize(...); metric = word; }`, top-level `hessian = word;`, and `population { ...; shared_archive { ... } }` are scoped blocks, so their setting names and value words do not leak into kernel lines. JAX steps 5 and 9: `target { data { batch(n) { } } parameters { } log_density|log_prior|log_likelihood = ...; }` is a scoped block too; `sgld` and `sghmc` are built-in kernel names; laplace 0.6 adds the population kernels `demc` and `demcz`.",
   "patterns": [
     {
       "include": "#comments"
@@ -170,7 +170,7 @@
     },
     "builtin-kernels": {
       "name": "support.function.builtin.kernel.lapsampler",
-      "match": "\\b(nuts|rwm|mala|hmc|sgld|sghmc)\\b(?=\\s*\\()"
+      "match": "\\b(nuts|rwm|mala|hmc|sgld|sghmc|demc|demcz)\\b(?=\\s*\\()"
     },
     "namespaced-kernel": {
       "comment": "pkg::kernel, with or without (settings).",

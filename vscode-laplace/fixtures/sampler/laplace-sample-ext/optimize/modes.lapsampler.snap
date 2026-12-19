@@ -9,14 +9,16 @@
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
->    rest : rwm()
+>    rest : adapt(rwm())
 #^^^^ source.lapsampler
 #    ^^^^ source.lapsampler keyword.other.rest.lapsampler
 #        ^ source.lapsampler
 #         ^ source.lapsampler punctuation.separator.key-value.lapsampler
 #          ^ source.lapsampler
-#           ^^^ source.lapsampler support.function.builtin.kernel.lapsampler
-#              ^^^ source.lapsampler
+#           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                ^ source.lapsampler
+#                 ^^^ source.lapsampler support.function.builtin.kernel.lapsampler
+#                    ^^^^ source.lapsampler
 >  }
 #^^^^ source.lapsampler
 >  init {

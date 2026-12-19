@@ -65,6 +65,8 @@ pub enum BlockKind {
     TransformedParameters,
     Model,
     GeneratedQuantities,
+    /// laplace 0.6: runs once over all the draws, after sampling.
+    PosteriorQuantities,
     Library,
 }
 
@@ -89,6 +91,7 @@ const BLOCK_KEYWORDS: &[(&[&str], BlockKind)] = &[
     (&["parameters"], BlockKind::Parameters),
     (&["model"], BlockKind::Model),
     (&["generated", "quantities"], BlockKind::GeneratedQuantities),
+    (&["posterior", "quantities"], BlockKind::PosteriorQuantities),
     (&["library"], BlockKind::Library),
 ];
 
@@ -101,7 +104,11 @@ fn role_for_block(kind: BlockKind) -> Option<Role> {
         // `Local` rather than getting its own color.
         BlockKind::TransformedData => Some(Role::Local),
         BlockKind::TransformedParameters => Some(Role::TransformedParameter),
-        BlockKind::GeneratedQuantities => Some(Role::GeneratedQuantity),
+        // What the block declares are its results, as generated quantities
+        // are a draw's: the same colour says "an output of the model".
+        BlockKind::GeneratedQuantities | BlockKind::PosteriorQuantities => {
+            Some(Role::GeneratedQuantity)
+        }
         BlockKind::Functions | BlockKind::Model | BlockKind::Library => None,
     }
 }

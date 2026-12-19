@@ -1,7 +1,7 @@
 // The extension settings of an ordinary sampler (grammar coverage, extensions B1).
 sampler ext_init {
   kernel {
-    rest : nuts()
+    rest : ../laplace-sample-ext/am_dense.lapkernel
   }
   init {
     optimize(method = lbfgs, starts = 4, iterations = 2000, on_failure = restart);

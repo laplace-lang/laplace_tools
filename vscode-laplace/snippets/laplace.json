@@ -12,5 +12,16 @@
     "body": [
       "@expand ${1:pkg}::${2:name}([${3:alpha, beta}], ${0:normal(0, 1)});"
     ]
+  },
+  "posterior quantities": {
+    "prefix": ["posterior quantities", "posterior"],
+    "description": "The posterior quantities block (laplace 0.6): runs once over all the draws, after sampling. Every parameter is an array over the draws here; size(x) is their number, @lp their log density.",
+    "body": [
+      "posterior quantities {",
+      "  int S = size(${1:theta});",
+      "  real ${2:theta_mean} = mean(${1:theta});",
+      "  real ${3:theta_at_best} = ${1:theta}[sort_indices_desc(@lp)[1]];$0",
+      "}"
+    ]
   }
 }

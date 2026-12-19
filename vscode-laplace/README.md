@@ -56,6 +56,7 @@ checked as you type by the same compiler code that builds them (it needs the
 | Sized return types | `vector[2] to_pair(real x) { ... }` |
 | Templates | `pub @template ncp($name: ident, $N: expr) { ... }` — used as `@use pkg::ncp(theta, K);` |
 | Statement macros | `pub @macro priors(each $p: ident, $dist: expr) : stmt in model { ... }` — used as `@expand pkg::priors([alpha, beta], normal(0, 1));` |
+| Posterior quantities (laplace 0.6) | `posterior quantities { real m = mean(mu); real best = mu[sort_indices_desc(@lp)[1]]; }` — the last block, run once over all the draws; a macro can target it with `: stmt in posterior quantities` |
 
 ### Diagnostics
 
@@ -69,10 +70,15 @@ Mistakes in patch-1 syntax are reported where they are written:
 | a malformed `@template` or `@macro`, a misplaced `pub`, a macro whose statements cannot go in its target blocks | on the definition, in the `.laplacelib` |
 | a higher-order function that cannot be specialized, a bad `@wait(f)` | where the compiler points: the definition, or the call that binds it |
 | an identifier containing `__`, which laplace reserves for the names it generates | on the identifier |
+| a `posterior quantities` block that is not last, appears twice or has options in its header; `@lp` outside it | on the block, or on the `@lp` |
+| a name the block may not declare (the model already has it), a variable of a type it cannot use | on the name |
 
 `stanc` checks the expanded program, so an ordinary Stan mistake is reported
 wherever it sits — below a `@use`, inside a model that expands a macro, or
-after a template in a library. Where `stanc` is not installed, only the
+after a template in a library. A model with `posterior quantities` is
+checked as the two programs `laplace build` writes: the model without the
+block, and the block on its own, where every parameter is an array over the
+draws (so `mu + 1` on a `real mu` is reported, on your line). Where `stanc` is not installed, only the
 laplace-level checks above run.
 
 ### Snippets
@@ -85,6 +91,8 @@ laplace-level checks above run.
 | `macro` | `.laplacelib` | a `@macro` skeleton with `each` and `: stmt in model` |
 | `use` | `.laplace` | `@use pkg::name(...);` |
 | `expand` | `.laplace` | `@expand pkg::name([...], ...);` |
+| `posterior` | `.laplace` | a `posterior quantities { }` block using `size(x)` and `@lp` |
+| `posterior macro` | `.laplacelib` | a `@macro` with `: stmt in posterior quantities` |
 
 ## Library tests
 

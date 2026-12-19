@@ -303,7 +303,7 @@
     "check": "tsc --noEmit -p ./",
     "test:unit": "node esbuild.js --tests && node --test out/test",
     "test:grammar": "vscode-tmgrammar-snap \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
-    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.lapkernel\" \"grammar-tests/*.test.laplacetest\" \"grammar-tests/*.test.laplacelib\" \"grammar-tests/*.test.lapsampler\"",
+    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.laplace\" \"grammar-tests/*.test.lapkernel\" \"grammar-tests/*.test.laplacetest\" \"grammar-tests/*.test.laplacelib\" \"grammar-tests/*.test.lapsampler\"",
     "test:grammar:update": "vscode-tmgrammar-snap -u \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
     "test": "npm run check && npm run test:unit && npm run test:grammar && npm run test:grammar:assert && npm run test:bundle",
     "package": "npm run compile -- --production && npx --yes @vscode/vsce package --no-dependencies",

@@ -2,7 +2,36 @@
 
 ## 0.3.0 (unreleased)
 
-Built against laplace **v0.5.0** (the JAX backend).
+Built against laplace **v0.6.0** (posterior quantities; v0.5.0 added the
+JAX backend).
+
+### Added: posterior quantities (laplace 0.6)
+
+- Diagnostics (`code: posterior-quantities`): the compiler's own placement
+  check (`posterior::check`, which `codegen` alone does not run) and stage 2
+  construction (`posterior::split_stages`), so a block that is not last,
+  `@lp` outside it, or a name the block may not declare is flagged where it
+  is written. A `.laplacelib` with the block at top level gets the
+  forbidden-block diagnostic, and `@lp` where it cannot end up in the
+  block the library-item one.
+- `stanc` runs on stage 1 (the model without the block) and on stage 2
+  (the block as its own program). Stage 2's messages are kept only when
+  they are about the block, mapped through stage 2's line map: exact
+  columns on a line copied unchanged, the whole line on a rewritten one,
+  the block's header for a line laplace generated. Stage 2 used to be part
+  of what `stanc` saw, a syntax error on every model with the block.
+- Semantic tokens: what the block declares is coloured as a generated
+  quantity (an output of the model). Completion offers
+  `posterior quantities` in `.laplace` files.
+
+### Changed: laplace 0.6
+
+- New compiler errors placed: a template or macro called like a function
+  (on the call), a `@use` / `@expand` line that does not parse (on it).
+- Tests follow laplace 0.6's sampler language: the built-in kernels `demc`
+  and `demcz`, the clearer missing-`;` message, a kernel reading
+  `shared_archive` without an archive is an error, and `rwm()` warns
+  without `adapt` or a step size.
 
 ### Added: parameter-name inlay hints
 

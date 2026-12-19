@@ -455,13 +455,15 @@ fn sampler_items_at(p: &TestProject, line: &str) -> (String, Vec<Item>) {
     (src, items)
 }
 
-const KERNELS: [&str; 14] = [
+const KERNELS: [&str; 16] = [
     "nuts",
     "rwm",
     "mala",
     "hmc",
     "sgld",
     "sghmc",
+    "demc",
+    "demcz",
     "langevin::barker",
     "langevin::broken",
     "langevin::mala",
@@ -497,10 +499,10 @@ fn sampler_completion_after_the_colon_offers_kernels_and_combinators() {
         v.iter().map(|i| i.label.as_str()).collect()
     };
     assert_eq!(
-        &sorted[..6],
-        ["hmc", "mala", "nuts", "rwm", "sghmc", "sgld"]
+        &sorted[..8],
+        ["demc", "demcz", "hmc", "mala", "nuts", "rwm", "sghmc", "sgld"]
     );
-    assert_eq!(&sorted[10..], ["adapt", "mix", "repeat", "seq"]);
+    assert_eq!(&sorted[12..], ["adapt", "mix", "repeat", "seq"]);
     // The JAX built-ins are offered like the others, with their own brief.
     assert_eq!(item(&items, "sgld").insert, "sgld($0)");
     assert!(

@@ -29,6 +29,9 @@
           "include": "#expand-directive"
         },
         {
+          "include": "#lp-directive"
+        },
+        {
           "include": "#wait-type"
         },
         {
@@ -164,6 +167,11 @@
       "name": "keyword.other.directive.expand.laplace",
       "match": "(?<![A-Za-z0-9_])@expand\\b"
     },
+    "lp-directive": {
+      "comment": "`@lp` (laplace 0.6): the log density (`lp__`) of every draw, inside `posterior quantities`. A value, not a call, so it is coloured like a built-in variable rather than a directive keyword.",
+      "name": "variable.language.lp.laplace",
+      "match": "(?<![A-Za-z0-9_])@lp\\b"
+    },
     "wait-type": {
       "comment": "`@wait(f)` in type position, optionally followed by one of the size accessors. Must precede `#function-call`, which would otherwise claim `wait` as a called function.",
       "match": "(@wait)\\s*(\\()\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(\\))(?:(\\.)(size|rows|cols)\\b)?",
@@ -230,7 +238,7 @@
     },
     "macro-target-blocks": {
       "comment": "The `in <block>, <block>` clause of a macro header. Block names here are not followed by `{`, so `#block-keywords` cannot match them on its own. The `begin` demands a block name immediately after `in`, which is what keeps this off `for (n in 1:N) {` -- the one place `in` already appears in ordinary Stan code. The clause runs up to the body's `{`, across a line break if the header wraps inside its block list, as the compiler allows; `;` and `}` also end it, so a header still being typed cannot swallow what follows.",
-      "begin": "\\b(in)\\b(?=\\s*(?:transformed\\s+(?:data|parameters)|generated\\s+quantities|functions|data|parameters|model)\\b)",
+      "begin": "\\b(in)\\b(?=\\s*(?:transformed\\s+(?:data|parameters)|(?:generated|posterior)\\s+quantities|functions|data|parameters|model)\\b)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.laplace"
@@ -240,7 +248,7 @@
       "patterns": [
         {
           "name": "keyword.control.block.laplace",
-          "match": "\\b(?:transformed\\s+(?:data|parameters)|generated\\s+quantities|functions|data|parameters|model)\\b"
+          "match": "\\b(?:transformed\\s+(?:data|parameters)|(?:generated|posterior)\\s+quantities|functions|data|parameters|model)\\b"
         },
         {
           "name": "punctuation.separator.block.laplace",
@@ -344,7 +352,7 @@
           }
         },
         {
-          "match": "\\b(generated)\\s+(quantities)\\b",
+          "match": "\\b(generated|posterior)\\s+(quantities)\\b",
           "captures": {
             "1": {
               "name": "keyword.control.block.laplace"
@@ -352,7 +360,8 @@
             "2": {
               "name": "keyword.control.block.laplace"
             }
-          }
+          },
+          "comment": "`generated quantities`, and laplace 0.6's `posterior quantities`: the last block, run once over all the draws."
         },
         {
           "name": "keyword.control.block.laplace",

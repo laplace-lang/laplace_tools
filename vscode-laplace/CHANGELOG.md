@@ -2,7 +2,27 @@
 
 ## 0.6.0 (unreleased)
 
-For laplace 0.5 (the JAX backend). Needs `laplace-lsp` 0.3.0.
+For laplace 0.6 (posterior quantities) and 0.5 (the JAX backend). Needs
+`laplace-lsp` 0.3.0.
+
+### Added: posterior quantities (laplace 0.6)
+
+- Highlighting: `posterior quantities { }` as a block, `@lp` (the log
+  density of every draw) as a built-in value, and `posterior quantities`
+  in a macro's `: stmt in ...` list.
+- Completion offers the block in `.laplace` files (not in a
+  `.laplacelib`, which may not contain it).
+- Diagnostics from the server: a block that is not last, appears twice or
+  has options; `@lp` outside it, or in a library where it cannot end up in
+  the block; a name the block may not declare. `stanc` checks the model
+  without the block and the block as its own program, each on your lines.
+- Snippets: `posterior` (`.laplace`) and `posterior macro` (`.laplacelib`).
+
+### Changed: laplace 0.6's sampler language
+
+- `demc` and `demcz` are highlighted as built-in kernels, and `print` as a
+  kernel-language built-in. Two fixtures use `adapt(rwm())` and a kernel
+  with a dense metric, which laplace 0.6 asks for.
 
 ### Changed: the file icon
 

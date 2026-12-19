@@ -9,14 +9,13 @@
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
->    rest : nuts()
+>    rest : ../laplace-sample-ext/am_dense.lapkernel
 #^^^^ source.lapsampler
 #    ^^^^ source.lapsampler keyword.other.rest.lapsampler
 #        ^ source.lapsampler
 #         ^ source.lapsampler punctuation.separator.key-value.lapsampler
 #          ^ source.lapsampler
-#           ^^^^ source.lapsampler support.function.builtin.kernel.lapsampler
-#               ^^^ source.lapsampler
+#           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
 >  }
 #^^^^ source.lapsampler
 >  init {
