@@ -58,6 +58,8 @@ const unitTests = {
     "src/test/symbols.test.ts",
     "src/test/kernelLanguages.test.ts",
     "src/test/samplerSnippets.test.ts",
+    "src/test/inlayHints.test.ts",
+    "src/test/posteriorQuantities.test.ts",
   ],
   outdir: "out/test",
   sourcemap: true,

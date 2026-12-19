@@ -1,0 +1,26 @@
+// SYNTAX TEST "source.lapkernel" "population names are context values in a uses population kernel"
+kernel demc uses population {
+//          ^^^^ storage.modifier.uses.lapkernel
+//               ^^^^^^^^^^ storage.modifier.population.lapkernel
+  state {
+    array[] real accepts @warmup;
+//  ^^^^^ storage.type.lapkernel
+//                       ^^^^^^^ storage.type.annotation.warmup.lapkernel
+  }
+  step {
+    if (is_warmup) {
+//      ^^^^^^^^^ constant.language.context.lapkernel
+      int r = discrete_range_rng(1, n_others);
+//                                  ^^^^^^^^ constant.language.context.population.lapkernel
+      real l = others_lp[r] + n_shared_archive;
+//             ^^^^^^^^^ constant.language.context.population.lapkernel
+//                            ^^^^^^^^^^^^^^^^ constant.language.context.population.lapkernel
+    }
+    propose(col(others, 1) - col(shared_archive, 1) + q, 0);
+//              ^^^^^^ constant.language.context.population.lapkernel
+//                               ^^^^^^^^^^^^^^ constant.language.context.population.lapkernel
+  }
+}
+// After the kernel's closing brace the scope has ended.
+real others = 1;
+//   ^^^^^^ - constant.language.context.population.lapkernel

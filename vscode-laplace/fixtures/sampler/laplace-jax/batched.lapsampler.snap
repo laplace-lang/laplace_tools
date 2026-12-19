@@ -1,0 +1,130 @@
+>// A batched target and a stochastic-gradient kernel (JAX backend).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler batched {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#               ^^^ source.lapsampler
+>  target {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler meta.block.target.lapsampler keyword.control.block.lapsampler
+#        ^ source.lapsampler meta.block.target.lapsampler
+#         ^ source.lapsampler meta.block.target.lapsampler punctuation.section.block.begin.lapsampler
+>    data {
+#^^^^ source.lapsampler meta.block.target.lapsampler
+#    ^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler keyword.control.block.lapsampler
+#        ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#         ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler punctuation.section.block.begin.lapsampler
+>      int<lower=1> N;
+#^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#      ^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler storage.type.lapsampler
+#         ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#          ^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler storage.modifier.bound.lapsampler
+#               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler keyword.operator.assignment.lapsampler
+#                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler constant.numeric.lapsampler
+#                 ^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#                    ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler punctuation.terminator.statement.lapsampler
+>      int<lower=1> D;
+#^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#      ^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler storage.type.lapsampler
+#         ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#          ^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler storage.modifier.bound.lapsampler
+#               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler keyword.operator.assignment.lapsampler
+#                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler constant.numeric.lapsampler
+#                 ^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#                    ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler punctuation.terminator.statement.lapsampler
+>      batch(100) { matrix[N, D] X; vector[N] y; }
+#^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#      ^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler keyword.control.block.lapsampler
+#           ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.section.parens.begin.lapsampler
+#            ^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler constant.numeric.lapsampler
+#               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.section.parens.end.lapsampler
+#                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                 ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.section.block.begin.lapsampler
+#                  ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                   ^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler storage.type.lapsampler
+#                         ^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                           ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.separator.comma.lapsampler
+#                            ^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                                 ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.terminator.statement.lapsampler
+#                                  ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                                   ^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler storage.type.lapsampler
+#                                         ^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                                              ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.terminator.statement.lapsampler
+#                                               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler
+#                                                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler meta.block.batch.lapsampler punctuation.section.block.end.lapsampler
+>    }
+#^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler
+#    ^ source.lapsampler meta.block.target.lapsampler meta.block.target-data.lapsampler punctuation.section.block.end.lapsampler
+>    parameters { vector[D] beta; }
+#^^^^ source.lapsampler meta.block.target.lapsampler
+#    ^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler keyword.control.block.lapsampler
+#              ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler
+#               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler punctuation.section.block.begin.lapsampler
+#                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler
+#                 ^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler storage.type.lapsampler
+#                       ^^^^^^^^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler
+#                               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler punctuation.terminator.statement.lapsampler
+#                                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler
+#                                 ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler punctuation.section.block.end.lapsampler
+>    log_prior = ./model.lapkernel::prior(beta);
+#^^^^ source.lapsampler meta.block.target.lapsampler
+#    ^^^^^^^^^ source.lapsampler meta.block.target.lapsampler variable.other.property.density.lapsampler
+#             ^ source.lapsampler meta.block.target.lapsampler
+#              ^ source.lapsampler meta.block.target.lapsampler keyword.operator.assignment.lapsampler
+#               ^ source.lapsampler meta.block.target.lapsampler
+#                ^^^^^^^^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler string.unquoted.path.lapsampler
+#                                 ^^ source.lapsampler meta.block.target.lapsampler punctuation.accessor.double-colon.lapsampler
+#                                   ^^^^^ source.lapsampler meta.block.target.lapsampler entity.name.function.lapsampler
+#                                        ^^^^^^ source.lapsampler meta.block.target.lapsampler
+#                                              ^ source.lapsampler meta.block.target.lapsampler punctuation.terminator.statement.lapsampler
+>    log_likelihood = ./model.lapkernel::lik(X, y, beta);
+#^^^^ source.lapsampler meta.block.target.lapsampler
+#    ^^^^^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler variable.other.property.density.lapsampler
+#                  ^ source.lapsampler meta.block.target.lapsampler
+#                   ^ source.lapsampler meta.block.target.lapsampler keyword.operator.assignment.lapsampler
+#                    ^ source.lapsampler meta.block.target.lapsampler
+#                     ^^^^^^^^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler string.unquoted.path.lapsampler
+#                                      ^^ source.lapsampler meta.block.target.lapsampler punctuation.accessor.double-colon.lapsampler
+#                                        ^^^ source.lapsampler meta.block.target.lapsampler entity.name.function.lapsampler
+#                                           ^^ source.lapsampler meta.block.target.lapsampler
+#                                             ^ source.lapsampler meta.block.target.lapsampler punctuation.separator.comma.lapsampler
+#                                              ^^ source.lapsampler meta.block.target.lapsampler
+#                                                ^ source.lapsampler meta.block.target.lapsampler punctuation.separator.comma.lapsampler
+#                                                 ^^^^^^ source.lapsampler meta.block.target.lapsampler
+#                                                       ^ source.lapsampler meta.block.target.lapsampler punctuation.terminator.statement.lapsampler
+>  }
+#^^ source.lapsampler meta.block.target.lapsampler
+#  ^ source.lapsampler meta.block.target.lapsampler punctuation.section.block.end.lapsampler
+>  kernel { rest : sghmc(noise = 0.05); }
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+#           ^^^^ source.lapsampler keyword.other.rest.lapsampler
+#               ^ source.lapsampler
+#                ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#                 ^ source.lapsampler
+#                  ^^^^^ source.lapsampler support.function.builtin.kernel.lapsampler
+#                       ^ source.lapsampler
+#                        ^^^^^ source.lapsampler variable.parameter.lapsampler
+#                             ^ source.lapsampler
+#                              ^ source.lapsampler keyword.operator.assignment.lapsampler
+#                               ^ source.lapsampler
+#                                ^^^^ source.lapsampler constant.numeric.lapsampler
+#                                    ^ source.lapsampler
+#                                     ^ source.lapsampler punctuation.terminator.statement.lapsampler
+#                                      ^^^ source.lapsampler
+>  warmup { iterations = 2000; }
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+#           ^^^^^^^^^^ source.lapsampler variable.other.property.setting.lapsampler
+#                     ^ source.lapsampler
+#                      ^ source.lapsampler keyword.operator.assignment.lapsampler
+#                       ^ source.lapsampler
+#                        ^^^^ source.lapsampler constant.numeric.lapsampler
+#                            ^ source.lapsampler punctuation.terminator.statement.lapsampler
+#                             ^^^ source.lapsampler
+>}
+#^^ source.lapsampler
+>

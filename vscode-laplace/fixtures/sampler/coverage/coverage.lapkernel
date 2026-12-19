@@ -31,6 +31,7 @@ kernel coverage {
     int k = 0;
     while (k < 3 && !(h > 1e3)) {
       k += 1;
+      if (k > 5) break;
     }
     if (k % 2 == 0 || h <= -1.5e-2) {
       h = h + normal_lpdf(1.0 | 0, 1) - std_normal_lpdf(0.5) + 0 * uniform_rng(0, 1) * normal_rng(0, 1);
@@ -41,6 +42,7 @@ kernel coverage {
     pair = (h, k);
     real first = pair.1;
     for (i in 1:dim) {
+      if (i > 10) continue;
       first += 0 * q_new[i];
     }
     last_lp = lp_new;

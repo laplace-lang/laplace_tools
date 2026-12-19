@@ -39,5 +39,14 @@
       "  \\$${2:p} ~ \\$${3:dist};",
       "}"
     ]
+  },
+  "posterior quantities macro": {
+    "prefix": ["@macro posterior", "posterior macro"],
+    "description": "A @macro for the posterior quantities block (laplace 0.6). Inside it, each variable is an array over the draws. A library using it needs laplace >= 0.6; laplace release sets that.",
+    "body": [
+      "pub @macro ${1:summary}(each \\$${2:x}: ident) : stmt in posterior quantities {",
+      "  real \\${${2:x}\\}_mean = mean(\\$${2:x});$0",
+      "}"
+    ]
   }
 }

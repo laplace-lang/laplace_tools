@@ -1,0 +1,12 @@
+//@laplace
+//@brief A population kernel whose header is split over lines
+//
+// Highlighting limit (docs/editor/ext-phase-1-report.md): `uses population`
+// is still coloured, but the context names are not, because the body's
+// scope opens only when `{` is on the header's line. The file checks.
+kernel split_header uses population
+{
+  step {
+    propose(col(others, 1), 0);
+  }
+}

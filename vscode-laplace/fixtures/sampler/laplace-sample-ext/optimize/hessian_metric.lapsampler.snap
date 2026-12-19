@@ -1,0 +1,55 @@
+>// Extensions B1: each chain starts at its mode with the dense metric -H^-1
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// there, kept; dense Adaptive Metropolis adapts only its step size.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler hessian_metric {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#                      ^^^ source.lapsampler
+>  kernel {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+>    rest : adapt(../am_dense.lapkernel)
+#^^^^ source.lapsampler
+#    ^^^^ source.lapsampler keyword.other.rest.lapsampler
+#        ^ source.lapsampler
+#         ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#          ^ source.lapsampler
+#           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                ^ source.lapsampler
+#                 ^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                      ^^ source.lapsampler
+>  }
+#^^^^ source.lapsampler
+>  init {
+#^^ source.lapsampler
+#  ^^^^ source.lapsampler meta.block.init.lapsampler keyword.control.block.lapsampler
+#      ^ source.lapsampler meta.block.init.lapsampler
+#       ^ source.lapsampler meta.block.init.lapsampler punctuation.section.block.begin.lapsampler
+>    optimize(starts = 4);
+#^^^^ source.lapsampler meta.block.init.lapsampler
+#    ^^^^^^^^ source.lapsampler meta.block.init.lapsampler keyword.other.optimize.lapsampler
+#            ^ source.lapsampler meta.block.init.lapsampler punctuation.section.parens.begin.lapsampler
+#             ^^^^^^ source.lapsampler meta.block.init.lapsampler variable.parameter.lapsampler
+#                   ^ source.lapsampler meta.block.init.lapsampler
+#                    ^ source.lapsampler meta.block.init.lapsampler keyword.operator.assignment.lapsampler
+#                     ^ source.lapsampler meta.block.init.lapsampler
+#                      ^ source.lapsampler meta.block.init.lapsampler constant.numeric.lapsampler
+#                       ^ source.lapsampler meta.block.init.lapsampler punctuation.section.parens.end.lapsampler
+#                        ^ source.lapsampler meta.block.init.lapsampler punctuation.terminator.statement.lapsampler
+>    metric = hessian;
+#^^^^ source.lapsampler meta.block.init.lapsampler
+#    ^^^^^^ source.lapsampler meta.block.init.lapsampler variable.other.property.setting.lapsampler
+#          ^ source.lapsampler meta.block.init.lapsampler
+#           ^ source.lapsampler meta.block.init.lapsampler keyword.operator.assignment.lapsampler
+#            ^ source.lapsampler meta.block.init.lapsampler
+#             ^^^^^^^ source.lapsampler meta.block.init.lapsampler constant.language.setting-value.lapsampler
+#                    ^ source.lapsampler meta.block.init.lapsampler punctuation.terminator.statement.lapsampler
+>  }
+#^^ source.lapsampler meta.block.init.lapsampler
+#  ^ source.lapsampler meta.block.init.lapsampler punctuation.section.block.end.lapsampler
+>}
+#^^ source.lapsampler
+>

@@ -21,7 +21,7 @@ prepares the release: versions, changelogs, READMEs, CI and a merge plan.
 ## Change in the `laplace` repo (separate merge)
 
 One commit, **`05920aa`**, on `editor-api/symbols`, pushed to the open
-[laplace PR #8](https://github.com/mlatinov/laplace/pull/8):
+[laplace PR #8](https://github.com/laplace-lang/laplace/pull/8):
 
 **`kernel_index`: without a `laplace.lock`, list only nearby kernel
 files.**

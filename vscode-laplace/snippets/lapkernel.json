@@ -45,5 +45,92 @@
       "}",
       ""
     ]
+  },
+  "kernel (population, DE-MC)": {
+    "prefix": ["kernel-population"],
+    "description": "Experimental. A population kernel (uses population) in the DE-MC shape: jump along the difference of two other members. Run it from a .lapsampler with population { size = N; }.",
+    "body": [
+      "//@laplace",
+      "//@brief ${1:my_kernel}: ${2:differential-evolution MCMC over the other half of the population}",
+      "//@param scale Multiplier on the jump 2.38 / sqrt(2 dim), adapted toward 0.25 acceptance",
+      "//@param noise Standard deviation of the small Gaussian added to every jump",
+      "//",
+      "// ter Braak (2006): q + gamma * (x_r1 - x_r2) + e, with x_r1 and x_r2 two",
+      "// different members of the other half (`others`). For any fixed `others`",
+      "// the proposal is a symmetric random walk, so propose(..., 0) is exact.",
+      "kernel $1 uses population {",
+      "  tuning {",
+      "    real<lower=0> scale = 1 @adapt(step_size, target_accept = ${3:0.25});",
+      "    real<lower=0> noise = 1e-4;",
+      "  }",
+      "  step {",
+      "    int r1 = discrete_range_rng(1, n_others);",
+      "    int r2 = discrete_range_rng(1, n_others - 1);",
+      "    if (r2 >= r1) {",
+      "      r2 += 1;",
+      "    }",
+      "    real gamma = scale * 2.38 / sqrt(2 * dim);",
+      "    $0propose(q + gamma * (col(others, r1) - col(others, r2)) + noise * std_normal_rng(dim), 0);",
+      "  }",
+      "}"
+    ]
+  },
+  "@adapt(step_size) toward a statistic": {
+    "prefix": ["adapt-stat"],
+    "description": "Experimental. Adapt a step size toward a statistic the step reports with stat(\"name\", x), instead of the acceptance rate. increases: does the statistic grow with the step size?",
+    "body": [
+      "@adapt(step_size, stat = \"${1:my_stat}\", target = ${2:0.5}, increases = ${3|false,true|})$0"
+    ]
+  },
+  "stat": {
+    "prefix": ["stat"],
+    "description": "Experimental. Report a statistic for this iteration (a column in the output; @adapt(step_size, stat = \"name\", ...) can adapt toward it).",
+    "body": [
+      "stat(\"${1:my_stat}\", ${2:value});$0"
+    ]
+  },
+  "model functions (a target)": {
+    "prefix": ["model"],
+    "description": "A functions-only .lapkernel holding a target's log density (JAX backend). Pairs with the .lapsampler `target` snippet.",
+    "body": [
+      "// The model's log density, for a .lapsampler target { }. It must be pure",
+      "// and differentiable: no *_rng, no sampler context.",
+      "functions {",
+      "  /** ${1:The log density of y given mu and sigma, with their priors.} */",
+      "  real ${2:normal_model}(vector ${3:y}, real ${4:mu}, real ${5:sigma}) {",
+      "    return normal_lpdf($3 | $4, $5) + normal_lpdf($4 | 0, 10) + exponential_lpdf($5 | 1);$0",
+      "  }",
+      "}",
+      ""
+    ]
+  },
+  "kernel (batches, JAX)": {
+    "prefix": ["kernel-batches"],
+    "description": "A stochastic-gradient kernel (JAX step 9): reads one random batch of the data each step, ends in move().",
+    "body": [
+      "//@laplace",
+      "//@brief ${1:my_kernel}: ${2:a one-line description of the kernel}",
+      "//",
+      "// A stochastic-gradient kernel for the JAX backend: each step reads one",
+      "// random batch of the data. log_density_grad_batch(x) is the log density",
+      "// and its gradient at x, estimated on this step's batch and scaled to the",
+      "// whole data. Batch estimates are noisy, so there is no accept test: the",
+      "// step ends in move(), and the chain is approximate.",
+      "kernel $1 : jax uses batches {",
+      "  tuning {",
+      "    real<lower=0> ${3:eps} = ${4:1e-3};",
+      "  }",
+      "  step {",
+      "    vector[dim] q_new = q + 0.5 * $3^2 * grad + $3 * std_normal_rng(dim);",
+      "    (real lp_new, vector[dim] g_new) = log_density_grad_batch(q_new);",
+      "    $0if (is_inf(lp_new) || is_nan(lp_new)) {",
+      "      move(q);",
+      "    } else {",
+      "      move(q_new);",
+      "    }",
+      "  }",
+      "}",
+      ""
+    ]
   }
 }

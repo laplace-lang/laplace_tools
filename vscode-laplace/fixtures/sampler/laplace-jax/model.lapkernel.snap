@@ -1,0 +1,97 @@
+>// A linear regression, written as target functions: the prior, and the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// likelihood as a sum over observations (what a batch scales by N / n).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>functions {
+#^^^^^^^^^ source.lapkernel keyword.control.block.lapkernel
+#         ^^^ source.lapkernel
+>  /** The prior: independent normal(0, 10) coefficients. */
+#^^ source.lapkernel
+#  ^^ source.lapkernel comment.block.lapkernel
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.block.lapkernel
+#                                                         ^^ source.lapkernel comment.block.lapkernel
+>  real prior(vector beta) {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel storage.type.lapkernel
+#      ^ source.lapkernel
+#       ^^^^^ source.lapkernel entity.name.function.laplace
+#            ^ source.lapkernel
+#             ^^^^^^ source.lapkernel storage.type.lapkernel
+#                   ^^^^^^^^^ source.lapkernel
+>    return normal_lpdf(beta | 0, 10);
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel keyword.control.lapkernel
+#          ^ source.lapkernel
+#           ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                      ^^^^^^ source.lapkernel
+#                            ^ source.lapkernel keyword.operator.conditional.lapkernel
+#                             ^ source.lapkernel
+#                              ^ source.lapkernel constant.numeric.lapkernel
+#                               ^^ source.lapkernel
+#                                 ^^ source.lapkernel constant.numeric.lapkernel
+#                                   ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  /** The likelihood of the rows of X and y. */
+#^^ source.lapkernel
+#  ^^ source.lapkernel comment.block.lapkernel
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.block.lapkernel
+#                                             ^^ source.lapkernel comment.block.lapkernel
+>  real lik(matrix X, vector y, vector beta) {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel storage.type.lapkernel
+#      ^ source.lapkernel
+#       ^^^ source.lapkernel entity.name.function.laplace
+#          ^ source.lapkernel
+#           ^^^^^^ source.lapkernel storage.type.lapkernel
+#                 ^^^^ source.lapkernel
+#                     ^^^^^^ source.lapkernel storage.type.lapkernel
+#                           ^^^^ source.lapkernel
+#                               ^^^^^^ source.lapkernel storage.type.lapkernel
+#                                     ^^^^^^^^^ source.lapkernel
+>    return normal_lpdf(y | X * beta, 1);
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel keyword.control.lapkernel
+#          ^ source.lapkernel
+#           ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                      ^^^ source.lapkernel
+#                         ^ source.lapkernel keyword.operator.conditional.lapkernel
+#                          ^^^ source.lapkernel
+#                             ^ source.lapkernel keyword.operator.laplace
+#                              ^^^^^^^ source.lapkernel
+#                                     ^ source.lapkernel constant.numeric.lapkernel
+#                                      ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  /** Both, for a full-data target. */
+#^^ source.lapkernel
+#  ^^ source.lapkernel comment.block.lapkernel
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.block.lapkernel
+#                                    ^^ source.lapkernel comment.block.lapkernel
+>  real posterior(matrix X, vector y, vector beta) {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel storage.type.lapkernel
+#      ^ source.lapkernel
+#       ^^^^^^^^^ source.lapkernel entity.name.function.laplace
+#                ^ source.lapkernel
+#                 ^^^^^^ source.lapkernel storage.type.lapkernel
+#                       ^^^^ source.lapkernel
+#                           ^^^^^^ source.lapkernel storage.type.lapkernel
+#                                 ^^^^ source.lapkernel
+#                                     ^^^^^^ source.lapkernel storage.type.lapkernel
+#                                           ^^^^^^^^^ source.lapkernel
+>    return prior(beta) + lik(X, y, beta);
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel keyword.control.lapkernel
+#          ^ source.lapkernel
+#           ^^^^^ source.lapkernel entity.name.function.laplace
+#                ^^^^^^^ source.lapkernel
+#                       ^ source.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel
+#                         ^^^ source.lapkernel entity.name.function.laplace
+#                            ^^^^^^^^^^^^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>

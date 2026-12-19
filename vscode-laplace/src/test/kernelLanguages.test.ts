@@ -20,7 +20,7 @@ interface Language {
 interface LanguageConfig {
   comments: { lineComment: string; blockComment?: [string, string] };
   brackets: [string, string][];
-  autoClosingPairs: { open: string; close: string }[];
+  autoClosingPairs: { open: string; close: string; notIn?: string[] }[];
   wordPattern: string;
   folding?: { markers: { start: string; end: string } };
   onEnterRules?: unknown;
@@ -61,15 +61,22 @@ for (const [id, ext] of [
     assert.match("  }", new RegExp(end));
   });
 
-  test(`${id}: no string auto-closing (the language has no strings)`, () => {
-    assert.ok(!config(id).autoClosingPairs.some((p) => p.open === '"'));
-  });
-
   test(`${id}: //@ lines do not continue on Enter, as in .laplace`, () => {
     assert.equal(config(id).onEnterRules, undefined);
     assert.equal(read("language-configuration.json").onEnterRules, undefined);
   });
 }
+
+// Q14: .lapkernel has strings since extensions A3 (statistic names in
+// stat("name", x) and @adapt(..., stat = "name")); .lapsampler has none.
+test('lapkernel: " auto-closes outside strings and comments', () => {
+  const pair = config("lapkernel").autoClosingPairs.find((p) => p.open === '"');
+  assert.deepEqual(pair, { open: '"', close: '"', notIn: ["string", "comment"] });
+});
+
+test("lapsampler: no string auto-closing (the language has no strings)", () => {
+  assert.ok(!config("lapsampler").autoClosingPairs.some((p) => p.open === '"'));
+});
 
 const words = (id: string, line: string) =>
   line.match(new RegExp(config(id).wordPattern, "g")) ?? [];

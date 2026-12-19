@@ -1,0 +1,44 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief A population kernel whose header is split over lines
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// Highlighting limit (docs/editor/ext-phase-1-report.md): `uses population`
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// is still coloured, but the context names are not, because the body's
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// scope opens only when `{` is on the header's line. The file checks.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel split_header uses population
+#^^^^^^ source.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel
+#       ^^^^^^^^^^^^ source.lapkernel entity.name.type.kernel.lapkernel
+#                   ^ source.lapkernel
+#                    ^^^^ source.lapkernel storage.modifier.uses.lapkernel
+#                        ^ source.lapkernel
+#                         ^^^^^^^^^^ source.lapkernel storage.modifier.population.lapkernel
+>{
+#^^ source.lapkernel
+>  step {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel keyword.control.block.lapkernel
+#      ^^^ source.lapkernel
+>    propose(col(others, 1), 0);
+#^^^^ source.lapkernel
+#    ^^^^^^^ source.lapkernel keyword.control.terminal.lapkernel
+#           ^ source.lapkernel
+#            ^^^ source.lapkernel support.function.builtin.lapkernel
+#               ^^^^^^^^^ source.lapkernel
+#                        ^ source.lapkernel constant.numeric.lapkernel
+#                         ^^^ source.lapkernel
+#                            ^ source.lapkernel constant.numeric.lapkernel
+#                             ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>

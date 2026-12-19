@@ -1,0 +1,16 @@
+// A linear regression, written as target functions: the prior, and the
+// likelihood as a sum over observations (what a batch scales by N / n).
+functions {
+  /** The prior: independent normal(0, 10) coefficients. */
+  real prior(vector beta) {
+    return normal_lpdf(beta | 0, 10);
+  }
+  /** The likelihood of the rows of X and y. */
+  real lik(matrix X, vector y, vector beta) {
+    return normal_lpdf(y | X * beta, 1);
+  }
+  /** Both, for a full-data target. */
+  real posterior(matrix X, vector y, vector beta) {
+    return prior(beta) + lik(X, y, beta);
+  }
+}

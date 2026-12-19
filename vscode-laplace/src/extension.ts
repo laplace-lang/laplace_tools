@@ -3,6 +3,7 @@ import {
   LanguageClient,
   LanguageClientOptions,
   ProvideHoverSignature,
+  InlayHintRequest,
   ServerOptions,
   TransportKind,
 } from "vscode-languageclient/node";
@@ -11,6 +12,7 @@ import { hasMathFence, renderMathFences } from "./docs";
 import { clearCache, renderMath, Theme } from "./math";
 import { activateSymbols, SYMBOLS_SETTING } from "./symbolsEditor";
 import { SERVER_LANGUAGES } from "./languages";
+import { filterHints, ParameterNames, PARAMETER_NAMES_SETTING } from "./inlayHints";
 
 let client: LanguageClient | undefined;
 
@@ -99,6 +101,16 @@ export function activate(context: vscode.ExtensionContext): void {
         }
         return renderHoverMath(hover);
       },
+      provideInlayHints: async (document, viewPort, token, next) => {
+        const mode = vscode.workspace
+          .getConfiguration("laplace")
+          .get<ParameterNames>(PARAMETER_NAMES_SETTING, "all");
+        if (mode === "none") {
+          return [];
+        }
+        const hints = await next(document, viewPort, token);
+        return hints ? filterHints(hints, mode) : hints;
+      },
     },
   };
 
@@ -140,6 +152,14 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(`laplace.${RENDER_MATH}`)) {
         clearCache();
+      }
+      // Ask again for the hints of every open document, through the
+      // middleware above, so the new setting shows at once.
+      if (event.affectsConfiguration(`laplace.${PARAMETER_NAMES_SETTING}`) && client) {
+        const feature = client.getFeature(InlayHintRequest.method);
+        for (const editor of vscode.window.visibleTextEditors) {
+          feature?.getProvider(editor.document)?.onDidChangeInlayHints.fire();
+        }
       }
     }),
   );

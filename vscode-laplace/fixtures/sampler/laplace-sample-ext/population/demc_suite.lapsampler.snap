@@ -1,0 +1,42 @@
+>// Extensions C3: demc on the reference suite and SBC
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// (laplace sampler test; draw counts in demc_suite.test.toml).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler demc_suite {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#                  ^^^ source.lapsampler
+>  kernel {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+>    rest : adapt(./demc.lapkernel)
+#^^^^ source.lapsampler
+#    ^^^^ source.lapsampler keyword.other.rest.lapsampler
+#        ^ source.lapsampler
+#         ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#          ^ source.lapsampler
+#           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                ^ source.lapsampler
+#                 ^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                 ^^ source.lapsampler
+>  }
+#^^^^ source.lapsampler
+>  population { size = 20; }
+#^^ source.lapsampler
+#  ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler keyword.control.block.lapsampler
+#            ^ source.lapsampler meta.block.population.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.begin.lapsampler
+#              ^ source.lapsampler meta.block.population.lapsampler
+#               ^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#                   ^ source.lapsampler meta.block.population.lapsampler
+#                    ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#                     ^ source.lapsampler meta.block.population.lapsampler
+#                      ^^ source.lapsampler meta.block.population.lapsampler constant.numeric.lapsampler
+#                        ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+#                         ^ source.lapsampler meta.block.population.lapsampler
+#                          ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.end.lapsampler
+>}
+#^^ source.lapsampler
+>

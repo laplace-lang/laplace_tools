@@ -1,0 +1,31 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief Package-level shared functions only (extensions A5): no kernel here.
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>functions {
+#^^^^^^^^^ source.lapkernel keyword.control.block.lapkernel
+#         ^^^ source.lapkernel
+>  real half(real s) {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel storage.type.lapkernel
+#      ^ source.lapkernel
+#       ^^^^ source.lapkernel entity.name.function.laplace
+#           ^ source.lapkernel
+#            ^^^^ source.lapkernel storage.type.lapkernel
+#                ^^^^^^ source.lapkernel
+>    return s / 2;
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel keyword.control.lapkernel
+#          ^^^ source.lapkernel
+#             ^ source.lapkernel keyword.operator.laplace
+#              ^ source.lapkernel
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>

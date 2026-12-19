@@ -1,0 +1,19 @@
+// Every population setting (grammar coverage, extensions C2). `init { }`
+// cannot be combined with `population { }` yet (Q27): see ext_init.lapsampler.
+sampler ext_population {
+  kernel {
+    rest : adapt(./population_ext.lapkernel)
+  }
+  population {
+    size = 32;
+    adapt = per_member;
+    init_jitter = 0.5;
+    shared_archive {
+      initial = 100;
+      thin = 10;
+      max = 1000;
+    }
+  }
+  warmup { iterations = 500; }
+  draws { iterations = 500; thin = 1; }
+}

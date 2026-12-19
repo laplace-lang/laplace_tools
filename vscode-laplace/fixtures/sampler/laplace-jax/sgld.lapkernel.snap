@@ -1,0 +1,552 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief Stochastic-gradient Langevin dynamics, preconditioned (batched targets, JAX)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param noise The gradient noise's share of the step's noise while sampling: the posterior variance comes out about (1 + noise) times too large
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// Welling and Teh (2011), with a diagonal preconditioner m:
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   q_new = q + h2 / 2 * m .* g + sqrt(h2 * m) .* z,   z ~ N(0, I)
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// g is the gradient estimated on a batch of the data; while sampling it is
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// the one the last step passed on, so a step costs one batch gradient.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// There is no accept test: the chain is approximate, and `noise` sets its
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// error.
+#^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//
+#^^ source.lapkernel comment.line.double-slash.lapkernel
+>// - Sampling step. In m's units the batch noise of g has variance about
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   N/n (N observations, batches of n), and it widens the chain's variance
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   by h2 (N/n) / 4. So h2 = 4 noise n / N, at most 0.25 (which keeps the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   discretization error near 6%). A smaller noise is more accurate and
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   mixes more slowly: about 2 / h2 steps per independent draw.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// - Preconditioner: m = 1 / diag(H), the curvature of the log density,
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   measured during warmup with a pure-noise probe on each step's batch:
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   g(q + sd .* z) - g(q) is H (sd .* z) for a quadratic, so
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   -(g_probe - g)_j z_j / sd_j averages to H_jj (cross terms average to
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   0, and the batch noise mostly cancels: the same batch at both points).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   It averages the last ~200 warmup steps, in curvature units, so the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   first, badly scaled probes are soon forgotten.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// - Warmup: 10 steps that only probe (nothing moves before the curvature
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   is known), then Langevin steps from q (the probe's noise plus the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   drift) with h2 = 0.25 up to step 50, decaying as 12.5 / iteration down
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   to the sampling step, so warmup ends near the sampling distribution.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   Three batch gradients per step; at least 1000 warmup steps are
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>//   advised.
+#^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// - A step whose estimate is not finite stays where it is.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel sgld : jax(float32) uses batches {
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^^^^ source.lapkernel meta.kernel.batches.lapkernel entity.name.type.kernel.lapkernel
+#           ^ source.lapkernel meta.kernel.batches.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel punctuation.separator.backend.lapkernel
+#             ^ source.lapkernel meta.kernel.batches.lapkernel
+#              ^^^ source.lapkernel meta.kernel.batches.lapkernel storage.modifier.backend.lapkernel
+#                 ^ source.lapkernel meta.kernel.batches.lapkernel punctuation.definition.backend-option.begin.lapkernel
+#                  ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.modifier.precision.lapkernel
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel punctuation.definition.backend-option.end.lapkernel
+#                          ^ source.lapkernel meta.kernel.batches.lapkernel
+#                           ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.modifier.uses.lapkernel
+#                               ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.modifier.batches.lapkernel
+#                                       ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                        ^ source.lapkernel meta.kernel.batches.lapkernel punctuation.section.block.begin.lapkernel
+>  tuning {
+#^^ source.lapkernel meta.kernel.batches.lapkernel
+#  ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.block.lapkernel
+#        ^ source.lapkernel meta.kernel.batches.lapkernel
+#         ^ source.lapkernel meta.kernel.batches.lapkernel
+>    real<lower=0> noise = 0.1;
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                 ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel
+#                          ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                             ^^ source.lapkernel meta.kernel.batches.lapkernel
+>  }
+#^^ source.lapkernel meta.kernel.batches.lapkernel
+#  ^ source.lapkernel meta.kernel.batches.lapkernel
+>  state {
+#^^ source.lapkernel meta.kernel.batches.lapkernel
+#  ^^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.block.lapkernel
+#       ^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^ source.lapkernel meta.kernel.batches.lapkernel
+>    vector[dim] m = rep_vector(1, dim);
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#              ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                  ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                   ^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                              ^ source.lapkernel meta.kernel.batches.lapkernel
+#                               ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                  ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                     ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>    vector[dim] curv = rep_vector(0, dim);
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#              ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                     ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel meta.kernel.batches.lapkernel
+#                       ^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                                 ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                  ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                   ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                     ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                        ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>    vector[dim] zz = rep_vector(0, dim);
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#              ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                   ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                    ^ source.lapkernel meta.kernel.batches.lapkernel
+#                     ^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                               ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                 ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                      ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>  }
+#^^ source.lapkernel meta.kernel.batches.lapkernel
+#  ^ source.lapkernel meta.kernel.batches.lapkernel
+>  step {
+#^^ source.lapkernel meta.kernel.batches.lapkernel
+#  ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.block.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^ source.lapkernel meta.kernel.batches.lapkernel
+>    real r = 1.0 * data_size / batch_size;
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#        ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel meta.kernel.batches.lapkernel
+#                 ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                   ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.batch.lapkernel
+#                            ^ source.lapkernel meta.kernel.batches.lapkernel
+#                             ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                              ^ source.lapkernel meta.kernel.batches.lapkernel
+#                               ^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.batch.lapkernel
+#                                         ^^ source.lapkernel meta.kernel.batches.lapkernel
+>    real h2 = fmin(0.25, 4 * noise / r);
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#             ^ source.lapkernel meta.kernel.batches.lapkernel
+#              ^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                   ^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                       ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                          ^ source.lapkernel meta.kernel.batches.lapkernel
+#                           ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                            ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                    ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>    vector[dim] z = std_normal_rng(dim);
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#              ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                  ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                   ^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^^^^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                      ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>    if (is_warmup) {
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#      ^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                 ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                   ^ source.lapkernel meta.kernel.batches.lapkernel
+>      h2 = fmax(h2, fmin(0.25, 12.5 / iteration));
+#^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#         ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#          ^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#               ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel
+#                         ^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                             ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                               ^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                   ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                    ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                     ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                      ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                               ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      (real lp0, vector[dim] g0) = log_density_grad_batch(q);
+#^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                 ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#                       ^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                 ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.batch.lapkernel
+#                                                         ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                          ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                                           ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      vector[dim] sd = sqrt(h2 * m);
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                     ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel meta.kernel.batches.lapkernel
+#                       ^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                           ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                               ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      (real lpp, vector[dim] gp) = log_density_grad_batch(q + sd .* z);
+#^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                 ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#                       ^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                 ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.batch.lapkernel
+#                                                         ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                          ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                                           ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                            ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                                             ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                                 ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                                                   ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      if (is_inf(lpp) == 0 && is_nan(lpp) == 0) {
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#        ^^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                      ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                          ^ source.lapkernel meta.kernel.batches.lapkernel
+#                           ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                             ^ source.lapkernel meta.kernel.batches.lapkernel
+#                              ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                                    ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                          ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                            ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                             ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                              ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                ^ source.lapkernel meta.kernel.batches.lapkernel
+>        real w = 1.0 / fmin(iteration, 200);
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#            ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#               ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                ^ source.lapkernel meta.kernel.batches.lapkernel
+#                 ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                    ^ source.lapkernel meta.kernel.batches.lapkernel
+#                     ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel meta.kernel.batches.lapkernel
+#                       ^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                           ^ source.lapkernel meta.kernel.batches.lapkernel
+#                            ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                     ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                       ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                          ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        curv = curv + w * (-(gp - g0) .* z ./ sd - curv);
+#^^^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#              ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                     ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                         ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                           ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                            ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                 ^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                      ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                        ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                           ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                             ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                 ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                                  ^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        zz = zz + w * (square(z) - zz);
+#^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#            ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                 ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                     ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                       ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                             ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                 ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                  ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        for (j in 1:dim) {
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#           ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#               ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#                 ^ source.lapkernel meta.kernel.batches.lapkernel
+#                  ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                   ^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                       ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel
+>          if (curv[j] > 0) m[j] = zz[j] / curv[j];
+#^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#            ^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                      ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                       ^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                         ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                 ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                        ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                         ^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        }
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^ source.lapkernel meta.kernel.batches.lapkernel
+>      }
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+>      if (iteration <= 10) {
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#        ^^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                   ^ source.lapkernel meta.kernel.batches.lapkernel
+#                    ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel meta.kernel.batches.lapkernel
+#                       ^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                         ^^ source.lapkernel meta.kernel.batches.lapkernel
+#                           ^ source.lapkernel meta.kernel.batches.lapkernel
+>        move(q);
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.terminal.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#              ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      } else {
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^ source.lapkernel meta.kernel.batches.lapkernel
+>        vector[dim] q_new = q + 0.5 * h2 * m .* g0 + sd .* z;
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#              ^ source.lapkernel meta.kernel.batches.lapkernel
+#               ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                  ^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                          ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                           ^ source.lapkernel meta.kernel.batches.lapkernel
+#                            ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                             ^ source.lapkernel meta.kernel.batches.lapkernel
+#                              ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                               ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                   ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                    ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                     ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                         ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                          ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                             ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                               ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                   ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                                    ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                        ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                                          ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        (real lp1, vector[dim] g1) = log_density_grad_batch(q_new);
+#^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#         ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#             ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                   ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel
+#                          ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                             ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                    ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                     ^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.batch.lapkernel
+#                                                           ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        if (is_inf(lp1) || is_nan(lp1)) {
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#          ^^ source.lapkernel meta.kernel.batches.lapkernel
+#            ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                  ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                          ^ source.lapkernel meta.kernel.batches.lapkernel
+#                           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                                 ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                        ^ source.lapkernel meta.kernel.batches.lapkernel
+>          move(q);
+#^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.terminal.lapkernel
+#              ^ source.lapkernel meta.kernel.batches.lapkernel
+#               ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        } else {
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^ source.lapkernel meta.kernel.batches.lapkernel
+#         ^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#              ^ source.lapkernel meta.kernel.batches.lapkernel
+#               ^ source.lapkernel meta.kernel.batches.lapkernel
+>          move(q_new);
+#^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.terminal.lapkernel
+#              ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>        }
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^ source.lapkernel meta.kernel.batches.lapkernel
+>      }
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+>    } else {
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^ source.lapkernel meta.kernel.batches.lapkernel
+#     ^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#          ^ source.lapkernel meta.kernel.batches.lapkernel
+#           ^ source.lapkernel meta.kernel.batches.lapkernel
+>      vector[dim] q_new = q + 0.5 * h2 * m .* grad + sqrt(h2 * m) .* z;
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                ^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                         ^ source.lapkernel meta.kernel.batches.lapkernel
+#                          ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                           ^ source.lapkernel meta.kernel.batches.lapkernel
+#                            ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                             ^ source.lapkernel meta.kernel.batches.lapkernel
+#                              ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.numeric.lapkernel
+#                                 ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                  ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                   ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                       ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                        ^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                           ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                             ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                              ^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                                                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                   ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                                    ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                     ^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                                                         ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                             ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                                              ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                                                  ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.elementwise.lapkernel
+#                                                                    ^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      (real lp1, vector[dim] g1) = log_density_grad_batch(q_new);
+#^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                 ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel storage.type.lapkernel
+#                       ^ source.lapkernel meta.kernel.batches.lapkernel
+#                        ^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#                           ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                 ^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                                  ^ source.lapkernel meta.kernel.batches.lapkernel
+#                                   ^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.batch.lapkernel
+#                                                         ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      if (is_inf(lp1) || is_nan(lp1)) {
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#        ^^ source.lapkernel meta.kernel.batches.lapkernel
+#          ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                      ^^ source.lapkernel meta.kernel.batches.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel meta.kernel.batches.lapkernel
+#                         ^^^^^^ source.lapkernel meta.kernel.batches.lapkernel support.function.builtin.lapkernel
+#                               ^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#                                      ^ source.lapkernel meta.kernel.batches.lapkernel
+>        move(q);
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.terminal.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^ source.lapkernel meta.kernel.batches.lapkernel constant.language.context.lapkernel
+#              ^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      } else {
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+#       ^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.lapkernel
+#            ^ source.lapkernel meta.kernel.batches.lapkernel
+#             ^ source.lapkernel meta.kernel.batches.lapkernel
+>        move(q_new);
+#^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#        ^^^^ source.lapkernel meta.kernel.batches.lapkernel keyword.control.terminal.lapkernel
+#            ^^^^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+>      }
+#^^^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#      ^ source.lapkernel meta.kernel.batches.lapkernel
+>    }
+#^^^^ source.lapkernel meta.kernel.batches.lapkernel
+#    ^ source.lapkernel meta.kernel.batches.lapkernel
+>  }
+#^^ source.lapkernel meta.kernel.batches.lapkernel
+#  ^ source.lapkernel meta.kernel.batches.lapkernel
+>}
+#^ source.lapkernel meta.kernel.batches.lapkernel punctuation.section.block.end.lapkernel
+>

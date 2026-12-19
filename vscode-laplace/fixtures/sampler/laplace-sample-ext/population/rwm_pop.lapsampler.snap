@@ -1,0 +1,49 @@
+>// Extensions C2 reduction check: a population kernel that never reads its
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// population, adapted per member, must reproduce ordinary rwm exactly.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>sampler rwm_pop {
+#^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
+#       ^ source.lapsampler
+#        ^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
+#               ^^^ source.lapsampler
+>  kernel {
+#^^ source.lapsampler
+#  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
+#        ^^^ source.lapsampler
+>    rest : adapt(./rwm_pop.lapkernel)
+#^^^^ source.lapsampler
+#    ^^^^ source.lapsampler keyword.other.rest.lapsampler
+#        ^ source.lapsampler
+#         ^ source.lapsampler punctuation.separator.key-value.lapsampler
+#          ^ source.lapsampler
+#           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
+#                ^ source.lapsampler
+#                 ^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                    ^^ source.lapsampler
+>  }
+#^^^^ source.lapsampler
+>  population { size = 6; adapt = per_member; }
+#^^ source.lapsampler
+#  ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler keyword.control.block.lapsampler
+#            ^ source.lapsampler meta.block.population.lapsampler
+#             ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.begin.lapsampler
+#              ^ source.lapsampler meta.block.population.lapsampler
+#               ^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#                   ^ source.lapsampler meta.block.population.lapsampler
+#                    ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#                     ^ source.lapsampler meta.block.population.lapsampler
+#                      ^ source.lapsampler meta.block.population.lapsampler constant.numeric.lapsampler
+#                       ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+#                        ^ source.lapsampler meta.block.population.lapsampler
+#                         ^^^^^ source.lapsampler meta.block.population.lapsampler variable.other.property.setting.lapsampler
+#                              ^ source.lapsampler meta.block.population.lapsampler
+#                               ^ source.lapsampler meta.block.population.lapsampler keyword.operator.assignment.lapsampler
+#                                ^ source.lapsampler meta.block.population.lapsampler
+#                                 ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler constant.language.setting-value.lapsampler
+#                                           ^ source.lapsampler meta.block.population.lapsampler punctuation.terminator.statement.lapsampler
+#                                            ^ source.lapsampler meta.block.population.lapsampler
+#                                             ^ source.lapsampler meta.block.population.lapsampler punctuation.section.block.end.lapsampler
+>}
+#^^ source.lapsampler
+>

@@ -1,0 +1,329 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief Generalized HMC with partial momentum refreshment (extensions A3 fixture)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param eps Leapfrog step size, adapted toward 0.65 acceptance through stat("accept", a)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param steps Leapfrog steps per iteration
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param alpha Momentum persistence: p is refreshed to alpha * p + sqrt(1 - alpha^2) * z
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>// Horowitz (1991). The momentum lives in `state` across iterations, so the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// kernel does its own Metropolis-Hastings on (q, p) and ends in move():
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// accept moves to (q1, p1), reject stays at q and flips the momentum, which
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// keeps the joint distribution invariant. move() reports no acceptance, so
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// the step reports it with stat("accept", a) for @adapt(step_size) (A3).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel ghmc {
+#^^^^^^ source.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel
+#       ^^^^ source.lapkernel entity.name.type.kernel.lapkernel
+#           ^^^ source.lapkernel
+>  tuning {
+#^^ source.lapkernel
+#  ^^^^^^ source.lapkernel keyword.control.block.lapkernel
+#        ^^^ source.lapkernel
+>    real<lower=0> eps = 0.2 @adapt(step_size, target_accept = 0.65);
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^^^^^ source.lapkernel
+#                      ^ source.lapkernel keyword.operator.laplace
+#                       ^ source.lapkernel
+#                        ^^^ source.lapkernel constant.numeric.lapkernel
+#                           ^ source.lapkernel
+#                            ^^^^^^ source.lapkernel storage.type.annotation.adapt.lapkernel
+#                                  ^ source.lapkernel punctuation.definition.annotation.begin.lapkernel
+#                                   ^^^^^^^^^ source.lapkernel constant.language.adapt-kind.lapkernel
+#                                            ^^ source.lapkernel
+#                                              ^^^^^^^^^^^^^ source.lapkernel variable.parameter.adapt.lapkernel
+#                                                           ^ source.lapkernel
+#                                                            ^ source.lapkernel keyword.operator.laplace
+#                                                             ^ source.lapkernel
+#                                                              ^^^^ source.lapkernel constant.numeric.lapkernel
+#                                                                  ^ source.lapkernel punctuation.definition.annotation.end.lapkernel
+#                                                                   ^^ source.lapkernel
+>    int<lower=1> steps = 5;
+#^^^^ source.lapkernel
+#    ^^^ source.lapkernel storage.type.lapkernel
+#       ^ source.lapkernel keyword.operator.laplace
+#        ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#             ^ source.lapkernel keyword.operator.laplace
+#              ^ source.lapkernel constant.numeric.lapkernel
+#               ^ source.lapkernel keyword.operator.laplace
+#                ^^^^^^^ source.lapkernel
+#                       ^ source.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel
+#                         ^ source.lapkernel constant.numeric.lapkernel
+#                          ^^ source.lapkernel
+>    real<lower=0, upper=1> alpha = 0.8;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^^ source.lapkernel
+#                  ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#                       ^ source.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel constant.numeric.lapkernel
+#                         ^ source.lapkernel keyword.operator.laplace
+#                          ^^^^^^^ source.lapkernel
+#                                 ^ source.lapkernel keyword.operator.laplace
+#                                  ^ source.lapkernel
+#                                   ^^^ source.lapkernel constant.numeric.lapkernel
+#                                      ^^ source.lapkernel
+>    vector<lower=0>[dim] m = rep_vector(1, dim) @adapt(metric);
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel keyword.operator.laplace
+#           ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^ source.lapkernel constant.numeric.lapkernel
+#                  ^ source.lapkernel keyword.operator.laplace
+#                   ^ source.lapkernel
+#                    ^^^ source.lapkernel constant.language.context.lapkernel
+#                       ^^^^ source.lapkernel
+#                           ^ source.lapkernel keyword.operator.laplace
+#                            ^ source.lapkernel
+#                             ^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                       ^ source.lapkernel
+#                                        ^ source.lapkernel constant.numeric.lapkernel
+#                                         ^^ source.lapkernel
+#                                           ^^^ source.lapkernel constant.language.context.lapkernel
+#                                              ^^ source.lapkernel
+#                                                ^^^^^^ source.lapkernel storage.type.annotation.adapt.lapkernel
+#                                                      ^ source.lapkernel punctuation.definition.annotation.begin.lapkernel
+#                                                       ^^^^^^ source.lapkernel constant.language.adapt-kind.lapkernel
+#                                                             ^ source.lapkernel punctuation.definition.annotation.end.lapkernel
+#                                                              ^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  state {
+#^^ source.lapkernel
+#  ^^^^^ source.lapkernel keyword.control.block.lapkernel
+#       ^^^ source.lapkernel
+>    vector[dim] p = std_normal_rng(dim);
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel
+#           ^^^ source.lapkernel constant.language.context.lapkernel
+#              ^^^^ source.lapkernel
+#                  ^ source.lapkernel keyword.operator.laplace
+#                   ^ source.lapkernel
+#                    ^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                  ^ source.lapkernel
+#                                   ^^^ source.lapkernel constant.language.context.lapkernel
+#                                      ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  step {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel keyword.control.block.lapkernel
+#      ^^^ source.lapkernel
+>    // momentum ~ N(0, metric^-1)
+#^^^^ source.lapkernel
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>    vector[dim] pt = alpha * p + sqrt(1 - alpha ^ 2) * (std_normal_rng(dim) ./ sqrt(metric));
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel
+#           ^^^ source.lapkernel constant.language.context.lapkernel
+#              ^^^^^ source.lapkernel
+#                   ^ source.lapkernel keyword.operator.laplace
+#                    ^^^^^^^ source.lapkernel
+#                           ^ source.lapkernel keyword.operator.laplace
+#                            ^^^ source.lapkernel
+#                               ^ source.lapkernel keyword.operator.laplace
+#                                ^ source.lapkernel
+#                                 ^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                     ^ source.lapkernel
+#                                      ^ source.lapkernel constant.numeric.lapkernel
+#                                       ^ source.lapkernel
+#                                        ^ source.lapkernel keyword.operator.laplace
+#                                         ^^^^^^^ source.lapkernel
+#                                                ^ source.lapkernel keyword.operator.laplace
+#                                                 ^ source.lapkernel
+#                                                  ^ source.lapkernel constant.numeric.lapkernel
+#                                                   ^^ source.lapkernel
+#                                                     ^ source.lapkernel keyword.operator.laplace
+#                                                      ^^ source.lapkernel
+#                                                        ^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                                                      ^ source.lapkernel
+#                                                                       ^^^ source.lapkernel constant.language.context.lapkernel
+#                                                                          ^^ source.lapkernel
+#                                                                            ^^ source.lapkernel keyword.operator.elementwise.lapkernel
+#                                                                              ^ source.lapkernel
+#                                                                               ^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                                                                   ^ source.lapkernel
+#                                                                                    ^^^^^^ source.lapkernel constant.language.context.lapkernel
+#                                                                                          ^^^^ source.lapkernel
+>    (vector[dim] q1, vector[dim] p1, real lp1, vector[dim] g1) = leapfrog(q, pt, eps, steps, metric);
+#^^^^^ source.lapkernel
+#     ^^^^^^ source.lapkernel storage.type.lapkernel
+#           ^ source.lapkernel
+#            ^^^ source.lapkernel constant.language.context.lapkernel
+#               ^^^^^^ source.lapkernel
+#                     ^^^^^^ source.lapkernel storage.type.lapkernel
+#                           ^ source.lapkernel
+#                            ^^^ source.lapkernel constant.language.context.lapkernel
+#                               ^^^^^^ source.lapkernel
+#                                     ^^^^ source.lapkernel storage.type.lapkernel
+#                                         ^^^^^^ source.lapkernel
+#                                               ^^^^^^ source.lapkernel storage.type.lapkernel
+#                                                     ^ source.lapkernel
+#                                                      ^^^ source.lapkernel constant.language.context.lapkernel
+#                                                         ^^^^^^ source.lapkernel
+#                                                               ^ source.lapkernel keyword.operator.laplace
+#                                                                ^ source.lapkernel
+#                                                                 ^^^^^^^^ source.lapkernel support.function.context.lapkernel
+#                                                                         ^ source.lapkernel
+#                                                                          ^ source.lapkernel constant.language.context.lapkernel
+#                                                                           ^^^^^^^^^^^^^^^^^^ source.lapkernel
+#                                                                                             ^^^^^^ source.lapkernel constant.language.context.lapkernel
+#                                                                                                   ^^^ source.lapkernel
+>    real a = 0;
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^^^ source.lapkernel
+#           ^ source.lapkernel keyword.operator.laplace
+#            ^ source.lapkernel
+#             ^ source.lapkernel constant.numeric.lapkernel
+#              ^^ source.lapkernel
+>    if (is_inf(lp1) == 0) {
+#^^^^ source.lapkernel
+#    ^^ source.lapkernel keyword.control.lapkernel
+#      ^^ source.lapkernel
+#        ^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#              ^^^^^^ source.lapkernel
+#                    ^^ source.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel
+#                       ^ source.lapkernel constant.numeric.lapkernel
+#                        ^^^^ source.lapkernel
+>      real h0 = -lp + 0.5 * dot_product(pt, metric .* pt);
+#^^^^^^ source.lapkernel
+#      ^^^^ source.lapkernel storage.type.lapkernel
+#          ^^^^ source.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^^ source.lapkernel constant.language.context.lapkernel
+#                   ^ source.lapkernel
+#                    ^ source.lapkernel keyword.operator.laplace
+#                     ^ source.lapkernel
+#                      ^^^ source.lapkernel constant.numeric.lapkernel
+#                         ^ source.lapkernel
+#                          ^ source.lapkernel keyword.operator.laplace
+#                           ^ source.lapkernel
+#                            ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                       ^^^^^ source.lapkernel
+#                                            ^^^^^^ source.lapkernel constant.language.context.lapkernel
+#                                                  ^ source.lapkernel
+#                                                   ^^ source.lapkernel keyword.operator.elementwise.lapkernel
+#                                                     ^^^^^^ source.lapkernel
+>      real h1 = -lp1 + 0.5 * dot_product(p1, metric .* p1);
+#^^^^^^ source.lapkernel
+#      ^^^^ source.lapkernel storage.type.lapkernel
+#          ^^^^ source.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^^^^ source.lapkernel
+#                     ^ source.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel
+#                       ^^^ source.lapkernel constant.numeric.lapkernel
+#                          ^ source.lapkernel
+#                           ^ source.lapkernel keyword.operator.laplace
+#                            ^ source.lapkernel
+#                             ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                        ^^^^^ source.lapkernel
+#                                             ^^^^^^ source.lapkernel constant.language.context.lapkernel
+#                                                   ^ source.lapkernel
+#                                                    ^^ source.lapkernel keyword.operator.elementwise.lapkernel
+#                                                      ^^^^^^ source.lapkernel
+>      a = fmin(1, exp(h0 - h1));
+#^^^^^^^^ source.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^ source.lapkernel
+#          ^^^^ source.lapkernel support.function.builtin.lapkernel
+#              ^ source.lapkernel
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^^ source.lapkernel
+#                  ^^^ source.lapkernel support.function.builtin.lapkernel
+#                     ^^^^ source.lapkernel
+#                         ^ source.lapkernel keyword.operator.laplace
+#                          ^^^^^^^ source.lapkernel
+>    }
+#^^^^^^ source.lapkernel
+>    stat("accept", a);
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel support.function.builtin.lapkernel
+#        ^ source.lapkernel
+#         ^^^^^^^^ source.lapkernel string.quoted.double.lapkernel
+#                 ^^^^^^ source.lapkernel
+>    if (uniform_rng(0, 1) < a) {
+#^^^^ source.lapkernel
+#    ^^ source.lapkernel keyword.control.lapkernel
+#      ^^ source.lapkernel
+#        ^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                   ^ source.lapkernel
+#                    ^ source.lapkernel constant.numeric.lapkernel
+#                     ^^ source.lapkernel
+#                       ^ source.lapkernel constant.numeric.lapkernel
+#                        ^^ source.lapkernel
+#                          ^ source.lapkernel keyword.operator.laplace
+#                           ^^^^^^ source.lapkernel
+>      p = p1;
+#^^^^^^^^ source.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel
+>      move(q1);
+#^^^^^^ source.lapkernel
+#      ^^^^ source.lapkernel keyword.control.terminal.lapkernel
+#          ^^^^^^ source.lapkernel
+>    } else {
+#^^^^^^ source.lapkernel
+#      ^^^^ source.lapkernel keyword.control.lapkernel
+#          ^^^ source.lapkernel
+>      p = -pt;
+#^^^^^^^^ source.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^ source.lapkernel
+#          ^ source.lapkernel keyword.operator.laplace
+#           ^^^^ source.lapkernel
+>      move(q);
+#^^^^^^ source.lapkernel
+#      ^^^^ source.lapkernel keyword.control.terminal.lapkernel
+#          ^ source.lapkernel
+#           ^ source.lapkernel constant.language.context.lapkernel
+#            ^^^ source.lapkernel
+>    }
+#^^^^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>

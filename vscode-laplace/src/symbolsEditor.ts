@@ -16,7 +16,7 @@ import { codeMask, completeAt, findSymbols, SymbolSpan } from "./symbols";
 
 export const SYMBOLS_SETTING = "symbols.enabled";
 
-const LANGUAGES = ["laplace", "laplacelib"];
+const LANGUAGES = ["laplace", "laplacelib", "laplacetest"];
 
 export function symbolsEnabled(): boolean {
   return vscode.workspace.getConfiguration("laplace").get<boolean>(SYMBOLS_SETTING, false);

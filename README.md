@@ -80,8 +80,10 @@ this section is about `.laplace`, `.laplacelib` and `.stan` files.
   patterns is scoped to an enclosing block, so a `.laplacelib` file with bare
   top-level function definitions and no `data`/`parameters`/`model` blocks
   highlights in full.
-- **A `.laplace`/`.laplacelib` file icon** — a purple `Λ` glyph (`vscode-laplace/icons/laplace-lambda.svg`,
-  `laplace-lambda-light.svg`), shown the same way `.R`/`.py`/`.jl` get theirs:
+- **A `.laplace`/`.laplacelib` file icon** — a purple calligraphic `ℒ`,
+  TeX's `\mathcal{L}` drawn as a path (`vscode-laplace/icons/laplace-calligraphic-l.svg`,
+  `laplace-calligraphic-l-light.svg`; it replaced a `λ`, which reads as
+  Haskell's), shown the same way `.R`/`.py`/`.jl` get theirs:
   an icon theme's file-extension mapping, the only slot VS Code/Positron
   actually renders to the left of the filename. There's no API for an
   extension to inject a single icon into whatever theme's already active, so

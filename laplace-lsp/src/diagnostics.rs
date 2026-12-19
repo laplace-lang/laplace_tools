@@ -22,6 +22,7 @@ use laplace::codegen::{self, CodegenError, CodegenOptions};
 use laplace::expand::blocks::BlockExpandError;
 use laplace::expand::macros::MacroExpandError;
 use laplace::parser::blocks::{find_top_level_blocks, BlockKind};
+use laplace::parser::directives::check_directives;
 use laplace::parser::identifiers::check_identifiers;
 use laplace::parser::laplacelib::{self, LaplaceLibError};
 use laplace::parser::library_block::{parse_library_block, ImportStatement, LibraryBlock};
@@ -56,6 +57,9 @@ pub mod code {
     /// A hand-written identifier containing `__`, which laplace reserves
     /// for the names it generates.
     pub const RESERVED_IDENTIFIER: &str = "reserved-identifier";
+    /// An `@<word>` laplace does not know. `@` words are reserved for
+    /// laplace's own constructs (`laplace::parser::directives`).
+    pub const UNKNOWN_DIRECTIVE: &str = "unknown-directive";
     /// A `.laplacelib` definition the compiler rejects: a misplaced `pub`,
     /// or a malformed `@template` / `@macro`.
     pub const LIBRARY_ITEM: &str = "library-item";
@@ -65,6 +69,10 @@ pub mod code {
     /// A higher-order function (`func(...) -> ...` parameter, `@wait`)
     /// that cannot be specialized.
     pub const HIGHER_ORDER: &str = "higher-order";
+    /// laplace 0.6's `posterior quantities` block: misplaced (not last,
+    /// twice, options in its header), `@lp` outside it, or stage 2 cannot
+    /// be built from it (a name it may not declare, a type it cannot lift).
+    pub const POSTERIOR: &str = "posterior-quantities";
     /// Any other `codegen` failure.
     pub const CODEGEN: &str = "codegen";
 }
@@ -114,9 +122,48 @@ pub fn compute_diagnostics(
         }
     };
 
+    // The compiler checks `@` words right after `__`, in both dialects
+    // (`pipeline::Pass::Parse`, `laplacelib::parse`). `codegen` alone, which
+    // the checks below use, does not, so without this an unknown `@word`
+    // would only surface later as a confusing `stanc` error.
+    let directives_ok = match check_directives(source) {
+        Ok(()) => true,
+        Err(err) => {
+            let range = err.offset..err.offset + 1 + err.word.len();
+            let message = format!("{err}\n  help: {}", err.help());
+            diags.push(diagnostic(
+                source,
+                &starts,
+                range,
+                code::UNKNOWN_DIRECTIVE,
+                message,
+            ));
+            false
+        }
+    };
+
+    // Where `posterior quantities` and `@lp` are written: the compiler's
+    // `Parse` pass checks this, which `codegen` alone does not run.
+    let posterior_ok = dialect.is_library() || {
+        match laplace::posterior::check(source) {
+            Ok(()) => true,
+            Err(err) => {
+                let offset = err.offset();
+                diags.push(diagnostic(
+                    source,
+                    &starts,
+                    word_range(source, offset),
+                    code::POSTERIOR,
+                    format!("{err}\n  help: {}", err.help()),
+                ));
+                false
+            }
+        }
+    };
+
     if dialect.is_library() {
         diags.extend(forbidden_block_diagnostics(source, &starts));
-        if identifiers_ok {
+        if identifiers_ok && directives_ok {
             diags.extend(library_item_diagnostic(source, &starts));
         }
     }
@@ -211,30 +258,64 @@ pub fn compute_diagnostics(
     }
 
     let options = CodegenOptions::inline().named(SOURCE_NAME);
-    if let Err(err) =
-        codegen::generate_with_options(source, library_block.as_ref(), &installed, &options)
-    {
-        let already_reported = match &err {
-            CodegenError::MissingImport { package } => unavailable.contains(package),
-            CodegenError::ImportVersionMismatch { package, .. } => {
-                version_mismatched.contains(package)
+    match codegen::generate_with_options(source, library_block.as_ref(), &installed, &options) {
+        Ok(mut generated) => {
+            // `pipeline::Pass::SplitStages`: build stage 2 from the block,
+            // which is where its own errors come from.
+            if posterior_ok && !dialect.is_library() {
+                if let Err(located) = laplace::posterior::split_stages(&mut generated) {
+                    let range = located.line.map_or(0..0, |line| {
+                        word_range(source, line_col_to_offset(source, line, located.column))
+                    });
+                    diags.push(diagnostic(
+                        source,
+                        &starts,
+                        range,
+                        code::POSTERIOR,
+                        format!("{}\n  help: {}", located.error, located.error.help()),
+                    ));
+                }
             }
-            _ => false,
-        };
-        if !already_reported {
-            let range = codegen_error_range(source, library_block.as_ref(), &err);
-            let message = without_own_location(&err.to_string());
-            diags.push(diagnostic(
-                source,
-                &starts,
-                range,
-                codegen_error_code(&err),
-                message,
-            ));
+        }
+        Err(err) => {
+            let already_reported = match &err {
+                CodegenError::MissingImport { package } => unavailable.contains(package),
+                CodegenError::ImportVersionMismatch { package, .. } => {
+                    version_mismatched.contains(package)
+                }
+                _ => false,
+            };
+            if !already_reported {
+                let range = codegen_error_range(source, library_block.as_ref(), &err);
+                let message = without_own_location(&err.to_string());
+                diags.push(diagnostic(
+                    source,
+                    &starts,
+                    range,
+                    codegen_error_code(&err),
+                    message,
+                ));
+            }
         }
     }
 
     diags
+}
+
+/// The word at `offset` (an identifier, or `@lp`), else the rest of its
+/// line: what a compiler message pointing there is about.
+fn word_range(source: &str, offset: usize) -> Range<usize> {
+    let offset = offset.min(source.len());
+    let rest = &source[offset..];
+    let start = usize::from(rest.starts_with('@'));
+    let len = rest[start..]
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len() - start);
+    if len == 0 {
+        line_range_from(source, offset)
+    } else {
+        offset..offset + start + len
+    }
 }
 
 pub(crate) fn import_range(
@@ -311,10 +392,13 @@ fn library_item_diagnostic(source: &str, starts: &[usize]) -> Option<Diagnostic>
     let (line, column) = match &err {
         LaplaceLibError::Visibility { line, column, .. }
         | LaplaceLibError::Macro { line, column, .. }
-        | LaplaceLibError::Template { line, column, .. } => (*line, *column),
+        | LaplaceLibError::Template { line, column, .. }
+        // laplace 0.6: `@lp` where it cannot end up in `posterior quantities`.
+        | LaplaceLibError::Misplaced { line, column, .. } => (*line, *column),
         LaplaceLibError::ForbiddenBlock { .. }
         | LaplaceLibError::Imports { .. }
-        | LaplaceLibError::ReservedIdentifier { .. } => return None,
+        | LaplaceLibError::ReservedIdentifier { .. }
+        | LaplaceLibError::UnknownDirective { .. } => return None,
     };
     let range = line_range_from(source, line_col_to_offset(source, line, column));
     let message = without_own_location(&err.to_string());
@@ -349,7 +433,8 @@ fn codegen_error_code(err: &CodegenError) -> &'static str {
         CodegenError::Template(_)
         | CodegenError::Expand(_)
         | CodegenError::Macro(_)
-        | CodegenError::ExpandMacro(_) => code::EXPANSION,
+        | CodegenError::ExpandMacro(_)
+        | CodegenError::ModelDirective { .. } => code::EXPANSION,
         CodegenError::Monomorphize(_) => code::HIGHER_ORDER,
         _ => code::CODEGEN,
     }
@@ -386,12 +471,14 @@ fn codegen_error_range(
         CodegenError::UndeclaredPackageReference { in_package, .. } => {
             import_of(in_package).unwrap_or(0..0)
         }
-        CodegenError::FunctionNotExported { package, func }
-        | CodegenError::UnknownPackageReference { package, func }
+        CodegenError::FunctionNotExported { package, func, .. }
+        | CodegenError::UnknownPackageReference { package, func, .. }
         | CodegenError::ItemIsPrivate { package, func, .. }
         // Calling a density without `~` is a mistake at the call site, not
         // in the import: point at the call the user has to rewrite.
-        | CodegenError::DensityCalledWithoutTilde { package, func, .. } => calls
+        | CodegenError::DensityCalledWithoutTilde { package, func, .. }
+        // laplace 0.6: a template or macro called like a function.
+        | CodegenError::CalledLikeAFunction { package, func, .. } => calls
             .iter()
             .find(|c| &c.package == package && &c.func == func)
             .map(|c| c.range.clone())
@@ -417,7 +504,9 @@ fn codegen_error_range(
         | CodegenError::Expand(_)
         | CodegenError::Macro(_)
         | CodegenError::ExpandMacro(_)
-        | CodegenError::Monomorphize(_) => {
+        | CodegenError::Monomorphize(_)
+        // laplace 0.6: a `@use` / `@expand` line that does not parse.
+        | CodegenError::ModelDirective { .. } => {
             let offset = own_location(source, &err.to_string()).or(match err {
                 CodegenError::Template(e) => Some(e.offset()),
                 CodegenError::Macro(e) => Some(e.offset()),
@@ -527,6 +616,7 @@ mod tests {
                 name: "gps".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -560,6 +650,7 @@ mod tests {
                 name: "gps".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -746,6 +837,7 @@ pub real half(real x) {
                 name: "stats".to_string(),
                 version: "1.0.0".to_string(),
                 checksum: "sha256:whatever".to_string(),
+                fetch: None,
                 source: "registry".to_string(),
                 dependencies: Vec::new(),
                 kind: Default::default(),
@@ -937,5 +1029,136 @@ generated quantities {
         let diags = compute_diagnostics(source, Dialect::Library, &Lockfile::default(), tmp.path());
         assert_eq!(codes(&diags), vec![code::LIBRARY_ITEM], "{diags:?}");
         assert_eq!(diags[0].range.start.line, 4);
+    }
+
+    // --- `@` words -----------------------------------------------------
+
+    #[test]
+    fn an_unknown_directive_is_flagged_in_both_dialects() {
+        let tmp = tempfile::tempdir().unwrap();
+        for (source, dialect) in [
+            (
+                "@portable\nreal f(real x) { return x; }\n",
+                Dialect::Library,
+            ),
+            (
+                "model {\n  @portable\n  target += 0;\n}\n",
+                Dialect::Laplace,
+            ),
+        ] {
+            let diags = compute_diagnostics(source, dialect, &Lockfile::default(), tmp.path());
+            let found: Vec<_> = diags
+                .iter()
+                .filter(|d| d.code == Some(NumberOrString::String(code::UNKNOWN_DIRECTIVE.into())))
+                .collect();
+            assert_eq!(found.len(), 1, "{dialect:?}: {diags:?}");
+            assert!(found[0]
+                .message
+                .contains("`@portable` is not a laplace construct"));
+            assert!(found[0].message.contains("help:"));
+            let at = source.find('@').unwrap();
+            let starts = line_starts(source);
+            assert_eq!(
+                found[0].range.start,
+                offset_to_position(source, &starts, at)
+            );
+            assert_eq!(
+                found[0].range.end,
+                offset_to_position(source, &starts, at + "@portable".len())
+            );
+        }
+    }
+
+    #[test]
+    fn known_directives_and_at_words_in_comments_are_not_flagged() {
+        let tmp = tempfile::tempdir().unwrap();
+        let source = "/** @laplace\n * @param x a value\n */\npub real f(real x) { return x; }\n// @portable\n";
+        let diags = compute_diagnostics(source, Dialect::Library, &Lockfile::default(), tmp.path());
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    fn posterior_diagnostics(source: &str) -> Vec<Diagnostic> {
+        let tmp = tempfile::tempdir().unwrap();
+        compute_diagnostics(source, Dialect::Laplace, &Lockfile::default(), tmp.path())
+    }
+
+    #[test]
+    fn a_well_placed_posterior_quantities_block_is_fine() {
+        let source = "parameters {\n  real mu;\n}\nmodel {\n  mu ~ normal(0, 1);\n}\nposterior quantities {\n  real m = mean(mu);\n  real b = mu[sort_indices_desc(@lp)[1]];\n}\n";
+        assert!(posterior_diagnostics(source).is_empty());
+    }
+
+    #[test]
+    fn a_posterior_quantities_block_that_is_not_last_is_flagged() {
+        let source = "parameters {\n  real mu;\n}\nposterior quantities {\n  real m = mean(mu);\n}\nmodel {\n  mu ~ normal(0, 1);\n}\n";
+        let diags = posterior_diagnostics(source);
+        assert_eq!(diags.len(), 1, "{diags:?}");
+        assert_eq!(
+            diags[0].code,
+            Some(NumberOrString::String(code::POSTERIOR.to_string()))
+        );
+        assert!(
+            diags[0].message.contains("must be the last block"),
+            "{}",
+            diags[0].message
+        );
+        assert!(
+            diags[0].message.contains("help: move"),
+            "{}",
+            diags[0].message
+        );
+    }
+
+    #[test]
+    fn lp_outside_the_block_marks_the_at_word() {
+        let source =
+            "parameters {\n  real mu;\n}\nmodel {\n  real x = @lp;\n  mu ~ normal(0, 1);\n}\n";
+        let diags = posterior_diagnostics(source);
+        assert_eq!(diags.len(), 1, "{diags:?}");
+        assert!(
+            diags[0].message.contains("`@lp` can only be used"),
+            "{}",
+            diags[0].message
+        );
+        let r = diags[0].range;
+        assert_eq!(
+            (r.start.line, r.start.character, r.end.character),
+            (4, 11, 14)
+        );
+    }
+
+    /// Stage 2 errors come from building stage 2, which `codegen` alone
+    /// does not do: a name the block declares that the model already has.
+    #[test]
+    fn a_name_the_block_may_not_declare_is_flagged_on_it() {
+        let source = "parameters {\n  real mu;\n}\nmodel {\n  mu ~ normal(0, 1);\n}\nposterior quantities {\n  real mu = 2;\n}\n";
+        let diags = posterior_diagnostics(source);
+        assert_eq!(diags.len(), 1, "{diags:?}");
+        assert!(
+            diags[0]
+                .message
+                .contains("already declared in `parameters`"),
+            "{}",
+            diags[0].message
+        );
+        let r = diags[0].range;
+        assert_eq!(
+            (r.start.line, r.start.character, r.end.character),
+            (7, 7, 9)
+        );
+    }
+
+    #[test]
+    fn a_library_may_not_have_the_block_at_top_level() {
+        let tmp = tempfile::tempdir().unwrap();
+        let source =
+            "pub real f(real x) {\n  return x;\n}\nposterior quantities {\n  real m = 1;\n}\n";
+        let diags = compute_diagnostics(source, Dialect::Library, &Lockfile::default(), tmp.path());
+        assert!(
+            diags
+                .iter()
+                .any(|d| d.code == Some(NumberOrString::String(code::FORBIDDEN_BLOCK.to_string()))),
+            "{diags:?}"
+        );
     }
 }

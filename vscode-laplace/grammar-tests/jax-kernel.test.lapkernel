@@ -1,0 +1,37 @@
+// SYNTAX TEST "source.lapkernel" "the JAX marker, the batch context in a uses batches kernel, and capacities"
+kernel sg : jax(float32) uses batches {
+//        ^ punctuation.separator.backend.lapkernel
+//          ^^^ storage.modifier.backend.lapkernel
+//              ^^^^^^^ storage.modifier.precision.lapkernel
+//                       ^^^^ storage.modifier.uses.lapkernel
+//                            ^^^^^^^ storage.modifier.batches.lapkernel
+  tuning {
+    int<lower=1> cap = 100;
+  }
+  state {
+    array[<= cap] real trace @warmup;
+//  ^^^^^ storage.type.lapkernel
+//        ^^ keyword.operator.capacity.lapkernel
+  }
+  step {
+    real r = 1.0 * data_size / batch_size;
+//                 ^^^^^^^^^ constant.language.context.batch.lapkernel
+//                             ^^^^^^^^^^ constant.language.context.batch.lapkernel
+    (real l, vector[dim] g) = log_density_grad_batch(q + r * grad);
+//                            ^^^^^^^^^^^^^^^^^^^^^^ constant.language.context.batch.lapkernel
+    matrix[dim, dim] K = gp_exp_quad_cov(q, 1.0, 2.0);
+//                       ^^^^^^^^^^^^^^^ support.function.builtin.lapkernel
+    move(q);
+  }
+}
+// After the kernel the batch names are ordinary identifiers again.
+real data_size = 1;
+//   ^^^^^^^^^ - constant.language.context.batch.lapkernel
+kernel plain : jax {
+//             ^^^ storage.modifier.backend.lapkernel
+  step {
+    real x = array[1];
+//           ^^^^^ - storage.type.lapkernel
+    move(q);
+  }
+}

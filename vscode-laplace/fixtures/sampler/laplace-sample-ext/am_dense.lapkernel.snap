@@ -1,0 +1,108 @@
+>//@laplace
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel storage.type.annotation.lapkernel
+>//@brief Adaptive Metropolis with a dense metric (extensions A1 fixture)
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param eps Step size, adapted toward 0.234 acceptance
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>//@param S Dense inverse metric, adapted to the warmup covariance
+#^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#  ^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel keyword.other.doctag.lapkernel
+#        ^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+#         ^ source.lapkernel comment.line.double-slash.documentation.lapkernel variable.parameter.lapkernel
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.documentation.lapkernel
+>// Proposal q + eps * L * z with L L' = S: a random walk shaped like the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>// posterior covariance (Haario et al. 2001, with Stan's windowed estimate).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapkernel comment.line.double-slash.lapkernel
+>kernel am_dense {
+#^^^^^^ source.lapkernel keyword.control.block.kernel.lapkernel
+#      ^ source.lapkernel
+#       ^^^^^^^^ source.lapkernel entity.name.type.kernel.lapkernel
+#               ^^^ source.lapkernel
+>  tuning {
+#^^ source.lapkernel
+#  ^^^^^^ source.lapkernel keyword.control.block.lapkernel
+#        ^^^ source.lapkernel
+>    real<lower=0> eps = 0.75 @adapt(step_size, target_accept = 0.234);
+#^^^^ source.lapkernel
+#    ^^^^ source.lapkernel storage.type.lapkernel
+#        ^ source.lapkernel keyword.operator.laplace
+#         ^^^^^ source.lapkernel storage.modifier.bound.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^ source.lapkernel constant.numeric.lapkernel
+#                ^ source.lapkernel keyword.operator.laplace
+#                 ^^^^^ source.lapkernel
+#                      ^ source.lapkernel keyword.operator.laplace
+#                       ^ source.lapkernel
+#                        ^^^^ source.lapkernel constant.numeric.lapkernel
+#                            ^ source.lapkernel
+#                             ^^^^^^ source.lapkernel storage.type.annotation.adapt.lapkernel
+#                                   ^ source.lapkernel punctuation.definition.annotation.begin.lapkernel
+#                                    ^^^^^^^^^ source.lapkernel constant.language.adapt-kind.lapkernel
+#                                             ^^ source.lapkernel
+#                                               ^^^^^^^^^^^^^ source.lapkernel variable.parameter.adapt.lapkernel
+#                                                            ^ source.lapkernel
+#                                                             ^ source.lapkernel keyword.operator.laplace
+#                                                              ^ source.lapkernel
+#                                                               ^^^^^ source.lapkernel constant.numeric.lapkernel
+#                                                                    ^ source.lapkernel punctuation.definition.annotation.end.lapkernel
+#                                                                     ^^ source.lapkernel
+>    matrix[dim, dim] S = identity_matrix(dim) @adapt(metric);
+#^^^^ source.lapkernel
+#    ^^^^^^ source.lapkernel storage.type.lapkernel
+#          ^ source.lapkernel
+#           ^^^ source.lapkernel constant.language.context.lapkernel
+#              ^^ source.lapkernel
+#                ^^^ source.lapkernel constant.language.context.lapkernel
+#                   ^^^^ source.lapkernel
+#                       ^ source.lapkernel keyword.operator.laplace
+#                        ^ source.lapkernel
+#                         ^^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                        ^ source.lapkernel
+#                                         ^^^ source.lapkernel constant.language.context.lapkernel
+#                                            ^^ source.lapkernel
+#                                              ^^^^^^ source.lapkernel storage.type.annotation.adapt.lapkernel
+#                                                    ^ source.lapkernel punctuation.definition.annotation.begin.lapkernel
+#                                                     ^^^^^^ source.lapkernel constant.language.adapt-kind.lapkernel
+#                                                           ^ source.lapkernel punctuation.definition.annotation.end.lapkernel
+#                                                            ^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>  step {
+#^^ source.lapkernel
+#  ^^^^ source.lapkernel keyword.control.block.lapkernel
+#      ^^^ source.lapkernel
+>    propose(q + (eps * cholesky_decompose(metric)) * std_normal_rng(dim), 0);
+#^^^^ source.lapkernel
+#    ^^^^^^^ source.lapkernel keyword.control.terminal.lapkernel
+#           ^ source.lapkernel
+#            ^ source.lapkernel constant.language.context.lapkernel
+#             ^ source.lapkernel
+#              ^ source.lapkernel keyword.operator.laplace
+#               ^^^^^^ source.lapkernel
+#                     ^ source.lapkernel keyword.operator.laplace
+#                      ^ source.lapkernel
+#                       ^^^^^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                         ^ source.lapkernel
+#                                          ^^^^^^ source.lapkernel constant.language.context.lapkernel
+#                                                ^^^ source.lapkernel
+#                                                   ^ source.lapkernel keyword.operator.laplace
+#                                                    ^ source.lapkernel
+#                                                     ^^^^^^^^^^^^^^ source.lapkernel support.function.builtin.lapkernel
+#                                                                   ^ source.lapkernel
+#                                                                    ^^^ source.lapkernel constant.language.context.lapkernel
+#                                                                       ^^^ source.lapkernel
+#                                                                          ^ source.lapkernel constant.numeric.lapkernel
+#                                                                           ^^^ source.lapkernel
+>  }
+#^^^^ source.lapkernel
+>}
+#^^ source.lapkernel
+>
