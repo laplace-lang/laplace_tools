@@ -538,6 +538,31 @@ pub fn assertion_hover(text: &str, offset: usize) -> Option<String> {
     Some(format!("```stan\n{signature}\n```\n\n{doc}"))
 }
 
+/// Signature help for an assertion, with argument `arg` active.
+pub fn assertion_signature(name: &str, arg: usize) -> Option<crate::sampler::features::Signature> {
+    let (_, signature, doc) = ASSERTIONS.iter().find(|(n, _, _)| *n == name)?;
+    let parameters: Vec<_> = crate::inlay::parameter_ranges(signature)
+        .into_iter()
+        .map(|r| (r, None))
+        .collect();
+    Some(crate::sampler::features::Signature {
+        label: signature.to_string(),
+        documentation: Some(doc.to_string()),
+        active: (arg < parameters.len()).then_some(arg),
+        parameters,
+    })
+}
+
+/// The overloads of `<package>::<func>` when `package` is the package
+/// under test, private ones included.
+pub fn own_package_signatures(path: &Path, package: &str, func: &str) -> Option<Vec<FunctionSig>> {
+    let u = load_under_test(path).ok()??;
+    (u.manifest.name == package).then(|| {
+        let sigs = u.package.signatures.iter();
+        sigs.filter(|s| s.name == func).cloned().collect()
+    })
+}
+
 /// The rendered docs of `<package>::<func>` when `package` is the package
 /// under test, with a warning when the function is not `pub`.
 pub fn own_package_hover(path: &Path, package: &str, func: &str) -> Option<String> {

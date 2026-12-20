@@ -1803,6 +1803,7 @@
     "laplace": "_laplace_file",
     "laplacelib": "_laplace_file",
     "laplacetest": "_laplace_file",
+    "lapis": "_laplace_file",
     "lapkernel": "_laplace_file",
     "lapsampler": "_laplace_file"
   },
@@ -2234,6 +2235,7 @@
       "laplace": "_laplace_file_light",
       "laplacelib": "_laplace_file_light",
       "laplacetest": "_laplace_file_light",
+      "lapis": "_laplace_file_light",
       "lapkernel": "_laplace_file_light",
       "lapsampler": "_laplace_file_light"
     },

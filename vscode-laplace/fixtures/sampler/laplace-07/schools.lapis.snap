@@ -1,0 +1,170 @@
+>// Eight schools, as the functions of a target (laplace 0.7): `pub`, a
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// transpose, a conditional, slices and a fixed-size array.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>functions {
+#^^^^^^^^^ source.lapis keyword.control.block.lapis
+#         ^^^ source.lapis
+>  // @laplace
+#^^ source.lapis
+#  ^^^ source.lapis comment.line.double-slash.documentation.lapis
+#     ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>  // @brief The log density of the eight schools model
+#^^ source.lapis
+#  ^^^ source.lapis comment.line.double-slash.documentation.lapis
+#     ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>  // @param obs the observed effects
+#^^ source.lapis
+#  ^^^ source.lapis comment.line.double-slash.documentation.lapis
+#     ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#           ^ source.lapis comment.line.double-slash.documentation.lapis
+#            ^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#               ^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>  // @param theta the school effects
+#^^ source.lapis
+#  ^^^ source.lapis comment.line.double-slash.documentation.lapis
+#     ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#           ^ source.lapis comment.line.double-slash.documentation.lapis
+#            ^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#                 ^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>  pub real schools(vector obs, vector se, real mu, real tau, vector theta) {
+#^^ source.lapis
+#  ^^^ source.lapis storage.modifier.pub.lapis
+#     ^ source.lapis
+#      ^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^^^^^ source.lapis entity.name.function.laplace
+#                  ^ source.lapis
+#                   ^^^^^^ source.lapis storage.type.lapis
+#                         ^^^^^^ source.lapis
+#                               ^^^^^^ source.lapis storage.type.lapis
+#                                     ^^^^^ source.lapis
+#                                          ^^^^ source.lapis storage.type.lapis
+#                                              ^^^^^ source.lapis
+#                                                   ^^^^ source.lapis storage.type.lapis
+#                                                       ^^^^^^ source.lapis
+#                                                             ^^^^^^ source.lapis storage.type.lapis
+#                                                                   ^^^^^^^^^^ source.lapis
+>    real scale = tau > 0 ? tau : 1;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^^ source.lapis
+#               ^ source.lapis keyword.operator.laplace
+#                ^^^^^ source.lapis
+#                     ^ source.lapis keyword.operator.laplace
+#                      ^ source.lapis
+#                       ^ source.lapis constant.numeric.lapis
+#                        ^ source.lapis
+#                         ^ source.lapis keyword.operator.lapis
+#                          ^^^^^^^ source.lapis
+#                                 ^ source.lapis constant.numeric.lapis
+#                                  ^^ source.lapis
+>    return normal_lpdf(obs | theta, se) + normal_lpdf(theta | mu, scale)
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^ source.lapis
+#           ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                      ^^^^^ source.lapis
+#                           ^ source.lapis keyword.operator.conditional.lapis
+#                            ^^^^^^^^^^^^ source.lapis
+#                                        ^ source.lapis keyword.operator.laplace
+#                                         ^ source.lapis
+#                                          ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                     ^^^^^^^ source.lapis
+#                                                            ^ source.lapis keyword.operator.conditional.lapis
+#                                                             ^^^^^^^^^^^^ source.lapis
+>      + normal_lpdf(mu | 0, 5) + cauchy_lpdf(tau | 0, 5);
+#^^^^^^ source.lapis
+#      ^ source.lapis keyword.operator.laplace
+#       ^ source.lapis
+#        ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                   ^^^^ source.lapis
+#                       ^ source.lapis keyword.operator.conditional.lapis
+#                        ^ source.lapis
+#                         ^ source.lapis constant.numeric.lapis
+#                          ^^ source.lapis
+#                            ^ source.lapis constant.numeric.lapis
+#                             ^^ source.lapis
+#                               ^ source.lapis keyword.operator.laplace
+#                                ^ source.lapis
+#                                 ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                            ^^^^^ source.lapis
+#                                                 ^ source.lapis keyword.operator.conditional.lapis
+#                                                  ^ source.lapis
+#                                                   ^ source.lapis constant.numeric.lapis
+#                                                    ^^ source.lapis
+#                                                      ^ source.lapis constant.numeric.lapis
+#                                                       ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>
+>  real cut(vector simplex_weights, matrix L, vector cuts, array[] vector xs) {
+#^^ source.lapis
+#  ^^^^ source.lapis storage.type.lapis
+#      ^ source.lapis
+#       ^^^ source.lapis entity.name.function.laplace
+#          ^ source.lapis
+#           ^^^^^^ source.lapis storage.type.lapis
+#                 ^^^^^^^^^^^^^^^^^^ source.lapis
+#                                   ^^^^^^ source.lapis storage.type.lapis
+#                                         ^^^^ source.lapis
+#                                             ^^^^^^ source.lapis storage.type.lapis
+#                                                   ^^^^^^^ source.lapis
+#                                                          ^^^^^ source.lapis storage.type.lapis
+#                                                               ^ source.lapis punctuation.definition.array.begin.lapis
+#                                                                ^ source.lapis punctuation.definition.array.end.lapis
+#                                                                 ^ source.lapis
+#                                                                  ^^^^^^ source.lapis storage.type.lapis
+#                                                                        ^^^^^^^ source.lapis
+>    matrix[rows(L), rows(L)] S = L * L';
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^^ source.lapis support.function.builtin.lapis
+#               ^^^^^ source.lapis
+#                    ^^^^ source.lapis support.function.builtin.lapis
+#                        ^^^^^^^ source.lapis
+#                               ^ source.lapis keyword.operator.laplace
+#                                ^^^ source.lapis
+#                                   ^ source.lapis keyword.operator.laplace
+#                                    ^^ source.lapis
+#                                      ^ source.lapis keyword.operator.transpose.lapis
+#                                       ^^ source.lapis
+>    vector[2] ends = cuts[1:2];
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^ source.lapis constant.numeric.lapis
+#            ^^^^^^^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^^^^^^ source.lapis
+#                          ^ source.lapis constant.numeric.lapis
+#                           ^ source.lapis
+#                            ^ source.lapis constant.numeric.lapis
+#                             ^^^ source.lapis
+>    return trace(S) + ends[1] + simplex_weights[1] + xs[1][1];
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^ source.lapis
+#           ^^^^^ source.lapis support.function.builtin.lapis
+#                ^^^^ source.lapis
+#                    ^ source.lapis keyword.operator.laplace
+#                     ^^^^^^ source.lapis
+#                           ^ source.lapis constant.numeric.lapis
+#                            ^^ source.lapis
+#                              ^ source.lapis keyword.operator.laplace
+#                               ^^^^^^^^^^^^^^^^^ source.lapis
+#                                                ^ source.lapis constant.numeric.lapis
+#                                                 ^^ source.lapis
+#                                                   ^ source.lapis keyword.operator.laplace
+#                                                    ^^^^ source.lapis
+#                                                        ^ source.lapis constant.numeric.lapis
+#                                                         ^^ source.lapis
+#                                                           ^ source.lapis constant.numeric.lapis
+#                                                            ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

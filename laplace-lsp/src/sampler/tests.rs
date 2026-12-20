@@ -54,10 +54,10 @@ fn assert_diagnostics(ds: &[Diagnostic], expected: &[Expected]) {
 }
 
 fn check_kernel(src: &str) -> Vec<Diagnostic> {
-    diagnostics(Language::Kernel, Path::new("/p/k.lapkernel"), src)
+    diagnostics(Language::Kernel, Path::new("/p/k.lapis"), src)
 }
 
-// ---- .lapkernel ---------------------------------------------------------------
+// ---- .lapis ---------------------------------------------------------------
 
 #[test]
 fn a_kernel_that_checks_has_no_diagnostics() {
@@ -71,10 +71,10 @@ fn the_shipped_kernels_have_no_diagnostics() {
         "/../vscode-laplace/fixtures/sampler"
     );
     for name in [
-        "laplace-sample/mala.lapkernel",
-        "laplace-sample/rwm.lapkernel",
-        "laplace-langevin/mala.lapkernel",
-        "laplace-langevin/barker.lapkernel",
+        "laplace-sample/mala.lapis",
+        "laplace-sample/rwm.lapis",
+        "laplace-langevin/mala.lapis",
+        "laplace-langevin/barker.lapis",
     ] {
         let path = Path::new(dir).join(name);
         let src = std::fs::read_to_string(&path).unwrap();
@@ -82,7 +82,7 @@ fn the_shipped_kernels_have_no_diagnostics() {
     }
 }
 
-/// Every `.lapkernel` and `.lapsampler` under `dir`, sorted.
+/// Every `.lapis` and `.lapsampler` under `dir`, sorted.
 fn sampler_files(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for e in std::fs::read_dir(dir).unwrap() {
@@ -91,7 +91,7 @@ fn sampler_files(dir: &Path) -> Vec<PathBuf> {
             out.extend(sampler_files(&p));
         } else if matches!(
             p.extension().and_then(|x| x.to_str()),
-            Some("lapkernel" | "lapsampler")
+            Some("lapis" | "lapsampler")
         ) {
             out.push(p);
         }
@@ -116,10 +116,11 @@ fn every_working_fixture_has_no_diagnostics() {
         "laplace-sample-ext",
         "coverage-ext",
         "laplace-jax",
+        "laplace-07",
     ] {
         for path in sampler_files(&root.join(folder)) {
             let src = std::fs::read_to_string(&path).unwrap();
-            let language = if path.extension().unwrap() == "lapkernel" {
+            let language = if path.extension().unwrap() == "lapis" {
                 Language::Kernel
             } else {
                 Language::Sampler
@@ -129,7 +130,7 @@ fn every_working_fixture_has_no_diagnostics() {
             n += 1;
         }
     }
-    assert!(n >= 47, "only {n} fixture files found");
+    assert!(n >= 50, "only {n} fixture files found");
 }
 
 #[test]
@@ -354,14 +355,14 @@ fn columns_after_a_character_outside_the_bmp_count_utf16_units() {
 fn kernels_dir() -> tempfile::TempDir {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
-    std::fs::write(dir.join("good.lapkernel"), KERNEL).unwrap();
+    std::fs::write(dir.join("good.lapis"), KERNEL).unwrap();
     std::fs::write(
-        dir.join("plain.lapkernel"),
+        dir.join("plain.lapis"),
         KERNEL.replace(" @adapt(step_size, target_accept = 0.574)", ""),
     )
     .unwrap();
     std::fs::write(
-        dir.join("broken.lapkernel"),
+        dir.join("broken.lapis"),
         kernel("q + eps", "q + nope").replace(
             "    propose(q_new, 0);",
             "    sum(q_new);\n    propose(q_new, 0);",
@@ -384,7 +385,7 @@ fn a_sampler_that_checks_has_no_diagnostics() {
     let tmp = kernels_dir();
     for line in [
         "rest : nuts()",
-        "rest : adapt(./good.lapkernel)",
+        "rest : adapt(./good.lapis)",
         "rest : seq(mala(step_size = 1e-2), adapt(rwm()))",
     ] {
         assert_diagnostics(&check_sampler(tmp.path(), &sampler(line)), &[]);
@@ -401,7 +402,7 @@ fn built_in_kernels_and_their_settings() {
             11,
             2,
             15,
-            "unknown kernel `nutz`: the built-in kernels are nuts, rwm, mala and hmc, demc and demcz for a population (and sgld and sghmc on the JAX backend); a local kernel is a path such as ./kernels/nutz.lapkernel; a library kernel is <package>::nutz",
+            "unknown kernel `nutz`: the built-in kernels are nuts, rwm, mala and hmc, demc and demcz for a population (and sgld and sghmc on the JAX backend); a local kernel is a path such as ./kernels/nutz.lapis; a library kernel is <package>::nutz",
         )],
     );
     assert_diagnostics(
@@ -444,14 +445,14 @@ fn a_syntax_error() {
 #[test]
 fn a_missing_local_kernel_marks_its_path() {
     let tmp = kernels_dir();
-    let ds = check_sampler(tmp.path(), &sampler("rest : ./nope.lapkernel"));
+    let ds = check_sampler(tmp.path(), &sampler("rest : ./nope.lapis"));
     assert_eq!(ds.len(), 1, "{ds:#?}");
     let r = ds[0].range;
     assert_eq!(
         (r.start.line, r.start.character, r.end.character),
-        (2, 11, 27)
+        (2, 11, 23)
     );
-    let path = tmp.path().join("./nope.lapkernel");
+    let path = tmp.path().join("./nope.lapis");
     assert!(
         ds[0]
             .message
@@ -466,13 +467,13 @@ fn a_local_kernel_that_does_not_check_links_to_each_of_its_errors() {
     let tmp = kernels_dir();
     // The checker names it as the sampler's directory joined with the path
     // as written.
-    let broken = tmp.path().join("./broken.lapkernel");
-    let ds = check_sampler(tmp.path(), &sampler("rest : ./broken.lapkernel"));
+    let broken = tmp.path().join("./broken.lapis");
+    let ds = check_sampler(tmp.path(), &sampler("rest : ./broken.lapis"));
     let message = format!(
-        "./broken.lapkernel does not check:\n  {b}:6:29: unknown name `nope`\n  {b}:7:5: the real returned by `sum(...)` is not used",
+        "./broken.lapis does not check:\n  {b}:6:29: unknown name `nope`\n  {b}:7:5: the real returned by `sum(...)` is not used",
         b = broken.display()
     );
-    assert_diagnostics(&ds, &[(2, 11, 2, 29, &message)]);
+    assert_diagnostics(&ds, &[(2, 11, 2, 25, &message)]);
 
     let related = ds[0].related_information.clone().unwrap();
     let uri = Url::from_file_path(&broken).unwrap();
@@ -501,13 +502,13 @@ fn a_local_kernel_that_does_not_check_links_to_each_of_its_errors() {
 fn adapt_needs_something_to_adapt() {
     let tmp = kernels_dir();
     assert_diagnostics(
-        &check_sampler(tmp.path(), &sampler("rest : adapt(./plain.lapkernel)")),
+        &check_sampler(tmp.path(), &sampler("rest : adapt(./plain.lapis)")),
         &[(
             2,
             11,
             2,
             16,
-            "adapt(): ./plain.lapkernel has nothing to adapt: tag its step size @adapt(step_size, target_accept = ...) and/or its inverse metric @adapt(metric)",
+            "adapt(): ./plain.lapis has nothing to adapt: tag its step size @adapt(step_size, target_accept = ...) and/or its inverse metric @adapt(metric)",
         )],
     );
 }
@@ -566,6 +567,8 @@ fn sampler_columns_count_utf16_units_too() {
 #[test]
 fn only_the_two_sampler_extensions_are_routed_here() {
     let lang = |p: &str| Language::for_path(Path::new(p));
+    assert_eq!(lang("/m/k.lapis"), Some(Language::Kernel));
+    // Its name before laplace 0.7.
     assert_eq!(lang("/m/k.lapkernel"), Some(Language::Kernel));
     assert_eq!(lang("/m/s.lapsampler"), Some(Language::Sampler));
     assert_eq!(lang("/m/model.laplace"), None);
@@ -581,13 +584,13 @@ fn token_ranges() {
         let r = token_range(src, line, col);
         (r.start.line, r.start.character, r.end.character)
     };
-    let src = "a : langevin::mala(eps = -1.5E+1, x = .5)\nb : ../k/x.lapkernel(1)\r\nend";
+    let src = "a : langevin::mala(eps = -1.5E+1, x = .5)\nb : ../k/x.lapis(1)\r\nend";
     assert_eq!(r(src, 1, 5), (0, 4, 18), "pkg::name");
     assert_eq!(r(src, 1, 26), (0, 25, 32), "signed exponent");
     assert_eq!(r(src, 1, 39), (0, 38, 40), ".5");
     assert_eq!(r(src, 1, 19), (0, 18, 19), "punctuation is one character");
-    assert_eq!(r(src, 2, 5), (1, 4, 20), "a path, up to `(`");
-    assert_eq!(r(src, 2, 99), (1, 22, 23), "past the end of a CRLF line");
+    assert_eq!(r(src, 2, 5), (1, 4, 16), "a path, up to `(`");
+    assert_eq!(r(src, 2, 99), (1, 18, 19), "past the end of a CRLF line");
     assert_eq!(r(src, 9, 1), (2, 2, 3), "past the last line");
     assert_eq!(r("@adapt(m)", 1, 1), (0, 0, 6), "@adapt");
     assert_eq!(r("x // c", 1, 3), (0, 2, 3), "a comment is not a path");
@@ -597,7 +600,7 @@ fn token_ranges() {
 #[test]
 fn a_diagnostic_in_another_file_stays_at_the_top_with_its_location() {
     let d = editor::Diagnostic {
-        file: "other.lapkernel".into(),
+        file: "other.lapis".into(),
         line: 3,
         column: 4,
         severity: Severity::Error,
@@ -605,7 +608,7 @@ fn a_diagnostic_in_another_file_stays_at_the_top_with_its_location() {
     };
     let lsp = to_lsp("x\n", "/p/s.lapsampler", &d);
     assert_eq!(lsp.range, Range::default());
-    assert_eq!(lsp.message, "other.lapkernel:3:4: oops");
+    assert_eq!(lsp.message, "other.lapis:3:4: oops");
 }
 
 #[test]
@@ -697,12 +700,8 @@ fn a_guarded_warmup_write_has_no_diagnostics() {
 #[test]
 fn a_sampler_using_a_kernel_that_only_warns_has_no_error() {
     let tmp = tempfile::tempdir().unwrap();
-    std::fs::write(
-        tmp.path().join("warm.lapkernel"),
-        warmup_kernel("seen += 1;"),
-    )
-    .unwrap();
-    let ds = check_sampler(tmp.path(), &sampler("rest : adapt(./warm.lapkernel)"));
+    std::fs::write(tmp.path().join("warm.lapis"), warmup_kernel("seen += 1;")).unwrap();
+    let ds = check_sampler(tmp.path(), &sampler("rest : adapt(./warm.lapis)"));
     assert!(
         ds.iter()
             .all(|d| d.severity != Some(DiagnosticSeverity::ERROR)),
@@ -725,11 +724,11 @@ fn population_kernel(reads_archive: bool) -> String {
 #[test]
 fn population_archive_mismatches_are_reported() {
     let tmp = tempfile::tempdir().unwrap();
-    std::fs::write(tmp.path().join("demc.lapkernel"), population_kernel(false)).unwrap();
-    std::fs::write(tmp.path().join("demcz.lapkernel"), population_kernel(true)).unwrap();
+    std::fs::write(tmp.path().join("demc.lapis"), population_kernel(false)).unwrap();
+    std::fs::write(tmp.path().join("demcz.lapis"), population_kernel(true)).unwrap();
     let src = |kernel: &str, archive: &str| {
         format!(
-            "sampler s {{\n  kernel {{\n    rest : adapt(./{kernel}.lapkernel)\n  }}\n  population {{\n    size = 32;\n{archive}  }}\n}}\n"
+            "sampler s {{\n  kernel {{\n    rest : adapt(./{kernel}.lapis)\n  }}\n  population {{\n    size = 32;\n{archive}  }}\n}}\n"
         )
     };
     let archive = "    shared_archive {\n      initial = 100;\n    }\n";
@@ -760,12 +759,12 @@ fn population_archive_mismatches_are_reported() {
     assert_diagnostics(&check_sampler(tmp.path(), &src("demc", "")), &[]);
 }
 
-/// The names one alternation rule of the `.lapkernel` grammar colours:
+/// The names one alternation rule of the `.lapis` grammar colours:
 /// the `\b(a|b|c)\b` group of `repository.<rule>.match`.
 fn grammar_names(rule: &str) -> Vec<String> {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../vscode-laplace/syntaxes/lapkernel.tmLanguage.json"
+        "/../vscode-laplace/syntaxes/lapis.tmLanguage.json"
     );
     let g: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();

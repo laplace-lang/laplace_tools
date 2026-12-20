@@ -155,7 +155,7 @@ fn diagnostics_for(out: &mut BufReader<ChildStdout>, uri: &str) -> Vec<Value> {
 }
 
 #[test]
-fn a_lapkernel_gets_diagnostics_as_it_is_opened_edited_and_closed() {
+fn a_lapis_gets_diagnostics_as_it_is_opened_edited_and_closed() {
     let mut child = server();
     let mut out = BufReader::new(child.stdout.take().unwrap());
     send(
@@ -169,13 +169,13 @@ fn a_lapkernel_gets_diagnostics_as_it_is_opened_edited_and_closed() {
         json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
     );
 
-    let uri = "file:///nowhere/k.lapkernel";
+    let uri = "file:///nowhere/k.lapis";
     let good = "kernel k {\n  step {\n    move(q);\n  }\n}\n";
     let bad = "kernel k {\n  step {\n    move(nope);\n  }\n}\n";
     send(
         &mut child,
         json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument":
-               {"uri": uri, "languageId": "lapkernel", "version": 1, "text": bad}}}),
+               {"uri": uri, "languageId": "lapis", "version": 1, "text": bad}}}),
     );
     let ds = diagnostics_for(&mut out, uri);
     assert_eq!(ds.len(), 1, "{ds:?}");
@@ -211,7 +211,7 @@ fn a_lapkernel_gets_diagnostics_as_it_is_opened_edited_and_closed() {
     send(
         &mut child,
         json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument":
-               {"uri": uri, "languageId": "lapkernel", "version": 4, "text": good}}}),
+               {"uri": uri, "languageId": "lapis", "version": 4, "text": good}}}),
     );
     send(
         &mut child,
@@ -277,11 +277,11 @@ fn hover_in_kernel_and_sampler_files() {
     let tmp = tempfile::tempdir().unwrap();
     let (mut child, mut out) = initialized();
 
-    let kernel = format!("file://{}/k.lapkernel", tmp.path().display());
+    let kernel = format!("file://{}/k.lapis", tmp.path().display());
     open(
         &mut child,
         &kernel,
-        "lapkernel",
+        "lapis",
         "kernel k {\n  step {\n    move(q + std_normal_rng(dim));\n  }\n}\n",
     );
     let h = request(
@@ -296,7 +296,7 @@ fn hover_in_kernel_and_sampler_files() {
     assert_eq!(h["contents"]["kind"], "markdown");
     let value = h["contents"]["value"].as_str().unwrap();
     assert!(
-        value.starts_with("```lapkernel\nreal std_normal_rng()"),
+        value.starts_with("```lapis\nreal std_normal_rng()"),
         "{value}"
     );
     assert_eq!(
@@ -394,7 +394,7 @@ fn definition_of_local_and_built_in_kernels() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().canonicalize().unwrap();
     std::fs::write(
-        dir.join("mine.lapkernel"),
+        dir.join("mine.lapis"),
         "// a kernel\nkernel mine {\n  step {\n    move(q);\n  }\n}\n",
     )
     .unwrap();
@@ -420,7 +420,7 @@ fn definition_of_local_and_built_in_kernels() {
         &mut child,
         &sampler,
         "lapsampler",
-        "sampler s {\n  kernel {\n    block(a) : ./mine.lapkernel\n    rest : rwm()\n  }\n}\n",
+        "sampler s {\n  kernel {\n    block(a) : ./mine.lapis\n    rest : rwm()\n  }\n}\n",
     );
     let d = request(
         &mut child,
@@ -431,7 +431,7 @@ fn definition_of_local_and_built_in_kernels() {
         2,
         18,
     );
-    assert_eq!(d["uri"], format!("file://{}/mine.lapkernel", dir.display()));
+    assert_eq!(d["uri"], format!("file://{}/mine.lapis", dir.display()));
     assert_eq!(
         d["range"],
         json!({"start": {"line": 1, "character": 7}, "end": {"line": 1, "character": 11}})
@@ -540,19 +540,19 @@ fn saving_a_kernel_refreshes_the_kernels_a_sampler_is_offered() {
             .map(|i| i["label"].as_str().unwrap().to_string())
             .collect()
     };
-    assert!(!labels(&mut child, &mut out, 2).contains(&"./new.lapkernel".to_string()));
+    assert!(!labels(&mut child, &mut out, 2).contains(&"./new.lapis".to_string()));
 
     // A new kernel on disk is not seen while the index is cached...
-    let new = dir.join("new.lapkernel");
+    let new = dir.join("new.lapis");
     std::fs::write(&new, "kernel new {\n  step {\n    move(q);\n  }\n}\n").unwrap();
-    assert!(!labels(&mut child, &mut out, 3).contains(&"./new.lapkernel".to_string()));
+    assert!(!labels(&mut child, &mut out, 3).contains(&"./new.lapis".to_string()));
     // ...and is once a kernel is saved.
     send(
         &mut child,
         json!({"jsonrpc": "2.0", "method": "textDocument/didSave", "params": {
                "textDocument": {"uri": format!("file://{}", new.display())}}}),
     );
-    assert!(labels(&mut child, &mut out, 4).contains(&"./new.lapkernel".to_string()));
+    assert!(labels(&mut child, &mut out, 4).contains(&"./new.lapis".to_string()));
 
     send(
         &mut child,
@@ -608,11 +608,11 @@ fn block_completes_the_sibling_models_parameters() {
 fn kernel_signature_help_and_quote_triggered_stat_names() {
     let tmp = tempfile::tempdir().unwrap();
     let (mut child, mut out) = initialized();
-    let kernel = format!("file://{}/k.lapkernel", tmp.path().display());
+    let kernel = format!("file://{}/k.lapis", tmp.path().display());
     open(
         &mut child,
         &kernel,
-        "lapkernel",
+        "lapis",
         "kernel k {\n  tuning {\n    real<lower=0> e = 1 @adapt(step_size, stat = \"\", target = 0.5);\n  }\n  step {\n    stat(\"rate\", 0.5);\n    real s = select(1, \n    propose(q, 0);\n  }\n}\n",
     );
     // select( has five overloads; the cursor is in the second argument.
@@ -702,11 +702,11 @@ fn parameter_name_hints_in_every_language() {
     let h = |l: u64, c: u64, label: &str, lit: bool| (l, c, label.to_string(), lit);
 
     // A kernel: a built-in, and a shared function of its own file.
-    let kernel = format!("file://{}/k.lapkernel", tmp.path().display());
+    let kernel = format!("file://{}/k.lapis", tmp.path().display());
     open(
         &mut child,
         &kernel,
-        "lapkernel",
+        "lapis",
         "functions {\n  real shift(real base, real amount) { return base + amount; }\n}\n\
          kernel k {\n  step {\n    real a = normal_lpdf(lp | 0, shift(lp, 2));\n    move(q);\n  }\n}\n",
     );
@@ -724,7 +724,7 @@ fn parameter_name_hints_in_every_language() {
 
     // A sampler's target line, from the file it names.
     std::fs::write(
-        tmp.path().join("model.lapkernel"),
+        tmp.path().join("model.lapis"),
         "functions {\n  real lik(vector obs, real loc, real scale) { return normal_lpdf(obs | loc, scale); }\n}\n",
     )
     .unwrap();
@@ -734,14 +734,14 @@ fn parameter_name_hints_in_every_language() {
         &sampler,
         "lapsampler",
         "sampler s {\n  target {\n    data { int N; vector[N] y; }\n    parameters { real m; real<lower=0> s; }\n    \
-         log_density = ./model.lapkernel::lik(y, m, s);\n  }\n  kernel { rest : mala(); }\n}\n",
+         log_density = ./model.lapis::lik(y, m, s);\n  }\n  kernel { rest : mala(); }\n}\n",
     );
     assert_eq!(
         inlay_hints(&mut child, &mut out, 3, &sampler),
         [
-            h(4, 41, "obs:", false),
-            h(4, 44, "loc:", false),
-            h(4, 47, "scale:", false)
+            h(4, 37, "obs:", false),
+            h(4, 40, "loc:", false),
+            h(4, 43, "scale:", false)
         ]
     );
 

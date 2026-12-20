@@ -2,7 +2,7 @@
 name = "laplace-lsp"
 version = "0.3.0"
 edition = "2021"
-description = "Language server for .laplace files (semantic tokens, completion, diagnostics), .laplacetest files (diagnostics, completion, hover) and .lapkernel/.lapsampler files (diagnostics, hover, completion, go-to-definition, signature help)"
+description = "Language server for .laplace files (semantic tokens, completion, diagnostics), .laplacetest files (diagnostics, completion, hover) and .lapis/.lapsampler files (diagnostics, hover, completion, go-to-definition, signature help)"
 
 [dependencies]
 # The compiler's library and the sampler-file checker, both from the laplace

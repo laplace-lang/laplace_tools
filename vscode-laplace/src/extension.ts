@@ -90,9 +90,8 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     middleware: {
       // `laplace-lsp` has no `resolveCompletionItem`, its `.laplace`
-      // completion items carry only `@brief` -- never a math section -- and
-      // its signature help is for `.lapsampler` files, whose docs have no
-      // `//@math`. So the hover is the one place a formula can appear. If
+      // completion items and signature help carry only `@brief` (and
+      // parameter docs) -- never a math section. So the hover is the one place a formula can appear. If
       // that changes, the same two lines go on those providers.
       provideHover: async (document, position, token, next: ProvideHoverSignature) => {
         const hover = await next(document, position, token);

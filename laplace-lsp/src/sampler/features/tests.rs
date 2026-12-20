@@ -38,21 +38,21 @@ pub fn project() -> TestProject {
     .unwrap();
     for k in ["mala", "barker"] {
         std::fs::copy(
-            format!("{FIXTURES}/laplace-langevin/{k}.lapkernel"),
-            pkg.join(format!("kernels/{k}.lapkernel")),
+            format!("{FIXTURES}/laplace-langevin/{k}.lapis"),
+            pkg.join(format!("kernels/{k}.lapis")),
         )
         .unwrap();
     }
     std::fs::write(
-        pkg.join("kernels/broken.lapkernel"),
+        pkg.join("kernels/broken.lapis"),
         "kernel broken {\n  step {\n    move(nope);\n  }\n}\n",
     )
     .unwrap();
     let dir = root.join("project");
     std::fs::create_dir_all(dir.join("kernels")).unwrap();
     std::fs::copy(
-        format!("{FIXTURES}/laplace-sample/mala.lapkernel"),
-        dir.join("kernels/mine.lapkernel"),
+        format!("{FIXTURES}/laplace-sample/mala.lapis"),
+        dir.join("kernels/mine.lapis"),
     )
     .unwrap();
     let lock = Lockfile {
@@ -79,7 +79,7 @@ const SAMPLER: &str = "sampler s {
   library { import langevin }
   kernel {
     block(a) : adapt(langevin::mala(eps = 0.1), target_accept = 0.6)
-    block(b) : seq(rwm(step_size = 0.5), ./kernels/mine.lapkernel(eps = 1))
+    block(b) : seq(rwm(step_size = 0.5), ./kernels/mine.lapis(eps = 1))
     block(c) : langevin::broken
     rest : nuts()
   }
@@ -92,7 +92,7 @@ fn in_sampler(find: &str, back: usize) -> (String, usize) {
     (SAMPLER.to_string(), i)
 }
 
-// ---- hover: .lapkernel ---------------------------------------------------------
+// ---- hover: .lapis ---------------------------------------------------------
 
 #[test]
 fn kernel_hover_shows_a_built_ins_signatures_doc_and_random_numbers() {
@@ -101,7 +101,7 @@ fn kernel_hover_shows_a_built_ins_signatures_doc_and_random_numbers() {
     assert_eq!(&src[range], "std_normal_rng");
     assert_eq!(
         md,
-        "```lapkernel\nreal std_normal_rng()\nvector[n] std_normal_rng(int n)\n```\n\n\
+        "```lapis\nreal std_normal_rng()\nvector[n] std_normal_rng(int n)\n```\n\n\
          independent N(0, 1) draws: one real, or a vector of n\n\n\
          *Random numbers:* one normal draw (rand_distr::StandardNormal) per element, in index order"
     );
@@ -116,10 +116,10 @@ fn kernel_hover_on_context_values_and_terminals() {
     };
     assert!(md("q +")
         .unwrap()
-        .starts_with("```lapkernel\nvector[dim] q\n```\n\nThe chain's current position"));
+        .starts_with("```lapis\nvector[dim] q\n```\n\nThe chain's current position"));
     let dim = md("dim)").unwrap();
     assert!(dim.contains("allowed in tuning defaults"), "{dim}");
-    assert!(dim.starts_with("```lapkernel\nint dim\n```"), "{dim}");
+    assert!(dim.starts_with("```lapis\nint dim\n```"), "{dim}");
     assert!(dim.ends_with("*Also allowed in tuning defaults.*"), "{dim}");
     let mv = md("move").unwrap();
     assert!(
@@ -182,10 +182,7 @@ fn kernel_hover_on_adapt_explains_adaptation_and_both_tags() {
 #[test]
 fn kernel_hover_on_an_adapt_tag_shows_that_tag() {
     let step = adapted_hover("step_size,");
-    assert!(
-        step.starts_with("```lapkernel\nreal<lower=0> eps"),
-        "{step}"
-    );
+    assert!(step.starts_with("```lapis\nreal<lower=0> eps"), "{step}");
     assert!(
         step.contains("target_accept") && step.contains("0.574 for MALA"),
         "{step}"
@@ -198,10 +195,7 @@ fn kernel_hover_on_an_adapt_tag_shows_that_tag() {
         "{tag}"
     );
     let value = adapted_hover("metric) .*");
-    assert!(
-        value.starts_with("```lapkernel\nvector[dim] metric"),
-        "{value}"
-    );
+    assert!(value.starts_with("```lapis\nvector[dim] metric"), "{value}");
 }
 
 #[test]
@@ -216,7 +210,7 @@ fn kernel_hover_on_the_math_library_and_on_own_functions() {
     let inv = md("inv_logit(lp))");
     assert!(
         inv.starts_with(
-            "```lapkernel\nreal inv_logit(real x)\nvector inv_logit(vector x)\nmatrix inv_logit(matrix x)\n```"
+            "```lapis\nreal inv_logit(real x)\nvector inv_logit(vector x)\nmatrix inv_logit(matrix x)\n```"
         ),
         "{inv}"
     );
@@ -281,7 +275,7 @@ fn sampler_hover_on_kernels_shows_their_documentation() {
         ("langevin::ma", "langevin::mala"),
         ("rw", "rwm"),
         ("nu", "nuts"),
-        ("./kernels/mi", "./kernels/mine.lapkernel"),
+        ("./kernels/mi", "./kernels/mine.lapis"),
     ] {
         let (src, o) = in_sampler(find, 0);
         let (range, md) = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap();
@@ -337,7 +331,7 @@ fn sampler_hover_on_settings() {
     let md = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap().1;
     assert_eq!(
         md,
-        "```lapkernel\nreal<lower=0> eps = 1\n```\n\n`@adapt(step_size, target_accept = 0.574)`\n\n\
+        "```lapis\nreal<lower=0> eps = 1\n```\n\n`@adapt(step_size, target_accept = 0.574)`\n\n\
          Step size (adapted toward 0.574 acceptance)\n\n\
          A setting of `langevin::mala` (kernel package `langevin` 0.1.0)."
     );
@@ -345,7 +339,7 @@ fn sampler_hover_on_settings() {
     let md = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap().1;
     assert_eq!(
         md,
-        "```lapkernel\nstep_size = 1\n```\n\nA setting of `rwm` (built-in kernel)."
+        "```lapis\nstep_size = 1\n```\n\nA setting of `rwm` (built-in kernel)."
     );
     let (src, o) = in_sampler("target_acc", 0);
     let md = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap().1;
@@ -467,7 +461,7 @@ const KERNELS: [&str; 16] = [
     "langevin::barker",
     "langevin::broken",
     "langevin::mala",
-    "./kernels/mine.lapkernel",
+    "./kernels/mine.lapis",
     "seq",
     "mix",
     "repeat",
@@ -577,7 +571,7 @@ fn sampler_completion_offers_a_kernels_settings_with_their_defaults() {
     assert_eq!(item(&items, "m").insert, "m = ${1:rep_vector(1, dim)}");
     assert_eq!(item(&items, "eps").kind, ItemKind::Setting);
 
-    let (_, items) = sampler_items_at(&p, "rest : ./kernels/mine.lapkernel(eps = 0.1, |");
+    let (_, items) = sampler_items_at(&p, "rest : ./kernels/mine.lapis(eps = 0.1, |");
     assert_eq!(labels(&items), ["m"]);
     let (_, items) = sampler_items_at(&p, "rest : hmc(steps = 3, |");
     assert_eq!(labels(&items), ["step_size", "jitter"]);
@@ -628,8 +622,8 @@ fn definition_of_package_and_local_kernels_is_their_file_at_the_kernel_name() {
     let p = project();
     let root = p.dir.parent().unwrap();
     for (find, file) in [
-        ("langevin::ma", root.join("langevin/kernels/mala.lapkernel")),
-        ("./kernels/mi", p.dir.join("kernels/mine.lapkernel")),
+        ("langevin::ma", root.join("langevin/kernels/mala.lapis")),
+        ("./kernels/mi", p.dir.join("kernels/mine.lapis")),
     ] {
         let (src, o) = in_sampler(find, 0);
         let Some(Definition::File(f, range)) = definition(&src, o, &p.index) else {
@@ -651,10 +645,10 @@ fn definition_of_a_built_in_is_its_implementation() {
     }
 }
 
-/// JAX step 9: `sgld` and `sghmc` open as their `.lapkernel` source, at
+/// JAX step 9: `sgld` and `sghmc` open as their `.lapis` source, at
 /// the kernel's name.
 #[test]
-fn definition_of_a_jax_built_in_is_its_lapkernel_source() {
+fn definition_of_a_jax_built_in_is_its_lapis_source() {
     let p = project();
     let (src, o) = at("sampler s {\n  kernel {\n    rest : sgh|mc(noise = 0.05)\n  }\n}\n");
     assert_eq!(
@@ -663,7 +657,7 @@ fn definition_of_a_jax_built_in_is_its_lapkernel_source() {
     );
     let tmp = tempfile::tempdir().unwrap();
     let (file, range) = jax_builtin_source_file(tmp.path(), "sghmc").unwrap();
-    assert!(file.ends_with("sghmc.lapkernel"), "{}", file.display());
+    assert!(file.ends_with("sghmc.lapis"), "{}", file.display());
     let text = std::fs::read_to_string(&file).unwrap();
     assert_eq!(&text[range], "sghmc");
     assert!(std::fs::metadata(&file).unwrap().permissions().readonly());
@@ -672,13 +666,13 @@ fn definition_of_a_jax_built_in_is_its_lapkernel_source() {
 #[test]
 fn definition_of_a_path_outside_the_project_index() {
     let p = project();
-    let outside = p.dir.parent().unwrap().join("elsewhere.lapkernel");
-    std::fs::copy(p.dir.join("kernels/mine.lapkernel"), &outside).unwrap();
-    let (src, o) = at("sampler s {\n  kernel {\n    rest : ../elsewhere.lap|kernel\n  }\n}\n");
+    let outside = p.dir.parent().unwrap().join("elsewhere.lapis");
+    std::fs::copy(p.dir.join("kernels/mine.lapis"), &outside).unwrap();
+    let (src, o) = at("sampler s {\n  kernel {\n    rest : ../elsewhere.la|pis\n  }\n}\n");
     let Some(Definition::File(f, _)) = definition(&src, o, &p.index) else {
         panic!();
     };
-    assert_eq!(f, p.dir.join("../elsewhere.lapkernel"));
+    assert_eq!(f, p.dir.join("../elsewhere.lapis"));
 }
 
 #[test]
@@ -688,7 +682,9 @@ fn no_definition_for_combinators_settings_keywords_missing_files_or_comments() {
         let (src, o) = in_sampler(find, 0);
         assert_eq!(definition(&src, o, &p.index), None, "{find}");
     }
-    let (src, o) = at("sampler s {\n  kernel {\n    rest : ./nope.lap|kernel // ./kernels/mine.lapkernel\n  }\n}\n");
+    let (src, o) = at(
+        "sampler s {\n  kernel {\n    rest : ./nope.lap|kernel // ./kernels/mine.lapis\n  }\n}\n",
+    );
     assert_eq!(definition(&src, o, &p.index), None);
     let (src, o) =
         at("sampler s {\n  kernel {\n    rest : nuts() // ./kernels/mine.lap|kernel\n  }\n}\n");
@@ -786,10 +782,7 @@ fn signature_help_for_kernel_calls_lists_settings_with_defaults() {
         ("rest : hmc(jit|", "jitter = true"),
         ("rest : hmc(steps = 3, jitter = fa|", "jitter = true"),
         ("rest : hmc(steps = |", "steps = 10"),
-        (
-            "rest : ./kernels/mine.lapkernel(m|",
-            "m = rep_vector(1, dim)",
-        ),
+        ("rest : ./kernels/mine.lapis(m|", "m = rep_vector(1, dim)"),
     ] {
         assert_eq!(
             signature_at(&p, line).unwrap().2.as_deref(),
@@ -988,7 +981,7 @@ fn hover_on_adapt_arguments_shows_their_tag() {
     ] {
         let md = kernel_hover_at(POP_KERNEL, find).unwrap_or_else(|| panic!("{find}"));
         assert!(
-            md.starts_with("```lapkernel\nreal<lower=0> eps = 0.5 @adapt(step_size"),
+            md.starts_with("```lapis\nreal<lower=0> eps = 0.5 @adapt(step_size"),
             "{find}: {md}"
         );
     }
@@ -1029,7 +1022,7 @@ fn hover_on_the_extension_built_ins() {
 /// A population sampler with every extension section.
 const EXT_SAMPLER: &str = "sampler s {
   kernel {
-    rest : adapt(./demc.lapkernel)
+    rest : adapt(./demc.lapis)
   }
   population {
     size = 32;
@@ -1227,11 +1220,16 @@ fn completion_inside_init_and_after_hessian() {
 
 /// (every overload's label, the active label, its parameters, the active
 /// parameter).
+/// The functions of a kernel in no project.
+fn kernel_functions(src: &str) -> Functions<'_> {
+    Functions::new(Language::Kernel, Path::new("/nowhere/k.lapis"), src)
+}
+
 type KernelSig = (Vec<String>, String, Vec<String>, Option<String>);
 
 fn kernel_sig_at(marked: &str) -> Option<KernelSig> {
     let (src, o) = at(marked);
-    let (sigs, active, _) = kernel_signature_help(&src, o)?;
+    let (sigs, active, _) = kernel_signature_help(&kernel_functions(&src), &src, o)?;
     let s = &sigs[active];
     let params: Vec<String> = s
         .parameters
@@ -1348,7 +1346,7 @@ fn the_batch_context_only_in_a_batch_kernel() {
     assert!(kernel_hover_at(&plain.replace('|', ""), "data_size").is_none());
     let (src, o) =
         at(&BATCH_KERNEL.replace("log_density_grad_batch(q)", "log_density_grad_batch(|q)"));
-    let (sigs, _, arg) = kernel_signature_help(&src, o).unwrap();
+    let (sigs, _, arg) = kernel_signature_help(&kernel_functions(&src), &src, o).unwrap();
     assert_eq!(arg, 0);
     assert!(sigs[0]
         .label
@@ -1390,8 +1388,8 @@ const TARGET_SAMPLER: &str = "sampler s {
       batch(100) { vector[N] y; }
     }
     parameters { real mu; }
-    log_prior = ./m.lapkernel::prior(mu);
-    log_likelihood = ./m.lapkernel::lik(y, mu);
+    log_prior = ./m.lapis::prior(mu);
+    log_likelihood = ./m.lapis::lik(y, mu);
   }
   kernel { rest : sgld(); }
 }
@@ -1402,7 +1400,7 @@ fn hover_on_target_parts() {
     let p = project();
     assert!(sampler_hover_at(&p, TARGET_SAMPLER, "target {")
         .unwrap()
-        .contains("lapkernel functions"));
+        .contains("Lapis functions"));
     for (find, want) in [
         ("data {", "given with `--data"),
         ("batch(", "Batched data"),

@@ -7,7 +7,7 @@
 #       ^ source.lapsampler
 #        ^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler entity.name.type.sampler.lapsampler
 #                                ^^^ source.lapsampler
->  kernel { rest : ../kernels/stretch_uncorrected.lapkernel }
+>  kernel { rest : ../kernels/stretch_uncorrected.lapis }
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
@@ -15,8 +15,8 @@
 #               ^ source.lapsampler
 #                ^ source.lapsampler punctuation.separator.key-value.lapsampler
 #                 ^ source.lapsampler
-#                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
-#                                                          ^^^ source.lapsampler
+#                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                      ^^^ source.lapsampler
 >  population { size = 20; }
 #^^ source.lapsampler
 #  ^^^^^^^^^^ source.lapsampler meta.block.population.lapsampler keyword.control.block.lapsampler

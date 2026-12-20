@@ -22,6 +22,27 @@ pub fn default_cache_root() -> PathBuf {
     PathBuf::from(home).join(".laplace").join("packages")
 }
 
+/// The directory an installed package is read from: its versioned cache
+/// entry, or for a path dependency a fresh copy of the directory it names,
+/// exactly as a build finds it (`laplace::resolve::installed_package_dir`).
+/// `None` if it is not installed. Without a lockfile path only the cache
+/// can be looked in.
+pub fn package_dir(
+    lockfile: Option<&Path>,
+    cache_root: &Path,
+    locked: &laplace::resolve::lockfile::LockedPackage,
+) -> Option<PathBuf> {
+    let dir = match lockfile {
+        Some(lockfile) => {
+            laplace::resolve::installed_package_dir(lockfile, cache_root, locked)
+                .ok()?
+                .0
+        }
+        None => cache_root.join(&locked.name).join(&locked.version),
+    };
+    dir.is_dir().then_some(dir)
+}
+
 /// Load an installed package into the form `laplace::codegen` wants.
 ///
 /// This delegates to `laplace::package::load` rather than reading the

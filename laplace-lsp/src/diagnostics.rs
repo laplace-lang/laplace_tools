@@ -32,7 +32,7 @@ use laplace::resolve::lockfile::{self, Lockfile};
 
 use crate::dialect::Dialect;
 use crate::position::{line_starts, offset_to_position};
-use crate::workspace::{default_cache_root, find_lockfile, load_installed_package};
+use crate::workspace::{default_cache_root, find_lockfile, load_installed_package, package_dir};
 
 /// Stable `Diagnostic::code` values, so a client can act on a diagnostic's
 /// *kind* without matching on its prose.
@@ -87,18 +87,27 @@ pub fn compute_diagnostics_for_uri(uri: &Url, source: &str) -> Vec<Diagnostic> {
         return Vec::new();
     };
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
-    let lock = find_lockfile(dir)
-        .and_then(|p| lockfile::read_lockfile(&p).ok())
+    let lockfile = find_lockfile(dir);
+    let lock = lockfile
+        .as_ref()
+        .and_then(|p| lockfile::read_lockfile(p).ok())
         .unwrap_or_default();
     let cache_root = default_cache_root();
 
-    compute_diagnostics(source, Dialect::for_uri(uri), &lock, &cache_root)
+    compute_diagnostics(
+        source,
+        Dialect::for_uri(uri),
+        &lock,
+        lockfile.as_deref(),
+        &cache_root,
+    )
 }
 
 pub fn compute_diagnostics(
     source: &str,
     dialect: Dialect,
     lock: &Lockfile,
+    lockfile: Option<&Path>,
     cache_root: &Path,
 ) -> Vec<Diagnostic> {
     let starts = line_starts(source);
@@ -232,8 +241,7 @@ pub fn compute_diagnostics(
             }
         }
 
-        let package_dir = cache_root.join(&locked.name).join(&locked.version);
-        if !package_dir.is_dir() {
+        let Some(package_dir) = package_dir(lockfile, cache_root, locked) else {
             diags.push(diagnostic(
                 source,
                 &starts,
@@ -246,7 +254,7 @@ pub fn compute_diagnostics(
             ));
             unavailable.insert(import.name.clone());
             continue;
-        }
+        };
 
         match load_installed_package(&package_dir, &locked.name) {
             Ok(pkg) => installed.push(pkg),
@@ -593,6 +601,16 @@ mod tests {
     use laplace::resolve::lockfile::LockedPackage;
 
     use super::*;
+
+    /// With no lockfile on disk: packages are read from the cache only.
+    fn compute_diagnostics(
+        source: &str,
+        dialect: Dialect,
+        lock: &Lockfile,
+        cache_root: &Path,
+    ) -> Vec<Diagnostic> {
+        super::compute_diagnostics(source, dialect, lock, None, cache_root)
+    }
 
     /// Installs a minimal `gps` package (one exported function, `rbf_cov`)
     /// into `cache_root/gps/1.0.0/` and returns a matching `Lockfile`.

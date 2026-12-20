@@ -63,7 +63,7 @@
   },
   "target": {
     "prefix": ["target"],
-    "description": "A target { } (JAX backend): the model as lapkernel functions, with its data and constrained parameters. Pairs with the .lapkernel `model` snippet.",
+    "description": "A target { } (JAX backend): the model as lapis functions, with its data and constrained parameters. Pairs with the .lapis `model` snippet.",
     "body": [
       "target {",
       "  data {",
@@ -74,7 +74,7 @@
       "    real ${3:mu};",
       "    real<lower=0> ${4:sigma};",
       "  }",
-      "  log_density = ./${5:model}.lapkernel::${6:normal_model}($2, $3, $4);$0",
+      "  log_density = ./${5:model}.lapis::${6:normal_model}($2, $3, $4);$0",
       "}"
     ]
   },
@@ -89,8 +89,8 @@
       "    batch(${3:100}) { matrix[$1, $2] ${4:X}; vector[$1] ${5:y}; }",
       "  }",
       "  parameters { vector[$2] ${6:beta}; }",
-      "  log_prior = ./${7:model}.lapkernel::${8:prior}($6);",
-      "  log_likelihood = ./$7.lapkernel::${9:likelihood}($4, $5, $6);$0",
+      "  log_prior = ./${7:model}.lapis::${8:prior}($6);",
+      "  log_likelihood = ./$7.lapis::${9:likelihood}($4, $5, $6);$0",
       "}"
     ]
   }

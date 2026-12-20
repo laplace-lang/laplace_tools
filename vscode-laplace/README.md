@@ -30,7 +30,7 @@ for `.laplace` files — a source-to-source preprocessor for
   and the diagnostics `laplace test --no-run` would give, live, including
   `stanc` errors mapped back to the test file; completion, hover and
   go-to-definition for the package under test. See below.
-- **Sampler files** (`.lapkernel`, `.lapsampler`), **experimental**:
+- **Sampler files** (`.lapis`, `.lapsampler`), **experimental**:
   highlighting, snippets, live diagnostics, hover, completion,
   go-to-definition and signature help; see below.
 - **Parameter-name hints**, as rust-analyzer shows them:
@@ -119,7 +119,7 @@ by it, with errors mapped back to the test file. Running the tests is still
 > release. They need `laplace-lsp` 0.2.0 or later. An older server leaves
 > sampler files with highlighting and snippets only.
 
-`.lapkernel` (a custom kernel) and `.lapsampler` (which kernel updates which
+`.lapis` (a custom kernel) and `.lapsampler` (which kernel updates which
 parameters) are checked as you type, by the same code as
 `laplace sampler check`, built into `laplace-lsp`.
 
@@ -140,12 +140,12 @@ model, so the editor does not check it. Run
 
 Names are documented where they are used:
 
-| Feature | `.lapkernel` | `.lapsampler` |
+| Feature | `.lapis` | `.lapsampler` |
 |---|---|---|
 | Hover | built-ins (`q`, `grad`, `log_density_grad`, `propose`, ...): signatures, doc, random numbers drawn; `@adapt` tags and their arguments | kernels (what `laplace sampler doc` prints: doc comment, tuning values with `@adapt` tags, `propose`/`move`), combinators, a kernel's settings |
 | Completion | built-ins in any block; in `tuning { }` only those a default may use | `block` / `rest`; the model's parameters inside `block(...)`; kernels (built-in, `package::kernel`, local files) and combinators wherever a kernel goes; a kernel's settings inside its parentheses, with defaults |
-| Go to definition | | a kernel's `.lapkernel` (a path dependency's own file); a built-in's Rust source, opened read-only |
-| Signature help | built-in function calls, with every overload | combinators, and kernel calls with each setting's default |
+| Go to definition | your functions, your package's and an import's (`pkg::f`) | the function a target names; a kernel's `.lapis` (a path dependency's own file); a built-in's Rust source, opened read-only |
+| Signature help | built-in function calls, with every overload; your functions and an import's | the function a target names; combinators, and kernel calls with each setting's default |
 
 Inside `block(...)`, completion offers the model's parameters that no
 other block names yet. A `.lapsampler` doesn't name its model, so the
@@ -260,7 +260,7 @@ If `laplace-lsp` isn't found, syntax highlighting still works (it's a
 static grammar), but semantic coloring, autocomplete, and diagnostics
 will not.
 
-For test files (`.laplacetest`) and sampler files (`.lapkernel`,
+For test files (`.laplacetest`) and sampler files (`.lapis`,
 `.lapsampler`, experimental) you need `laplace-lsp` 0.2.0 or later. It is
 built with the laplace 0.4.0 compiler inside, so it checks exactly what
 `laplace` 0.4.0 checks. The checker is built into the server, so it
@@ -284,26 +284,35 @@ CLI you have installed. Running a sampler, and `laplace sampler check
   parts are hovered (with what a batch does to the likelihood), and
   completion offers the parts not written yet. `sgld` and `sghmc` are
   offered, hovered and checked like the other built-in kernels, with
-  their settings; go-to-definition opens their `.lapkernel` source.
+  their settings; go-to-definition opens their `.lapis` source.
 - **Snippets:** `target` and `target-batched` in samplers; `model` (a
   functions-only file for a target) and `kernel-batches` in kernels.
+
+### Signatures
+
+Inside a call's parentheses, the function's definition line appears with
+the parameter you are at marked, and its docs: `real shift(real base, real
+amount)`. It works while the call is unfinished, in every Laplace file, for
+your own functions and `pkg::func(...)`. Hover and go-to-definition work on
+your own functions too. Bring the signature back with Ctrl+Shift+Space.
 
 ### Parameter-name hints
 
 Before each argument, the name of the parameter it is passed to, as
 rust-analyzer does:
 
-```lapkernel
+```lapis
 real l = normal_lpdf(q | mu: 0, sigma: 2 * s);
 ```
 
-- **Where:** in `.lapkernel` files, for the built-ins and your own and your
+- **Where:** in `.lapis` files, for the built-ins and your own and your
   package's functions; in a `.lapsampler` target, for the function a
-  density line names (`./model.lapkernel::f(...)` or `pkg::f(...)`); in
+  density line names (`./model.lapis::f(...)` or `pkg::f(...)`); in
   `.laplace`, `.laplacelib` and `.laplacetest` files, for your functions
   (also in a sampling statement, `y ~ my_dist(...)` for `my_dist_lpdf`)
   and for `pkg::func(...)`. Stan's own functions get none: laplace has no
   parameter names for them, and no hint is better than a wrong one.
+- A call that still misses arguments shows the names of those written.
 - **Left out** where the argument already says it (`mu` for `mu`,
   `prior_sigma` for `sigma`, `q` for `q_new`), for one-letter parameters,
   for a one-parameter function named after its parameter, and where
@@ -356,9 +365,8 @@ This is an early release. Not yet supported:
 - `//@math` rendering in completion documentation. `laplace-lsp` puts only
   a function's `@brief` in a completion item, so the hover is currently the
   only place a formula can appear.
-- Signature help for `.laplace` calls. Signature help exists only in
-  sampler files: `.lapsampler` (combinators, kernel calls, `optimize`) and
-  `.lapkernel` (built-in functions).
+- Signature help for Stan's own functions: laplace has no parameter names
+  for them.
 - Sampler files: overloads are chosen by argument count only (there is no
   type information), so for `select` the first overload is shown and the
   others are a page away.

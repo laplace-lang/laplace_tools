@@ -1,7 +1,7 @@
 {
   "name": "laplace-lang",
   "displayName": "Laplace Language Support",
-  "description": "Syntax highlighting, semantic coloring, autocomplete, live diagnostics, and rendered @math doc formulas for .laplace and .laplacelib files (a source-to-source preprocessor for Stan), and experimental support for .lapkernel and .lapsampler custom-sampler files. Works unmodified in Positron via Open VSX.",
+  "description": "Syntax highlighting, semantic coloring, autocomplete, live diagnostics, and rendered @math doc formulas for .laplace and .laplacelib files (a source-to-source preprocessor for Stan), and experimental support for Lapis (.lapis) kernels and models and .lapsampler custom-sampler files. Works unmodified in Positron via Open VSX.",
   "version": "0.6.0",
   "license": "MIT",
   "publisher": "laplace-lang",
@@ -14,7 +14,7 @@
   "keywords": [
     "laplace",
     "laplacelib",
-    "lapkernel",
+    "lapis",
     "lapsampler",
     "mcmc",
     "stan",
@@ -26,7 +26,7 @@
     "onLanguage:laplace",
     "onLanguage:laplacelib",
     "onLanguage:laplacetest",
-    "onLanguage:lapkernel",
+    "onLanguage:lapis",
     "onLanguage:lapsampler"
   ],
   "main": "./out/extension.js",
@@ -78,15 +78,16 @@
         "configuration": "./language-configuration.json"
       },
       {
-        "id": "lapkernel",
+        "id": "lapis",
         "aliases": [
-          "Laplace Kernel",
-          "lapkernel"
+          "Lapis",
+          "lapis"
         ],
         "extensions": [
+          ".lapis",
           ".lapkernel"
         ],
-        "configuration": "./lapkernel-language-configuration.json"
+        "configuration": "./lapis-language-configuration.json"
       },
       {
         "id": "lapsampler",
@@ -117,9 +118,9 @@
         "path": "./syntaxes/laplacetest.tmLanguage.json"
       },
       {
-        "language": "lapkernel",
-        "scopeName": "source.lapkernel",
-        "path": "./syntaxes/lapkernel.tmLanguage.json"
+        "language": "lapis",
+        "scopeName": "source.lapis",
+        "path": "./syntaxes/lapis.tmLanguage.json"
       },
       {
         "language": "lapsampler",
@@ -141,8 +142,8 @@
         "path": "./snippets/laplacetest.json"
       },
       {
-        "language": "lapkernel",
-        "path": "./snippets/lapkernel.json"
+        "language": "lapis",
+        "path": "./snippets/lapis.json"
       },
       {
         "language": "lapsampler",
@@ -291,7 +292,7 @@
             "Only before literal arguments (numbers, `true`/`false`, strings), where the name helps most.",
             "No parameter-name hints."
           ],
-          "markdownDescription": "Show parameter names before arguments, as rust-analyzer does: `normal_lpdf(y | mu: 0, sigma: 2)`. In `.lapkernel` files (the built-ins and your functions), in a `.lapsampler` target (`log_density = ./model.lapkernel::f(...)`), and in `.laplace` / `.laplacelib` files (your functions and `pkg::func`; Stan's own functions have no parameter names). A hint is left out where the argument already says it (`mu` for `mu`, `prior_sigma` for `sigma`) and for one-letter parameters. `editor.inlayHints.enabled` turns all inlay hints on or off."
+          "markdownDescription": "Show parameter names before arguments, as rust-analyzer does: `normal_lpdf(y | mu: 0, sigma: 2)`. In `.lapis` files (the built-ins and your functions), in a `.lapsampler` target (`log_density = ./model.lapis::f(...)`), and in `.laplace` / `.laplacelib` files (your functions and `pkg::func`; Stan's own functions have no parameter names). A hint is left out where the argument already says it (`mu` for `mu`, `prior_sigma` for `sigma`) and for one-letter parameters. `editor.inlayHints.enabled` turns all inlay hints on or off."
         }
       }
     }
@@ -302,9 +303,9 @@
     "watch": "node esbuild.js --watch",
     "check": "tsc --noEmit -p ./",
     "test:unit": "node esbuild.js --tests && node --test out/test",
-    "test:grammar": "vscode-tmgrammar-snap \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
-    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.laplace\" \"grammar-tests/*.test.lapkernel\" \"grammar-tests/*.test.laplacetest\" \"grammar-tests/*.test.laplacelib\" \"grammar-tests/*.test.lapsampler\"",
-    "test:grammar:update": "vscode-tmgrammar-snap -u \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapkernel\" \"fixtures/**/*.lapsampler\"",
+    "test:grammar": "vscode-tmgrammar-snap \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapis\" \"fixtures/**/*.lapsampler\"",
+    "test:grammar:assert": "vscode-tmgrammar-test \"grammar-tests/*.test.laplace\" \"grammar-tests/*.test.lapis\" \"grammar-tests/*.test.laplacetest\" \"grammar-tests/*.test.laplacelib\" \"grammar-tests/*.test.lapsampler\"",
+    "test:grammar:update": "vscode-tmgrammar-snap -u \"fixtures/**/*.laplace\" \"fixtures/**/*.laplacelib\" \"fixtures/**/*.laplacetest\" \"fixtures/**/*.lapis\" \"fixtures/**/*.lapsampler\"",
     "test": "npm run check && npm run test:unit && npm run test:grammar && npm run test:grammar:assert && npm run test:bundle",
     "package": "npm run compile -- --production && npx --yes @vscode/vsce package --no-dependencies",
     "test:bundle": "npm run compile && node scripts/check-bundle.js"

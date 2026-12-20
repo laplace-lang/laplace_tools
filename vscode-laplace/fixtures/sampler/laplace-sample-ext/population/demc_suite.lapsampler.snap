@@ -11,7 +11,7 @@
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
->    rest : adapt(./demc.lapkernel)
+>    rest : adapt(./demc.lapis)
 #^^^^ source.lapsampler
 #    ^^^^ source.lapsampler keyword.other.rest.lapsampler
 #        ^ source.lapsampler
@@ -19,8 +19,8 @@
 #          ^ source.lapsampler
 #           ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
 #                ^ source.lapsampler
-#                 ^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
-#                                 ^^ source.lapsampler
+#                 ^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                             ^^ source.lapsampler
 >  }
 #^^^^ source.lapsampler
 >  population { size = 20; }

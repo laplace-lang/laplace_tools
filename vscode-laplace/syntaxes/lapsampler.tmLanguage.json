@@ -188,7 +188,7 @@
       }
     },
     "path-kernel": {
-      "comment": "A local .lapkernel, unquoted: ./, ../ or / up to ( ) , ; or whitespace. Comments are matched first, so // and /* never start a path.",
+      "comment": "A local .lapis, unquoted: ./, ../ or / up to ( ) , ; or whitespace. Comments are matched first, so // and /* never start a path.",
       "name": "string.unquoted.path.lapsampler",
       "match": "(?<![A-Za-z0-9_])(?:\\.\\.?/|/)[^()\\s,;]+"
     },
@@ -536,14 +536,14 @@
       ]
     },
     "declarations": {
-      "comment": "Stan-style declarations in a target: types, <lower=, upper=> bounds and array capacities; names are left plain.",
+      "comment": "Stan-style declarations in a target: types (the constrained ones since laplace 0.7), <lower=, upper=> and <offset=, multiplier=>, and array capacities; names are left plain.",
       "patterns": [
         {
           "name": "storage.type.lapsampler",
-          "match": "\\b(int|real|vector|matrix|array)\\b"
+          "match": "\\b(int|real|vector|matrix|array|simplex|ordered|positive_ordered|cholesky_factor_corr)\\b"
         },
         {
-          "match": "\\b(lower|upper)\\s*(=)",
+          "match": "\\b(lower|upper|offset|multiplier)\\s*(=)",
           "captures": {
             "1": {
               "name": "storage.modifier.bound.lapsampler"
@@ -562,7 +562,7 @@
       ]
     },
     "target-density": {
-      "comment": "log_density | log_prior | log_likelihood = ./file.lapkernel::f(args) or pkg::f(args): which function is the density, and what it is given.",
+      "comment": "log_density | log_prior | log_likelihood = ./file.lapis::f(args) or pkg::f(args): which function is the density, and what it is given.",
       "patterns": [
         {
           "match": "\\b(log_density|log_prior|log_likelihood)\\s*(=)(?!=)",

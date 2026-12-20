@@ -17,7 +17,7 @@
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
->    block(mu, tau) as hyper : adapt(./demc.lapkernel)
+>    block(mu, tau) as hyper : adapt(./demc.lapis)
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler
 #         ^ source.lapsampler punctuation.section.parens.begin.lapsampler
@@ -35,8 +35,8 @@
 #                             ^ source.lapsampler
 #                              ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
 #                                   ^ source.lapsampler
-#                                    ^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
-#                                                    ^^ source.lapsampler
+#                                    ^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                ^^ source.lapsampler
 >    block(theta_tilde)      : nuts()
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler

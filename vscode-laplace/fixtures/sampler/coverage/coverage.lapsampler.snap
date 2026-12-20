@@ -126,7 +126,7 @@
 #                                                                                 ^ source.lapsampler
 #                                                                                  ^^ source.lapsampler constant.numeric.lapsampler
 #                                                                                    ^^^ source.lapsampler
->    block(eps_sd)             : mix(0.7 : mala(), 0.3 : ./kernels/mine.lapkernel(eps = -1.5E+1))
+>    block(eps_sd)             : mix(0.7 : mala(), 0.3 : ./kernels/mine.lapis(eps = -1.5E+1))
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler
 #         ^ source.lapsampler punctuation.section.parens.begin.lapsampler
@@ -149,14 +149,14 @@
 #                                                     ^ source.lapsampler
 #                                                      ^ source.lapsampler punctuation.separator.key-value.lapsampler
 #                                                       ^ source.lapsampler
-#                                                        ^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                        ^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                                            ^ source.lapsampler
+#                                                                             ^^^ source.lapsampler variable.parameter.lapsampler
 #                                                                                ^ source.lapsampler
-#                                                                                 ^^^ source.lapsampler variable.parameter.lapsampler
-#                                                                                    ^ source.lapsampler
-#                                                                                     ^ source.lapsampler keyword.operator.assignment.lapsampler
-#                                                                                      ^ source.lapsampler
-#                                                                                       ^^^^^^^ source.lapsampler constant.numeric.lapsampler
-#                                                                                              ^^^ source.lapsampler
+#                                                                                 ^ source.lapsampler keyword.operator.assignment.lapsampler
+#                                                                                  ^ source.lapsampler
+#                                                                                   ^^^^^^^ source.lapsampler constant.numeric.lapsampler
+#                                                                                          ^^^ source.lapsampler
 >    block(zeta)               : repeat(3, hmc(steps = 10, jitter = false))
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler
@@ -186,7 +186,7 @@
 #                                                                  ^ source.lapsampler
 #                                                                   ^^^^^ source.lapsampler constant.language.boolean.lapsampler
 #                                                                        ^^^ source.lapsampler
->    block(eta)                : adapt(../shared/k.lapkernel)
+>    block(eta)                : adapt(../shared/k.lapis)
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler
 #         ^ source.lapsampler punctuation.section.parens.begin.lapsampler
@@ -197,8 +197,8 @@
 #                               ^ source.lapsampler
 #                                ^^^^^ source.lapsampler keyword.other.combinator.lapsampler
 #                                     ^ source.lapsampler
-#                                      ^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
-#                                                           ^^ source.lapsampler
+#                                      ^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                                                       ^^ source.lapsampler
 >    block(theta)              : seq(on(block(iota), nuts()), rwm())
 #^^^^ source.lapsampler
 #    ^^^^^ source.lapsampler keyword.other.block.lapsampler

@@ -39,7 +39,7 @@ use laplace::validate::{self, StancDiagnostic, StancSeverity};
 use crate::diagnostics::{import_range, SOURCE_NAME};
 use crate::dialect::Dialect;
 use crate::position::{line_starts, offset_to_position};
-use crate::workspace::{default_cache_root, find_lockfile, load_installed_package};
+use crate::workspace::{default_cache_root, find_lockfile, load_installed_package, package_dir};
 
 pub fn compute_stanc_diagnostics_for_uri(uri: &Url, source: &str) -> Vec<Diagnostic> {
     let Some(stanc) = stanc_path() else {
@@ -50,12 +50,21 @@ pub fn compute_stanc_diagnostics_for_uri(uri: &Url, source: &str) -> Vec<Diagnos
         return Vec::new();
     };
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
-    let lock = find_lockfile(dir)
-        .and_then(|p| laplace::resolve::lockfile::read_lockfile(&p).ok())
+    let lockfile = find_lockfile(dir);
+    let lock = lockfile
+        .as_ref()
+        .and_then(|p| laplace::resolve::lockfile::read_lockfile(p).ok())
         .unwrap_or_default();
     let cache_root = default_cache_root();
 
-    compute_stanc_diagnostics(stanc, source, Dialect::for_uri(uri), &lock, &cache_root)
+    compute_stanc_diagnostics(
+        stanc,
+        source,
+        Dialect::for_uri(uri),
+        &lock,
+        lockfile.as_deref(),
+        &cache_root,
+    )
 }
 
 fn compute_stanc_diagnostics(
@@ -63,6 +72,7 @@ fn compute_stanc_diagnostics(
     source: &str,
     dialect: Dialect,
     lock: &Lockfile,
+    lockfile: Option<&Path>,
     cache_root: &Path,
 ) -> Vec<Diagnostic> {
     // What codegen actually compiles. For a `.laplacelib` that is a rewritten
@@ -99,7 +109,9 @@ fn compute_stanc_diagnostics(
         let Some(locked) = lock.packages.iter().find(|p| p.name == import.name) else {
             return Vec::new(); // unresolved import; diagnostics.rs already flags it
         };
-        let package_dir = cache_root.join(&locked.name).join(&locked.version);
+        let Some(package_dir) = package_dir(lockfile, cache_root, locked) else {
+            return Vec::new();
+        };
         let Ok(pkg) = load_installed_package(&package_dir, &locked.name) else {
             return Vec::new();
         };
@@ -495,6 +507,17 @@ mod tests {
     use laplace::resolve::lockfile::LockedPackage;
 
     use super::*;
+
+    /// With no lockfile on disk: packages are read from the cache only.
+    fn compute_stanc_diagnostics(
+        stanc: &Path,
+        source: &str,
+        dialect: Dialect,
+        lock: &Lockfile,
+        cache_root: &Path,
+    ) -> Vec<Diagnostic> {
+        super::compute_stanc_diagnostics(stanc, source, dialect, lock, None, cache_root)
+    }
 
     /// Writes a fake `stanc` shell script that always exits with
     /// `exit_code` and prints `output` to stderr, ignoring its arguments and

@@ -1,0 +1,360 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief Single-chain DE-MC-Z with a warmup-built, frozen archive (extensions A4 fixture)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param scale Multiplier on the differential-evolution jump 2.38 / sqrt(2 dim), adapted toward 0.25 acceptance
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param window Proposals difference two of the last `window` archive entries
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param noise Standard deviation of the small Gaussian added to every jump
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param p_jump Probability of a jump of size 1 (gamma = 1), which lets the chain move between modes
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param archive_capacity The most entries the archive may hold (10 dim seeds plus one per warmup step)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>// ter Braak and Vrugt (2008), "Differential Evolution Markov Chain with
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// snooker updater and fewer chains", without the snooker update: the jump is
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// q + gamma * (z[r1] - z[r2]) + e for two different archive entries.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// The archive is a @warmup field. During warmup it grows by the current
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// point every step, and the proposal adapts with it, which is why those
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// draws are discarded. Once warmup ends the archive is frozen (the runtime
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// refuses a write) and the proposal is one fixed, symmetric random walk
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// mixture, so propose(..., 0) is exact for every saved draw.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel demcz {
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^ source.lapis entity.name.type.kernel.lapis
+#            ^^^ source.lapis
+>  tuning {
+#^^ source.lapis
+#  ^^^^^^ source.lapis keyword.control.block.lapis
+#        ^^^ source.lapis
+>    real<lower=0> scale = 1 @adapt(step_size, target_accept = 0.25);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^ source.lapis constant.numeric.lapis
+#                           ^ source.lapis
+#                            ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                  ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                   ^^^^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                            ^^ source.lapis
+#                                              ^^^^^^^^^^^^^ source.lapis variable.parameter.adapt.lapis
+#                                                           ^ source.lapis
+#                                                            ^ source.lapis keyword.operator.laplace
+#                                                             ^ source.lapis
+#                                                              ^^^^ source.lapis constant.numeric.lapis
+#                                                                  ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                                   ^^ source.lapis
+>    int<lower=2> window = 500;
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^ source.lapis keyword.operator.laplace
+#        ^^^^^ source.lapis storage.modifier.bound.lapis
+#             ^ source.lapis keyword.operator.laplace
+#              ^ source.lapis constant.numeric.lapis
+#               ^ source.lapis keyword.operator.laplace
+#                ^^^^^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^^^ source.lapis constant.numeric.lapis
+#                             ^^ source.lapis
+>    real<lower=0> noise = 1e-4;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^^^^ source.lapis constant.numeric.lapis
+#                              ^^ source.lapis
+>    real<lower=0, upper=1> p_jump = 0.1;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^^ source.lapis
+#                  ^^^^^ source.lapis storage.modifier.bound.lapis
+#                       ^ source.lapis keyword.operator.laplace
+#                        ^ source.lapis constant.numeric.lapis
+#                         ^ source.lapis keyword.operator.laplace
+#                          ^^^^^^^^ source.lapis
+#                                  ^ source.lapis keyword.operator.laplace
+#                                   ^ source.lapis
+#                                    ^^^ source.lapis constant.numeric.lapis
+#                                       ^^ source.lapis
+>    int<lower=1> archive_capacity = 100000;
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^ source.lapis keyword.operator.laplace
+#        ^^^^^ source.lapis storage.modifier.bound.lapis
+#             ^ source.lapis keyword.operator.laplace
+#              ^ source.lapis constant.numeric.lapis
+#               ^ source.lapis keyword.operator.laplace
+#                ^^^^^^^^^^^^^^^^^^ source.lapis
+#                                  ^ source.lapis keyword.operator.laplace
+#                                   ^ source.lapis
+#                                    ^^^^^^ source.lapis constant.numeric.lapis
+#                                          ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  state {
+#^^ source.lapis
+#  ^^^^^ source.lapis keyword.control.block.lapis
+#       ^^^ source.lapis
+>    array[<= archive_capacity] vector[dim] archive @warmup;
+#^^^^ source.lapis
+#    ^^^^^ source.lapis storage.type.lapis
+#         ^ source.lapis punctuation.definition.array.begin.lapis
+#          ^^ source.lapis keyword.operator.capacity.lapis
+#            ^^^^^^^^^^^^^^^^^^^ source.lapis
+#                               ^^^^^^ source.lapis storage.type.lapis
+#                                     ^ source.lapis
+#                                      ^^^ source.lapis constant.language.context.lapis
+#                                         ^^^^^^^^^^ source.lapis
+#                                                   ^^^^^^^ source.lapis storage.type.annotation.warmup.lapis
+#                                                          ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  init {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    // A seed so the first steps have differences to take. A window of
+#^^^^ source.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>    // warmup draws replaces it.
+#^^^^ source.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>    for (i in 1:(10 * dim)) {
+#^^^^ source.lapis
+#    ^^^ source.lapis keyword.control.lapis
+#       ^^^^ source.lapis
+#           ^^ source.lapis keyword.control.lapis
+#             ^ source.lapis
+#              ^ source.lapis constant.numeric.lapis
+#               ^^ source.lapis
+#                 ^^ source.lapis constant.numeric.lapis
+#                   ^ source.lapis
+#                    ^ source.lapis keyword.operator.laplace
+#                     ^ source.lapis
+#                      ^^^ source.lapis constant.language.context.lapis
+#                         ^^^^^ source.lapis
+>      append(archive, q + std_normal_rng(dim));
+#^^^^^^ source.lapis
+#      ^^^^^^ source.lapis support.function.builtin.lapis
+#            ^^^^^^^^^^ source.lapis
+#                      ^ source.lapis constant.language.context.lapis
+#                       ^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                        ^ source.lapis
+#                                         ^^^ source.lapis constant.language.context.lapis
+#                                            ^^^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    if (is_warmup) {
+#^^^^ source.lapis
+#    ^^ source.lapis keyword.control.lapis
+#      ^^ source.lapis
+#        ^^^^^^^^^ source.lapis constant.language.context.lapis
+#                 ^^^^ source.lapis
+>      append(archive, q);
+#^^^^^^ source.lapis
+#      ^^^^^^ source.lapis support.function.builtin.lapis
+#            ^^^^^^^^^^ source.lapis
+#                      ^ source.lapis constant.language.context.lapis
+#                       ^^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>    int n = size(archive);
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^ source.lapis
+#          ^ source.lapis keyword.operator.laplace
+#           ^ source.lapis
+#            ^^^^ source.lapis support.function.builtin.lapis
+#                ^^^^^^^^^^^ source.lapis
+>    int lo = 1;
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^^ source.lapis
+#           ^ source.lapis keyword.operator.laplace
+#            ^ source.lapis
+#             ^ source.lapis constant.numeric.lapis
+#              ^^ source.lapis
+>    if (n > window) {
+#^^^^ source.lapis
+#    ^^ source.lapis keyword.control.lapis
+#      ^^^^ source.lapis
+#          ^ source.lapis keyword.operator.laplace
+#           ^^^^^^^^^^^ source.lapis
+>      lo = n - window + 1;
+#^^^^^^^^^ source.lapis
+#         ^ source.lapis keyword.operator.laplace
+#          ^^^ source.lapis
+#             ^ source.lapis keyword.operator.laplace
+#              ^^^^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^ source.lapis constant.numeric.lapis
+#                         ^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>    // Two different entries, uniformly: r2 from the other n - lo.
+#^^^^ source.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>    int r1 = discrete_range_rng(lo, n);
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^^ source.lapis
+#           ^ source.lapis keyword.operator.laplace
+#            ^ source.lapis
+#             ^^^^^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                               ^^^^^^^^^ source.lapis
+>    int r2 = discrete_range_rng(lo, n - 1);
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^^ source.lapis
+#           ^ source.lapis keyword.operator.laplace
+#            ^ source.lapis
+#             ^^^^^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                               ^^^^^^^ source.lapis
+#                                      ^ source.lapis keyword.operator.laplace
+#                                       ^ source.lapis
+#                                        ^ source.lapis constant.numeric.lapis
+#                                         ^^^ source.lapis
+>    if (r2 >= r1) {
+#^^^^ source.lapis
+#    ^^ source.lapis keyword.control.lapis
+#      ^^^^^ source.lapis
+#           ^^ source.lapis keyword.operator.laplace
+#             ^^^^^^^ source.lapis
+>      r2 += 1;
+#^^^^^^^^^ source.lapis
+#         ^^ source.lapis keyword.operator.laplace
+#           ^ source.lapis
+#            ^ source.lapis constant.numeric.lapis
+#             ^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>    real gamma = scale * 2.38 / sqrt(2 * dim);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^^ source.lapis
+#               ^ source.lapis keyword.operator.laplace
+#                ^^^^^^^ source.lapis
+#                       ^ source.lapis keyword.operator.laplace
+#                        ^ source.lapis
+#                         ^^^^ source.lapis constant.numeric.lapis
+#                             ^ source.lapis
+#                              ^ source.lapis keyword.operator.laplace
+#                               ^ source.lapis
+#                                ^^^^ source.lapis support.function.builtin.lapis
+#                                    ^ source.lapis
+#                                     ^ source.lapis constant.numeric.lapis
+#                                      ^ source.lapis
+#                                       ^ source.lapis keyword.operator.laplace
+#                                        ^ source.lapis
+#                                         ^^^ source.lapis constant.language.context.lapis
+#                                            ^^^ source.lapis
+>    if (uniform_rng(0, 1) < p_jump) {
+#^^^^ source.lapis
+#    ^^ source.lapis keyword.control.lapis
+#      ^^ source.lapis
+#        ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                   ^ source.lapis
+#                    ^ source.lapis constant.numeric.lapis
+#                     ^^ source.lapis
+#                       ^ source.lapis constant.numeric.lapis
+#                        ^^ source.lapis
+#                          ^ source.lapis keyword.operator.laplace
+#                           ^^^^^^^^^^^ source.lapis
+>      gamma = 1;
+#^^^^^^^^^^^^ source.lapis
+#            ^ source.lapis keyword.operator.laplace
+#             ^ source.lapis
+#              ^ source.lapis constant.numeric.lapis
+#               ^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>    propose(q + gamma * (archive[r1] - archive[r2]) + noise * std_normal_rng(dim), 0);
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^ source.lapis
+#            ^ source.lapis constant.language.context.lapis
+#             ^ source.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^^^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^^^^^^^^^^^^^^ source.lapis
+#                                     ^ source.lapis keyword.operator.laplace
+#                                      ^^^^^^^^^^^^^^ source.lapis
+#                                                    ^ source.lapis keyword.operator.laplace
+#                                                     ^^^^^^^ source.lapis
+#                                                            ^ source.lapis keyword.operator.laplace
+#                                                             ^ source.lapis
+#                                                              ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                                            ^ source.lapis
+#                                                                             ^^^ source.lapis constant.language.context.lapis
+#                                                                                ^^^ source.lapis
+#                                                                                   ^ source.lapis constant.numeric.lapis
+#                                                                                    ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

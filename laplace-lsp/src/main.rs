@@ -4,6 +4,7 @@ mod builtins;
 mod completion;
 mod diagnostics;
 mod dialect;
+mod functions;
 mod hover;
 mod inlay;
 mod position;

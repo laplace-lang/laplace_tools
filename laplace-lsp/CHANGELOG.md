@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased (for laplace 0.7)
+
+Builds only against laplace 0.7: the pinned tag in `Cargo.toml` moves to
+`v0.7.0` once that exists.
+
+### Added
+
+- **Signature help in `.laplace`, `.laplacelib` and `.laplacetest`**: the
+  function's definition line with the current parameter marked, and its
+  docs, while the call is still being typed. For the file's own functions,
+  `pkg::func`, `y ~ f(...)` and the test assertions. Not for Stan's
+  built-ins, whose parameters laplace has no names for.
+- Hover and go-to-definition for a file's own functions (it was only
+  `pkg::func`). In a library, its other files' functions count as its own.
+- Lapis files: the same three, and completion after `pkg::`, for the
+  file's own functions, its package's and its imports'; and for the
+  function a sampler's target names.
+- `.lapis` files (`.lapkernel`, the name before laplace 0.7, still works)
+  and the 0.7 language, as the compiler checks it.
+
+### Fixed
+
+- Parameter-name hints disappeared while a call still missed arguments;
+  the ones already written now keep theirs. In a Lapis file, a file's own
+  functions lost their hints whenever the file did not parse, and the
+  functions in a kernel's own `functions { }` never had any.
+- A path dependency was reported as "locked but not installed", although
+  it builds, and had no completion or go-to-definition. Definitions open
+  in the dependency's own directory.
+- After a `|`, a kernel call's signature help marked the wrong argument.
+
 ## 0.3.0 (unreleased)
 
 Built against laplace **v0.6.0** (posterior quantities; v0.5.0 added the

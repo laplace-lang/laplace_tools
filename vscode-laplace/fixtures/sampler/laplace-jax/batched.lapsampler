@@ -7,8 +7,8 @@ sampler batched {
       batch(100) { matrix[N, D] X; vector[N] y; }
     }
     parameters { vector[D] beta; }
-    log_prior = ./model.lapkernel::prior(beta);
-    log_likelihood = ./model.lapkernel::lik(X, y, beta);
+    log_prior = ./model.lapis::prior(beta);
+    log_likelihood = ./model.lapis::lik(X, y, beta);
   }
   kernel { rest : sghmc(noise = 0.05); }
   warmup { iterations = 2000; }

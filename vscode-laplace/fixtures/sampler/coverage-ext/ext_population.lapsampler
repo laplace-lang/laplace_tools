@@ -2,7 +2,7 @@
 // cannot be combined with `population { }` yet (Q27): see ext_init.lapsampler.
 sampler ext_population {
   kernel {
-    rest : adapt(./population_ext.lapkernel)
+    rest : adapt(./population_ext.lapis)
   }
   population {
     size = 32;

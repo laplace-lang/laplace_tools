@@ -4,7 +4,7 @@
 //! This module is the language-independent part, and pure: it finds the
 //! calls in a (comment- and string-masked) text, asks a lookup for the
 //! parameter names of each callee, and decides which arguments get a hint.
-//! Each language supplies the lookup (`backend.rs`): the `.lapkernel`
+//! Each language supplies the lookup (`backend.rs`): the `.lapis`
 //! built-ins and shared functions, a `.lapsampler` target's functions, a
 //! `.laplace` file's own functions and its packages'. Stan's own built-ins
 //! get none: the bundled list has no parameter names, and no hint is
@@ -24,6 +24,8 @@
 
 use std::ops::Range;
 
+use crate::sampler::functions::{Function, Functions};
+
 /// One hint: `label` (the parameter's name and `:`) shown at byte `offset`
 /// of the text, before an argument.
 #[derive(Clone, Debug, PartialEq)]
@@ -38,7 +40,7 @@ pub struct Hint {
 /// A called function, as the lookup sees it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Callee<'a> {
-    /// As written: `f`, `pkg::f`, `./model.lapkernel::f`.
+    /// As written: `f`, `pkg::f`, `./model.lapis::f`.
     pub name: &'a str,
     /// Written as a sampling statement, `y ~ name(...)`: the lookup should
     /// answer for `name_lpdf` / `name_lpmf`, whose first parameter (the
@@ -47,7 +49,7 @@ pub struct Callee<'a> {
 }
 
 /// The type words a function definition's header starts with, in Stan and
-/// in lapkernel: a name after one of these is being defined, not called.
+/// in lapis: a name after one of these is being defined, not called.
 const TYPE_WORDS: &[&str] = &[
     "int",
     "real",
@@ -73,6 +75,24 @@ fn is_ident(c: u8) -> bool {
 /// conditional bar; `real|vector` is a type). A piece's name is its last
 /// identifier.
 pub fn parameter_names(signature: &str) -> Vec<String> {
+    parameter_ranges(signature)
+        .into_iter()
+        .filter_map(|r| {
+            let piece = &signature[r];
+            let end = piece.len() - piece.bytes().rev().take_while(|c| !is_ident(*c)).count();
+            let start = piece[..end]
+                .bytes()
+                .rposition(|c| !is_ident(c))
+                .map_or(0, |i| i + 1);
+            let name = &piece[start..end];
+            (!name.is_empty()).then(|| name.to_string())
+        })
+        .collect()
+}
+
+/// The (trimmed) range of each parameter in a signature label, split as
+/// [`parameter_names`] says. `...` is not a parameter.
+pub fn parameter_ranges(signature: &str) -> Vec<Range<usize>> {
     // The parameter list's `(`: the first one not opening a `tuple(...)`
     // return type.
     let Some(open) = signature
@@ -109,17 +129,111 @@ pub fn parameter_names(signature: &str) -> Vec<String> {
     pieces.push(start..close);
     pieces
         .into_iter()
-        .filter_map(|r| {
-            let piece = signature[r].trim();
-            let end = piece.len() - piece.bytes().rev().take_while(|c| !is_ident(*c)).count();
-            let start = piece[..end]
-                .bytes()
-                .rposition(|c| !is_ident(c))
-                .map_or(0, |i| i + 1);
-            let name = &piece[start..end];
-            (!name.is_empty() && name != "...").then(|| name.to_string())
+        .map(|r| {
+            let t = &signature[r.clone()];
+            let lead = t.len() - t.trim_start().len();
+            r.start + lead..(r.start + t.trim_end().len()).max(r.start + lead)
         })
+        .filter(|r| !r.is_empty() && &signature[r.clone()] != "...")
         .collect()
+}
+
+/// A call being written: its callee, and which argument the cursor is in
+/// (0-based; `|` separates arguments as `,` does).
+#[derive(Debug, PartialEq)]
+pub struct OpenCall<'a> {
+    pub callee: Callee<'a>,
+    pub arg: usize,
+}
+
+/// The innermost call whose `(` is open at `offset` in `masked`, however
+/// unfinished the text after it is.
+pub fn open_call(masked: &str, offset: usize) -> Option<OpenCall<'_>> {
+    let b = masked.as_bytes();
+    let mut depth = 0;
+    let mut arg = 0;
+    for i in (0..offset.min(b.len())).rev() {
+        match b[i] {
+            b')' | b']' | b'}' => depth += 1,
+            b'(' | b'[' | b'{' if depth > 0 => depth -= 1,
+            b'(' => match callee_at(masked, i) {
+                Some((_, _, true)) => return None,
+                Some((start, name, false)) if !KEYWORDS.contains(&name) => {
+                    let tilde = matches!(char_before(masked, start), Some((_, b'~')));
+                    let callee = Callee { name, tilde };
+                    return Some(OpenCall { callee, arg });
+                }
+                // A plain parenthesis: part of an argument of what is
+                // around it.
+                _ => arg = 0,
+            },
+            // Inside an index, or an array literal (`{1, 2}`); any other
+            // `{` opens a block.
+            b'[' => arg = 0,
+            b'{' => match char_before(masked, i) {
+                Some((_, b'(' | b',' | b'{' | b'=' | b'|')) => arg = 0,
+                _ => return None,
+            },
+            b';' => return None,
+            b',' if depth == 0 => arg += 1,
+            b'|' if depth == 0 && b.get(i + 1) != Some(&b'|') && (i == 0 || b[i - 1] != b'|') => {
+                arg += 1
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Words that a `(` follows without making a call.
+const KEYWORDS: &[&str] = &["if", "while", "for", "return", "else", "in"];
+
+/// The callee at `offset`, qualified as written (`pkg::f`,
+/// `./model.lapis::f`), where it is called or defined.
+pub fn callee_range_at(masked: &str, offset: usize) -> Option<Range<usize>> {
+    let b = masked.as_bytes();
+    let mut end = offset.min(b.len());
+    while end < b.len() && (is_ident(b[end]) || b"./:".contains(&b[end])) {
+        end += 1;
+    }
+    let open = end + masked[end..].len() - masked[end..].trim_start().len();
+    if b.get(open) != Some(&b'(') {
+        return None;
+    }
+    let (start, _, _) = callee_at(masked, open)?;
+    (start..=end).contains(&offset).then_some(start..end)
+}
+
+/// The unqualified function name at `offset`, where it is called or
+/// defined: its range, and whether it is a sampling statement's.
+pub fn called_name_at(masked: &str, offset: usize) -> Option<(Range<usize>, bool)> {
+    let b = masked.as_bytes();
+    let mut end = offset.min(b.len());
+    while end < b.len() && is_ident(b[end]) {
+        end += 1;
+    }
+    let open = end + masked[end..].len() - masked[end..].trim_start().len();
+    if b.get(open) != Some(&b'(') {
+        return None;
+    }
+    let (start, name, _) = callee_at(masked, open)?;
+    if name.contains("::") || !(start..=end).contains(&offset) {
+        return None;
+    }
+    Some((
+        start..end,
+        matches!(char_before(masked, start), Some((_, b'~'))),
+    ))
+}
+
+/// The range of the name of the function `name` where `masked` first
+/// defines it.
+pub fn definition_of(masked: &str, name: &str) -> Option<Range<usize>> {
+    masked
+        .match_indices('(')
+        .filter_map(|(open, _)| callee_at(masked, open))
+        .find(|(_, n, definition)| *definition && *n == name)
+        .map(|(start, n, _)| start..start + n.len())
 }
 
 /// A call found in the text: the callee and each argument's trimmed range.
@@ -169,7 +283,7 @@ fn matching_open(b: &[u8], close: usize) -> Option<usize> {
 }
 
 /// The callee of the `(` at `open`: a name, maybe qualified (`pkg::f`) or
-/// behind a path (`./model.lapkernel::f`), and whether the call is a
+/// behind a path (`./model.lapis::f`), and whether the call is a
 /// definition's header instead (`real f(`, `tuple(real, int) f(`).
 fn callee_at(masked: &str, open: usize) -> Option<(usize, &str, bool)> {
     let b = masked.as_bytes();
@@ -324,7 +438,12 @@ pub fn hints(
             continue;
         };
         let n = call.args.len();
-        let fitting: Vec<&Vec<String>> = overloads.iter().filter(|o| o.len() == n).collect();
+        let mut fitting: Vec<&Vec<String>> = overloads.iter().filter(|o| o.len() == n).collect();
+        // A call still missing arguments: the names of those written so
+        // far, so that hints do not vanish until the last one is typed.
+        if fitting.is_empty() {
+            fitting = overloads.iter().filter(|o| o.len() > n).collect();
+        }
         let Some(first) = fitting.first() else {
             continue;
         };
@@ -389,13 +508,17 @@ fn add(table: &mut Table, name: &str, signature: &str) {
     }
 }
 
-/// Hints in a `.lapkernel` at `path`: calls of the built-ins (with the
-/// population and batch context functions) and of the shared functions its
-/// package and file define, which replace a built-in of the same name.
-pub fn kernel_hints(path: &str, text: &str, within: Range<usize>) -> Vec<Hint> {
-    use laplace_sampler_syntax::editor::{
-        batch_builtins, builtins, population_builtins, shared_functions,
-    };
+/// The parameter names of each overload, or `None` if there is none.
+fn names_of(found: &[Function]) -> Option<Vec<Vec<String>>> {
+    let names = found.iter().map(|f| parameter_names(&f.signature));
+    (!found.is_empty()).then(|| names.collect())
+}
+
+/// Hints in a Lapis file: calls of its own functions, its package's and
+/// its imports' (`pkg::f`), and of the built-ins (with the population and
+/// batch context functions), which a function of the same name replaces.
+pub fn kernel_hints(functions: &Functions, text: &str, within: Range<usize>) -> Vec<Hint> {
+    use laplace_sampler_syntax::editor::{batch_builtins, builtins, population_builtins};
     let mut table = Table::new();
     for b in builtins()
         .into_iter()
@@ -406,118 +529,44 @@ pub fn kernel_hints(path: &str, text: &str, within: Range<usize>) -> Vec<Hint> {
             add(&mut table, b.name, sig);
         }
     }
-    let mut own = Table::new();
-    for f in shared_functions(path, text) {
-        add(&mut own, &f.name, &f.signature);
-    }
-    table.extend(own);
-    let masked = mask(text);
-    hints(&masked, within, &|c: &Callee| table.get(c.name).cloned())
-}
-
-/// Hints in a `.lapsampler` at `path`: the density lines of its target,
-/// `./file.lapkernel::f(...)` (from that file's functions) and
-/// `pkg::f(...)` (an imported kernel or model package's).
-pub fn sampler_hints(
-    path: &std::path::Path,
-    text: &str,
-    within: Range<usize>,
-    project: &laplace_sampler_syntax::editor::Project,
-) -> Vec<Hint> {
-    use laplace_sampler_syntax::editor::{library_functions, shared_functions, SharedFunction};
-    let dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
-    let cache =
-        std::cell::RefCell::new(std::collections::HashMap::<String, Vec<SharedFunction>>::new());
-    let functions_of = |source: &str| -> Vec<SharedFunction> {
-        if let Some(f) = cache.borrow().get(source) {
-            return f.clone();
-        }
-        let found =
-            if source.starts_with("./") || source.starts_with("../") || source.starts_with('/') {
-                let file = dir.join(source);
-                std::fs::read_to_string(&file)
-                    .map(|t| shared_functions(&file.display().to_string(), &t))
-                    .unwrap_or_default()
-            } else {
-                library_functions(project, source)
-            };
-        cache.borrow_mut().insert(source.to_string(), found.clone());
-        found
-    };
     let masked = mask(text);
     hints(&masked, within, &|c: &Callee| {
-        let (source, name) = c.name.rsplit_once("::")?;
-        let overloads: Vec<Vec<String>> = functions_of(source.trim())
-            .iter()
-            .filter(|f| f.name == name)
-            .map(|f| parameter_names(&f.signature))
-            .collect();
-        (!overloads.is_empty()).then_some(overloads)
+        names_of(&functions.named(c.name)).or_else(|| table.get(c.name).cloned())
     })
 }
 
-/// Hints in a `.laplace` / `.laplacelib` at `path`: calls of the file's
-/// own functions (`f(...)`, and `y ~ f(...)` for an `f_lpdf` / `f_lpmf`)
-/// and of its packages' (`pkg::f(...)`, from their docs sidecars).
+/// Hints in a `.lapsampler`: the density lines of its target,
+/// `./file.lapis::f(...)` (from that file's functions) and `pkg::f(...)`
+/// (an imported kernel or model package's).
+pub fn sampler_hints(functions: &Functions, text: &str, within: Range<usize>) -> Vec<Hint> {
+    hints(&mask(text), within, &|c: &Callee| {
+        c.name
+            .contains("::")
+            .then(|| functions.named(c.name))
+            .and_then(|found| names_of(&found))
+    })
+}
+
+/// Hints in a `.laplace` / `.laplacelib` / `.laplacetest` at `path`: calls
+/// of the file's own functions (`f(...)`, and `y ~ f(...)` for an `f_lpdf`
+/// / `f_lpmf`) and of its packages' (`pkg::f(...)`).
 pub fn laplace_hints(
     path: Option<&std::path::Path>,
     text: &str,
     within: Range<usize>,
 ) -> Vec<Hint> {
-    use laplace::parser::signatures::FunctionSig;
-    let names = |sigs: &[FunctionSig]| -> Vec<Vec<String>> {
-        sigs.iter()
-            .map(|s| s.params.iter().map(|(n, _)| n.clone()).collect())
-            .collect()
-    };
-    let own = crate::analysis::user_signatures(text);
-    let lockfile = path
-        .and_then(|p| p.parent())
-        .and_then(crate::workspace::find_lockfile);
-    let cache_root = crate::workspace::default_cache_root();
-    let packages =
-        std::cell::RefCell::new(std::collections::HashMap::<String, Vec<FunctionSig>>::new());
-    let lookup = |name: &str| -> Vec<Vec<String>> {
-        match name.split_once("::") {
-            None => names(
-                &own.iter()
-                    .filter(|s| s.name == name)
-                    .cloned()
-                    .collect::<Vec<_>>(),
-            ),
-            Some((pkg, f)) => {
-                if let Some(s) = packages.borrow().get(name) {
-                    return names(s);
-                }
-                let sigs = lockfile
-                    .as_ref()
-                    .and_then(|l| laplace::docs::lookup(l, &cache_root, pkg, f).ok())
-                    .unwrap_or_default();
-                let n = names(&sigs);
-                packages.borrow_mut().insert(name.to_string(), sigs);
-                n
-            }
-        }
-    };
+    let functions = crate::functions::Functions::of(path, text);
     let masked = mask(text);
     hints(&masked, within, &|c: &Callee| {
-        let found = if c.tilde {
-            ["_lpdf", "_lpmf", "_log"]
-                .iter()
-                .map(|suffix| lookup(&format!("{}{suffix}", c.name)))
-                .find(|o| !o.is_empty())?
-                .into_iter()
-                .map(|mut o| {
-                    if !o.is_empty() {
-                        o.remove(0);
-                    }
-                    o
-                })
-                .collect()
-        } else {
-            lookup(c.name)
-        };
-        (!found.is_empty()).then_some(found)
+        let (found, variate) = functions.called(c);
+        let names: Vec<Vec<String>> = found
+            .iter()
+            .map(|s| {
+                let params = s.params.iter().skip(usize::from(variate));
+                params.map(|(n, _)| n.clone()).collect()
+            })
+            .collect();
+        (!names.is_empty()).then_some(names)
     })
 }
 
@@ -662,7 +711,7 @@ mod tests {
         let t: &[(&str, &[&str])] = &[
             ("skewed_lpdf", &["y", "loc", "scale"]),
             ("stats::mean_of", &["values", "weights"]),
-            ("./model.lapkernel::lik", &["design", "y", "beta"]),
+            ("./model.lapis::lik", &["design", "y", "beta"]),
         ];
         assert_eq!(
             shown("y ~ skewed(0, 2);", t),
@@ -673,7 +722,7 @@ mod tests {
             pairs(&[("values:", "v"), ("weights:", "w")])
         );
         assert_eq!(
-            shown("log_likelihood = ./model.lapkernel::lik(D, t, b);", t),
+            shown("log_likelihood = ./model.lapis::lik(D, t, b);", t),
             pairs(&[("design:", "D"), ("beta:", "b")])
         );
     }
@@ -689,6 +738,21 @@ mod tests {
         .map(|h| h.literal)
         .collect();
         assert_eq!(lit, [true, true, true, true, false]);
+    }
+
+    #[test]
+    fn an_unfinished_call_keeps_its_hints() {
+        // Two arguments of three: named as they will be, not left bare
+        // until the last one is written.
+        assert_eq!(
+            shown("normal_lpdf(q | 0)", &[NORMAL]),
+            pairs(&[("mu:", "0")])
+        );
+        // More arguments than any overload takes: nothing.
+        assert_eq!(shown("normal_lpdf(q | 0, 1, 2)", &[NORMAL]), vec![]);
+        // An exact overload wins over a longer one.
+        let t: &[(&str, &[&str])] = &[("f", &["only"]), ("f", &["first", "second"])];
+        assert_eq!(shown("f(0)", t), pairs(&[("only:", "0")]));
     }
 
     /// A target line naming a model package's function (JAX step 7), and
@@ -708,7 +772,7 @@ mod tests {
         )
         .unwrap();
         std::fs::write(
-            pkg.join("models/linear.lapkernel"),
+            pkg.join("models/linear.lapis"),
             "functions {\n  real coef_prior(vector coefs) { return normal_lpdf(coefs | 0, 10); }\n  \
              real lik(matrix design, vector obs, vector coefs) { return normal_lpdf(obs | design * coefs, 1); }\n}\n",
         )
@@ -716,7 +780,7 @@ mod tests {
         let dir = root.join("project");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
-            dir.join("local.lapkernel"),
+            dir.join("local.lapis"),
             "functions {\n  real noise(real level) { return -level; }\n}\n",
         )
         .unwrap();
@@ -735,15 +799,17 @@ mod tests {
         let src = "sampler s {\n  library { import regress }\n  target {\n    \
                    log_prior = regress::coef_prior(beta);\n    \
                    log_likelihood = regress::lik(X, y, beta);\n    \
-                   log_density = ./local.lapkernel::noise(0.5);\n  }\n}\n";
-        let got: Vec<(String, String)> =
-            sampler_hints(&dir.join("s.lapsampler"), src, 0..src.len(), &project)
-                .into_iter()
-                .map(|h| {
-                    let rest = &src[h.offset..];
-                    (h.label, rest[..rest.find([',', ')']).unwrap()].to_string())
-                })
-                .collect();
+                   log_density = ./local.lapis::noise(0.5);\n  }\n}\n";
+        let path = dir.join("s.lapsampler");
+        let functions =
+            Functions::in_project(crate::sampler::Language::Sampler, &path, src, project);
+        let got: Vec<(String, String)> = sampler_hints(&functions, src, 0..src.len())
+            .into_iter()
+            .map(|h| {
+                let rest = &src[h.offset..];
+                (h.label, rest[..rest.find([',', ')']).unwrap()].to_string())
+            })
+            .collect();
         assert_eq!(
             got,
             pairs(&[

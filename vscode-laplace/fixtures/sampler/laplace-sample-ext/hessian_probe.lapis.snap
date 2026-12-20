@@ -1,0 +1,96 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief A random walk that also evaluates the Hessian (extensions A2 fixture)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>// Two Hessian-vector calls per step, whose results do not change the walk:
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// for the n_hess__ accounting tests. hessian_vector is never cached, so the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// count is exactly 2 per step (log_density_hessian is: Q30).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel hessian_probe {
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^^^^^^^^^ source.lapis entity.name.type.kernel.lapis
+#                    ^^^ source.lapis
+>  tuning {
+#^^ source.lapis
+#  ^^^^^^ source.lapis keyword.control.block.lapis
+#        ^^^ source.lapis
+>    real<lower=0> eps = 0.5;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^^^ source.lapis constant.numeric.lapis
+#                           ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    (real a, vector[dim] hv) = hessian_vector(q, rep_vector(1, dim));
+#^^^^^ source.lapis
+#     ^^^^ source.lapis storage.type.lapis
+#         ^^^^ source.lapis
+#             ^^^^^^ source.lapis storage.type.lapis
+#                   ^ source.lapis
+#                    ^^^ source.lapis constant.language.context.lapis
+#                       ^^^^^^ source.lapis
+#                             ^ source.lapis keyword.operator.laplace
+#                              ^ source.lapis
+#                               ^^^^^^^^^^^^^^ source.lapis support.function.context.lapis
+#                                             ^ source.lapis
+#                                              ^ source.lapis constant.language.context.lapis
+#                                               ^^ source.lapis
+#                                                 ^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                           ^ source.lapis
+#                                                            ^ source.lapis constant.numeric.lapis
+#                                                             ^^ source.lapis
+#                                                               ^^^ source.lapis constant.language.context.lapis
+#                                                                  ^^^^ source.lapis
+>    (real b, vector[dim] hw) = hessian_vector(q, hv);
+#^^^^^ source.lapis
+#     ^^^^ source.lapis storage.type.lapis
+#         ^^^^ source.lapis
+#             ^^^^^^ source.lapis storage.type.lapis
+#                   ^ source.lapis
+#                    ^^^ source.lapis constant.language.context.lapis
+#                       ^^^^^^ source.lapis
+#                             ^ source.lapis keyword.operator.laplace
+#                              ^ source.lapis
+#                               ^^^^^^^^^^^^^^ source.lapis support.function.context.lapis
+#                                             ^ source.lapis
+#                                              ^ source.lapis constant.language.context.lapis
+#                                               ^^^^^^^ source.lapis
+>    propose(q + eps * std_normal_rng(dim), 0);
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^ source.lapis
+#            ^ source.lapis constant.language.context.lapis
+#             ^ source.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^^^^^ source.lapis
+#                    ^ source.lapis keyword.operator.laplace
+#                     ^ source.lapis
+#                      ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                    ^ source.lapis
+#                                     ^^^ source.lapis constant.language.context.lapis
+#                                        ^^^ source.lapis
+#                                           ^ source.lapis constant.numeric.lapis
+#                                            ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

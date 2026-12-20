@@ -80,17 +80,17 @@ pub fn general_completions(analysis: &Analysis, dialect: Dialect) -> Vec<Complet
 /// the project's lockfile and that package's installed `docs.json` sidecar.
 pub fn package_completions(
     lock: &Lockfile,
+    lockfile: Option<&Path>,
     cache_root: &Path,
     package: &str,
 ) -> Vec<CompletionItem> {
     let Some(locked) = lock.packages.iter().find(|p| p.name == package) else {
         return Vec::new();
     };
-    let docs_path = cache_root
-        .join(&locked.name)
-        .join(&locked.version)
-        .join("docs.json");
-    let Ok(text) = std::fs::read_to_string(&docs_path) else {
+    let Some(dir) = crate::workspace::package_dir(lockfile, cache_root, locked) else {
+        return Vec::new();
+    };
+    let Ok(text) = std::fs::read_to_string(dir.join("docs.json")) else {
         return Vec::new();
     };
     let Ok(docs) = serde_json::from_str::<PackageDocs>(&text) else {

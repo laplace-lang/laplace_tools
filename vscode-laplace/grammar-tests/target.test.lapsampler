@@ -15,10 +15,10 @@ sampler lr {
     parameters { vector<lower=0>[3] beta; }
 //  ^^^^^^^^^^ keyword.control.block.lapsampler
 //               ^^^^^^ storage.type.lapsampler
-    log_prior = ./model.lapkernel::prior(beta);
+    log_prior = ./model.lapis::prior(beta);
 //  ^^^^^^^^^ variable.other.property.density.lapsampler
-//              ^^^^^^^^^^^^^^^^^ string.unquoted.path.lapsampler
-//                                 ^^^^^ entity.name.function.lapsampler
+//              ^^^^^^^^^^^^^ string.unquoted.path.lapsampler
+//                             ^^^^^ entity.name.function.lapsampler
     log_likelihood = models::lik(X, y, beta);
 //  ^^^^^^^^^^^^^^ variable.other.property.density.lapsampler
 //                   ^^^^^^ entity.name.namespace.lapsampler

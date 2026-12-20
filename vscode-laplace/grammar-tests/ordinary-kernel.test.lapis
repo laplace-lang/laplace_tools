@@ -1,0 +1,23 @@
+// SYNTAX TEST "source.lapis" "population names are plain identifiers in an ordinary kernel"
+kernel plain {
+  step {
+    vector[dim] others = q;
+//              ^^^^^^ - constant.language.context.population.lapis
+    real others_lp = lp;
+//       ^^^^^^^^^ - constant.language.context.population.lapis
+    int n_others = dim;
+//      ^^^^^^^^ - constant.language.context.population.lapis
+    real shared_archive = 1;
+//       ^^^^^^^^^^^^^^ - constant.language.context.population.lapis
+    int n_shared_archive = 2;
+//      ^^^^^^^^^^^^^^^^ - constant.language.context.population.lapis
+    real uses = 1;
+//       ^^^^ - storage.modifier.uses.lapis
+    real population = 2;
+//       ^^^^^^^^^^ - storage.modifier.population.lapis
+    real array = 3;
+//       ^^^^^ - storage.type.lapis
+    propose(others, 0);
+//          ^^^^^^ - constant.language.context.population.lapis
+  }
+}

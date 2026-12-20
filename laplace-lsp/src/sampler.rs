@@ -1,4 +1,4 @@
-//! Diagnostics for the sampler files, `.lapkernel` and `.lapsampler`.
+//! Diagnostics for the sampler files, `.lapis` and `.lapsampler`.
 //!
 //! Nothing is checked here: every diagnostic comes from
 //! `laplace_sampler_syntax::editor`, the same code `laplace sampler check`
@@ -12,7 +12,7 @@
 //!   line counts twice.
 //! - **Ranges.** The checker reports where a problem starts, a point. The
 //!   range here is the token at that point: an identifier (with `pkg::name`
-//!   and a leading `@`), a number, a `.lapkernel` path, or else one
+//!   and a leading `@`), a number, a `.lapis` path, or else one
 //!   character.
 //! - **Related information.** When a `.lapsampler` names a kernel file that
 //!   does not check, the message lists that file's own diagnostics on
@@ -33,6 +33,7 @@ use crate::workspace;
 
 pub mod cursor;
 pub mod features;
+pub mod functions;
 pub mod model;
 
 /// The `source` shown with each diagnostic.
@@ -40,7 +41,7 @@ pub const SOURCE: &str = "laplace sampler";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Language {
-    /// A `.lapkernel` kernel.
+    /// A `.lapis` kernel.
     Kernel,
     /// A `.lapsampler` sampler.
     Sampler,
@@ -48,11 +49,11 @@ pub enum Language {
 
 impl Language {
     pub fn for_path(path: &Path) -> Option<Language> {
-        match path.extension().and_then(|e| e.to_str()) {
-            Some("lapkernel") => Some(Language::Kernel),
-            Some("lapsampler") => Some(Language::Sampler),
-            _ => None,
+        // `.lapis`, and `.lapkernel`, its name before laplace 0.7.
+        if laplace::package::is_lapis_path(path) {
+            return Some(Language::Kernel);
         }
+        (path.extension()? == "lapsampler").then_some(Language::Sampler)
     }
 
     /// `None` for everything else, `.laplace` and `.laplacelib` included,
@@ -82,7 +83,7 @@ pub fn project_for(dir: &Path) -> Project {
 pub fn diagnostics(language: Language, path: &Path, text: &str) -> Vec<Diagnostic> {
     let shown = path.display().to_string();
     let found = match language {
-        Language::Kernel => editor::check_lapkernel(&shown, text, None),
+        Language::Kernel => editor::check_lapis(&shown, text, None),
         Language::Sampler => {
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             editor::check_lapsampler(&shown, text, dir, &project_for(dir))

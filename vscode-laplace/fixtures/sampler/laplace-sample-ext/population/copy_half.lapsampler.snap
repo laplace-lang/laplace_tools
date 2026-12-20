@@ -1,5 +1,5 @@
->// Extensions C2: the split-half order probe (see copy_half.lapkernel).
-#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
+>// Extensions C2: the split-half order probe (see copy_half.lapis).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapsampler comment.line.double-slash.lapsampler
 >sampler copy_half {
 #^^^^^^^ source.lapsampler keyword.control.block.sampler.lapsampler
 #       ^ source.lapsampler
@@ -9,13 +9,13 @@
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
->    rest : ./copy_half.lapkernel
+>    rest : ./copy_half.lapis
 #^^^^ source.lapsampler
 #    ^^^^ source.lapsampler keyword.other.rest.lapsampler
 #        ^ source.lapsampler
 #         ^ source.lapsampler punctuation.separator.key-value.lapsampler
 #          ^ source.lapsampler
-#           ^^^^^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#           ^^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
 >  }
 #^^^^ source.lapsampler
 >  population { size = 8; }

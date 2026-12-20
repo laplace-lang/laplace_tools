@@ -54,25 +54,25 @@
 #                               ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler punctuation.terminator.statement.lapsampler
 #                                ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler
 #                                 ^ source.lapsampler meta.block.target.lapsampler meta.block.target-parameters.lapsampler punctuation.section.block.end.lapsampler
->    log_density = ./model.lapkernel::posterior(X, y, beta);
+>    log_density = ./model.lapis::posterior(X, y, beta);
 #^^^^ source.lapsampler meta.block.target.lapsampler
 #    ^^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler variable.other.property.density.lapsampler
 #               ^ source.lapsampler meta.block.target.lapsampler
 #                ^ source.lapsampler meta.block.target.lapsampler keyword.operator.assignment.lapsampler
 #                 ^ source.lapsampler meta.block.target.lapsampler
-#                  ^^^^^^^^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler string.unquoted.path.lapsampler
-#                                   ^^ source.lapsampler meta.block.target.lapsampler punctuation.accessor.double-colon.lapsampler
-#                                     ^^^^^^^^^ source.lapsampler meta.block.target.lapsampler entity.name.function.lapsampler
-#                                              ^^ source.lapsampler meta.block.target.lapsampler
-#                                                ^ source.lapsampler meta.block.target.lapsampler punctuation.separator.comma.lapsampler
-#                                                 ^^ source.lapsampler meta.block.target.lapsampler
-#                                                   ^ source.lapsampler meta.block.target.lapsampler punctuation.separator.comma.lapsampler
-#                                                    ^^^^^^ source.lapsampler meta.block.target.lapsampler
-#                                                          ^ source.lapsampler meta.block.target.lapsampler punctuation.terminator.statement.lapsampler
+#                  ^^^^^^^^^^^^^ source.lapsampler meta.block.target.lapsampler string.unquoted.path.lapsampler
+#                               ^^ source.lapsampler meta.block.target.lapsampler punctuation.accessor.double-colon.lapsampler
+#                                 ^^^^^^^^^ source.lapsampler meta.block.target.lapsampler entity.name.function.lapsampler
+#                                          ^^ source.lapsampler meta.block.target.lapsampler
+#                                            ^ source.lapsampler meta.block.target.lapsampler punctuation.separator.comma.lapsampler
+#                                             ^^ source.lapsampler meta.block.target.lapsampler
+#                                               ^ source.lapsampler meta.block.target.lapsampler punctuation.separator.comma.lapsampler
+#                                                ^^^^^^ source.lapsampler meta.block.target.lapsampler
+#                                                      ^ source.lapsampler meta.block.target.lapsampler punctuation.terminator.statement.lapsampler
 >  }
 #^^ source.lapsampler meta.block.target.lapsampler
 #  ^ source.lapsampler meta.block.target.lapsampler punctuation.section.block.end.lapsampler
->  kernel { rest : ./mala.lapkernel; }
+>  kernel { rest : ./mala.lapis; }
 #^^ source.lapsampler
 #  ^^^^^^ source.lapsampler keyword.control.block.lapsampler
 #        ^^^ source.lapsampler
@@ -80,9 +80,9 @@
 #               ^ source.lapsampler
 #                ^ source.lapsampler punctuation.separator.key-value.lapsampler
 #                 ^ source.lapsampler
-#                  ^^^^^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
-#                                  ^ source.lapsampler punctuation.terminator.statement.lapsampler
-#                                   ^^^ source.lapsampler
+#                  ^^^^^^^^^^^^ source.lapsampler string.unquoted.path.lapsampler
+#                              ^ source.lapsampler punctuation.terminator.statement.lapsampler
+#                               ^^^ source.lapsampler
 >}
 #^^ source.lapsampler
 >

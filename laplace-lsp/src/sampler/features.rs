@@ -1,4 +1,4 @@
-//! Hover, completion, go-to-definition and signature help for `.lapkernel`
+//! Hover, completion, go-to-definition and signature help for `.lapis`
 //! and `.lapsampler` (Phase 3). What is shown comes from the editor API,
 //! from the tables the checker uses: `builtins()`, `combinators()` and
 //! `kernel_index()`. This module finds what is under the cursor
@@ -34,6 +34,7 @@ use laplace_sampler_syntax::symbols::{init_items, init_settings, sampler_setting
 use laplace_sampler_syntax::builtin_kernels::BuiltIn;
 
 use super::cursor::{self, Token, TokenKind};
+use super::functions::Functions;
 use super::model::Model;
 use super::{project_for, Language};
 
@@ -47,7 +48,7 @@ pub struct Index {
 impl Index {
     /// The index for a `.lapsampler` at `path`, in its project
     /// ([`project_for`]). Reads laplace.lock, the installed packages and
-    /// the project's `.lapkernel` files: call it off the async executor.
+    /// the project's `.lapis` files: call it off the async executor.
     pub fn for_document(path: &Path) -> Index {
         let dir = path.parent().unwrap_or_else(|| Path::new("."));
         Index::load(dir, &project_for(dir))
@@ -243,7 +244,7 @@ fn batches_header_markdown() -> String {
         .collect();
     format!(
         "{}\n\n{BATCHES_DOC}\n\n{}",
-        fenced("lapkernel", &["kernel <name> : jax uses batches { ... }"]),
+        fenced("lapis", &["kernel <name> : jax uses batches { ... }"]),
         names.join("\n")
     )
 }
@@ -255,7 +256,7 @@ fn population_header_markdown() -> String {
         .collect();
     format!(
         "{}\n\n{POPULATION_DOC}\n\n{}",
-        fenced("lapkernel", &["kernel <name> uses population { ... }"]),
+        fenced("lapis", &["kernel <name> uses population { ... }"]),
         names.join("\n")
     )
 }
@@ -466,7 +467,7 @@ fn adapt_markdown() -> String {
 }
 
 fn adapt_tag_markdown(t: &AdaptTag) -> String {
-    format!("{}\n\n{}", fenced("lapkernel", &[t.signature]), t.doc)
+    format!("{}\n\n{}", fenced("lapis", &[t.signature]), t.doc)
 }
 
 fn sampler_hover(masked: &str, token: &Token, index: &Index) -> Option<String> {
@@ -558,7 +559,7 @@ fn fenced(language: &str, lines: &[&str]) -> String {
 }
 
 pub fn builtin_markdown(b: &Builtin) -> String {
-    let mut md = fenced("lapkernel", b.signatures);
+    let mut md = fenced("lapis", b.signatures);
     md += &format!("\n\n{}", b.doc);
     if b.rng != "none" {
         md += &format!("\n\n*Random numbers:* {}", b.rng);
@@ -612,7 +613,7 @@ fn setting_markdown(k: &KernelEntry, s: &KernelSetting) -> String {
         (None, Some(v)) => format!("{} = {v}", s.name),
         (None, None) => s.name.clone(),
     };
-    let mut md = fenced("lapkernel", &[&decl]);
+    let mut md = fenced("lapis", &[&decl]);
     if let Some(a) = &s.adapt {
         md += &format!("\n\n`{a}`");
     }
@@ -627,9 +628,9 @@ fn setting_markdown(k: &KernelEntry, s: &KernelSetting) -> String {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemKind {
-    /// A `.lapkernel` context value.
+    /// A `.lapis` context value.
     Value,
-    /// A `.lapkernel` function, or a `.lapsampler` kernel.
+    /// A `.lapis` function, or a `.lapsampler` kernel.
     Function,
     /// A terminal, a combinator, `block` or `rest`.
     Keyword,
@@ -1608,10 +1609,15 @@ fn optimize_signature(masked: &str, offset: usize) -> Option<Signature> {
     })
 }
 
-/// Signature help in a `.lapkernel`: the overloads of the built-in (or, in
-/// a `uses population` kernel, population) function whose call is open at
-/// `offset`, and which overload fits the arguments written so far.
-pub fn kernel_signature_help(text: &str, offset: usize) -> Option<(Vec<Signature>, usize, usize)> {
+/// Signature help in a Lapis file: the overloads of the function whose
+/// call is open at `offset` (the file's own, its package's or an
+/// import's, else a built-in, with the context functions where they are
+/// defined), and which overload fits the arguments written so far.
+pub fn kernel_signature_help(
+    functions: &Functions,
+    text: &str,
+    offset: usize,
+) -> Option<(Vec<Signature>, usize, usize)> {
     if cursor::in_comment(text, offset) {
         return None;
     }
@@ -1619,55 +1625,76 @@ pub fn kernel_signature_help(text: &str, offset: usize) -> Option<(Vec<Signature
     if in_string(&masked, offset) {
         return None;
     }
-    let call = cursor::enclosing_call(&masked, 0, offset)?;
-    // The callee token may carry an operator before the name (`a*select`).
-    let name = call
-        .callee
-        .text
-        .rsplit(|c: char| !is_ident_char(c))
-        .next()
-        .unwrap_or_default();
-    let b = builtins()
+    let masked = crate::inlay::mask(text);
+    let call = crate::inlay::open_call(&masked, offset)?;
+    let name = call.callee.name;
+    let own = functions.named(name);
+    let labels: Vec<(String, Option<String>)> = if own.is_empty() {
+        let b = builtin(name)
+            .or_else(|| {
+                in_population_kernel(&masked, offset)
+                    .then(|| population_builtin(name))
+                    .flatten()
+            })
+            .or_else(|| {
+                in_batch_kernel(&masked, offset)
+                    .then(|| batch_builtin(name))
+                    .flatten()
+            })?;
+        if b.kind == BuiltinKind::Value {
+            return None;
+        }
+        let doc = |_: &&str| Some(b.doc.to_string());
+        b.signatures
+            .iter()
+            .map(|s| (s.to_string(), doc(s)))
+            .collect()
+    } else {
+        own.into_iter().map(|f| (f.signature, f.doc)).collect()
+    };
+    Some(overloads(labels, call.arg))
+}
+
+/// `labels` (signature, documentation) as signature help for argument
+/// `arg`: the first overload that takes as many is shown first.
+fn overloads(labels: Vec<(String, Option<String>)>, arg: usize) -> (Vec<Signature>, usize, usize) {
+    let signatures: Vec<Signature> = labels
         .into_iter()
-        .find(|b| b.name == name)
-        .or_else(|| {
-            in_population_kernel(&masked, offset)
-                .then(|| population_builtin(name))
-                .flatten()
-        })
-        .or_else(|| {
-            in_batch_kernel(&masked, offset)
-                .then(|| batch_builtin(name))
-                .flatten()
-        })?;
-    if b.kind == BuiltinKind::Value {
-        return None;
-    }
-    let signatures: Vec<Signature> = b
-        .signatures
-        .iter()
-        .map(|sig| {
-            let open = sig
-                .find(&format!("{name}("))
-                .map_or_else(|| sig.find('(').unwrap_or(sig.len()), |i| i + name.len());
-            let parameters: Vec<(Range<usize>, Option<String>)> = label_parameters_from(sig, open)
-                .into_iter()
-                .map(|r| (r, None))
-                .collect();
-            let active = call.arg.min(parameters.len().saturating_sub(1));
+        .map(|(label, documentation)| {
+            let parameters: Vec<(Range<usize>, Option<String>)> =
+                crate::inlay::parameter_ranges(&label)
+                    .into_iter()
+                    .map(|r| (r, None))
+                    .collect();
             Signature {
-                label: sig.to_string(),
-                documentation: Some(b.doc.to_string()),
+                label,
+                documentation,
+                active: Some(arg.min(parameters.len().saturating_sub(1))),
                 parameters,
-                active: Some(active),
             }
         })
         .collect();
-    let active_signature = signatures
+    let first = signatures
         .iter()
-        .position(|s| s.parameters.len() > call.arg)
+        .position(|s| s.parameters.len() > arg)
         .unwrap_or(0);
-    Some((signatures, active_signature, call.arg))
+    (signatures, first, arg)
+}
+
+/// Signature help on a target's density line: the function it names.
+pub fn target_signature_help(
+    functions: &Functions,
+    text: &str,
+    offset: usize,
+) -> Option<(Vec<Signature>, usize, usize)> {
+    if cursor::in_comment(text, offset) {
+        return None;
+    }
+    let masked = crate::inlay::mask(text);
+    let call = crate::inlay::open_call(&masked, offset)?;
+    let found = functions.named(call.callee.name);
+    let labels: Vec<_> = found.into_iter().map(|f| (f.signature, f.doc)).collect();
+    (!labels.is_empty()).then(|| overloads(labels, call.arg))
 }
 
 // ---- go-to-definition --------------------------------------------------------
@@ -1675,11 +1702,11 @@ pub fn kernel_signature_help(text: &str, offset: usize) -> Option<(Vec<Signature
 /// Where a kernel reference is defined.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Definition {
-    /// A `.lapkernel`, and the byte range of the kernel's name in it.
+    /// A `.lapis`, and the byte range of the kernel's name in it.
     File(PathBuf, Range<usize>),
     /// A built-in kernel, implemented in Rust (`BuiltIn::source()`).
     BuiltIn(BuiltIn),
-    /// `sgld` or `sghmc`: a built-in written as a `.lapkernel`
+    /// `sgld` or `sghmc`: a built-in written as a `.lapis`
     /// (`builtin_kernels::JAX_KERNELS`), opened as that source.
     JaxBuiltIn(&'static str),
 }
@@ -1730,7 +1757,7 @@ fn jax_kernel_name(name: &str) -> Option<&'static str> {
         .map(|(n, _)| *n)
 }
 
-/// A JAX built-in kernel's `.lapkernel` source as a file to open, written
+/// A JAX built-in kernel's `.lapis` source as a file to open, written
 /// as [`builtin_source_file`] writes a Rust one, with the range of the
 /// kernel's name in it.
 pub fn jax_builtin_source_file(
@@ -1741,7 +1768,7 @@ pub fn jax_builtin_source_file(
         .iter()
         .find(|(n, _)| *n == name)
         .ok_or_else(|| std::io::Error::other(format!("no JAX built-in kernel {name}")))?;
-    let file = cached_source(cache, &format!("{name}.lapkernel"), source)?;
+    let file = cached_source(cache, &format!("{name}.lapis"), source)?;
     Ok((file, kernel_name_range(source)))
 }
 

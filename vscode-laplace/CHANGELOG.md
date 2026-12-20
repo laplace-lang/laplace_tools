@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased (for laplace 0.7)
+
+### Changed: the kernel language is Lapis
+
+- `.lapis` files (language id `lapis`, grammar `source.lapis`), with the
+  Laplace icon. `.lapkernel` files open as Lapis too, until laplace 1.0.
+  Settings written for the old id, `"[lapkernel]"`, need renaming.
+- Snippets write `.lapis` paths, as `laplace new kernel` does.
+
+### Added
+
+- Signature help, hover and go-to-definition for your own functions, and
+  signature help for `pkg::func`, in `.laplace`, `.laplacelib` and
+  `.laplacetest` files; the same for functions in Lapis files (from the
+  server; see its changelog, also for the parameter-name hint fixes).
+- Highlighting for laplace 0.7: `library { import pkg }`, `pkg::f` and
+  `pub` in Lapis; `A'`, `\`, `%/%`, `.^`, `? :`; `array[N] T`; the
+  `batch_*` functions, `ordered_logistic_lpmf`, `dirichlet_lpdf` and
+  `lkj_corr_cholesky_lpdf`; and in a sampler's target `simplex`, `ordered`,
+  `positive_ordered`, `cholesky_factor_corr`, `offset` and `multiplier`.
+
 ## 0.6.0 (unreleased)
 
 For laplace 0.6 (posterior quantities) and 0.5 (the JAX backend). Needs

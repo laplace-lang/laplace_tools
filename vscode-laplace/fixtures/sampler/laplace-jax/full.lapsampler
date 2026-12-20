@@ -3,7 +3,7 @@ sampler full {
   target {
     data { int<lower=1> N; int<lower=1> D; matrix[N, D] X; vector[N] y; }
     parameters { vector[D] beta; }
-    log_density = ./model.lapkernel::posterior(X, y, beta);
+    log_density = ./model.lapis::posterior(X, y, beta);
   }
-  kernel { rest : ./mala.lapkernel; }
+  kernel { rest : ./mala.lapis; }
 }

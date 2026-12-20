@@ -1,8 +1,8 @@
 //! The `tower-lsp` `LanguageServer` implementation: document store,
 //! debounced diagnostics, semantic tokens, completion, hover, and
 //! go-to-definition, all built on top of `analysis`/`diagnostics`/
-//! `completion`/`workspace`. `.lapkernel` and `.lapsampler` documents get
-//! diagnostics only (`sampler`); the other requests answer nothing for them.
+//! `completion`/`functions`/`workspace`. `.lapis` and `.lapsampler`
+//! documents go to `sampler`.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,10 +18,11 @@ use crate::analysis::{self, TOKEN_TYPES};
 use crate::completion;
 use crate::diagnostics;
 use crate::dialect::Dialect;
+use crate::functions;
 use crate::hover;
 use crate::inlay;
 use crate::position;
-use crate::sampler::{self, features, model, Language};
+use crate::sampler::{self, features, functions::Functions, model, Language};
 use crate::stanc;
 use crate::testfile;
 use crate::workspace;
@@ -30,7 +31,7 @@ use crate::workspace;
 /// fast typist doesn't trigger a full codegen pass per keystroke.
 const DIAGNOSTICS_DEBOUNCE: Duration = Duration::from_millis(350);
 
-/// The same for `.lapkernel`/`.lapsampler`: their check is a parse and a
+/// The same for `.lapis`/`.lapsampler`: their check is a parse and a
 /// type check in process, with no codegen and no `stanc`, so it can run
 /// sooner.
 const SAMPLER_DIAGNOSTICS_DEBOUNCE: Duration = Duration::from_millis(200);
@@ -169,9 +170,8 @@ impl LanguageServer for Backend {
                     ..Default::default()
                 }),
                 hover_provider: Some(HoverProviderCapability::Simple(true)),
-                // Sampler files only: combinators and kernel calls.
                 signature_help_provider: Some(SignatureHelpOptions {
-                    trigger_characters: Some(vec!["(".to_string(), ",".to_string()]),
+                    trigger_characters: Some(["(", ",", "|"].map(String::from).to_vec()),
                     retrigger_characters: None,
                     work_done_progress_options: Default::default(),
                 }),
@@ -290,10 +290,13 @@ impl LanguageServer for Backend {
             }
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             let cache_root = workspace::default_cache_root();
-            let lock = workspace::find_lockfile(dir)
-                .and_then(|p| laplace::resolve::lockfile::read_lockfile(&p).ok())
+            let lockfile = workspace::find_lockfile(dir);
+            let lock = lockfile
+                .as_ref()
+                .and_then(|p| laplace::resolve::lockfile::read_lockfile(p).ok())
                 .unwrap_or_default();
-            let items = completion::package_completions(&lock, &cache_root, &package);
+            let items =
+                completion::package_completions(&lock, lockfile.as_deref(), &cache_root, &package);
             return Ok(Some(CompletionResponse::Array(items)));
         }
 
@@ -345,7 +348,13 @@ impl LanguageServer for Backend {
             .iter()
             .find(|c| c.range.contains(&offset))
         else {
-            return Ok(None);
+            let path = uri.to_file_path().ok();
+            return Ok(functions::own_hover(path.as_deref(), &text, offset).map(
+                |(range, value)| Hover {
+                    range: Some(lsp_range(&text, range)),
+                    ..markdown_hover(value)
+                },
+            ));
         };
         if let Some(path) = &test_path {
             if let Some(rendered) = testfile::own_package_hover(path, &call.package, &call.func) {
@@ -376,20 +385,38 @@ impl LanguageServer for Backend {
 
     async fn signature_help(&self, params: SignatureHelpParams) -> Result<Option<SignatureHelp>> {
         let uri = params.text_document_position_params.text_document.uri;
-        let language = Language::for_uri(&uri);
-        if language.is_none() {
-            return Ok(None);
-        }
         let position = params.text_document_position_params.position;
         let Some(text) = self.documents.get(&uri).map(|entry| entry.clone()) else {
             return Ok(None);
         };
-        if language == Some(Language::Kernel) {
+        let index = match Language::for_uri(&uri) {
+            Some(Language::Sampler) => sampler_index(&uri, Language::Sampler).await,
+            _ => None,
+        };
+        // Reads the package's files.
+        Ok(tokio::task::spawn_blocking(move || {
             let offset = position::position_to_offset(&text, position);
-            return Ok(features::kernel_signature_help(&text, offset)
-                .map(|(sigs, active, arg)| signature_help_of(sigs, active, Some(arg))));
-        }
-        Ok(sampler_signature_help(&uri, text, position).await)
+            let path = uri.to_file_path().ok();
+            let found = match Language::for_uri(&uri) {
+                None => functions::signature_help(path.as_deref(), &text, offset),
+                Some(Language::Kernel) => {
+                    let f = Functions::new(Language::Kernel, path.as_deref()?, &text);
+                    features::kernel_signature_help(&f, &text, offset)
+                }
+                Some(Language::Sampler) => {
+                    if let Some(sig) = features::signature_help(&text, offset, index.as_deref()?) {
+                        let active = sig.active;
+                        return Some(signature_help_of(vec![sig], 0, active));
+                    }
+                    let f = Functions::new(Language::Sampler, path.as_deref()?, &text);
+                    features::target_signature_help(&f, &text, offset)
+                }
+            };
+            found.map(|(sigs, active, arg)| signature_help_of(sigs, active, Some(arg)))
+        })
+        .await
+        .ok()
+        .flatten())
     }
 
     async fn goto_definition(
@@ -414,7 +441,10 @@ impl LanguageServer for Backend {
             .iter()
             .find(|c| c.range.contains(&offset))
         else {
-            return Ok(None);
+            let path = uri.to_file_path().ok();
+            return Ok(functions::own_definition(path.as_deref(), &text, offset)
+                .and_then(|found| function_location(&uri, found))
+                .map(GotoDefinitionResponse::Scalar));
         };
 
         let Ok(path) = uri.to_file_path() else {
@@ -437,9 +467,18 @@ impl LanguageServer for Backend {
                 let Some(locked) = lock.packages.iter().find(|p| p.name == call.package) else {
                     return Ok(None);
                 };
-                workspace::default_cache_root()
-                    .join(&locked.name)
-                    .join(&locked.version)
+                // A path dependency's own files, the ones to edit, not the
+                // copy a build reads.
+                let own = laplace::resolve::path::parse_path_source(&locked.source)
+                    .and_then(|relative| Some(lockfile_path.parent()?.join(relative)))
+                    .and_then(|dir| dir.canonicalize().ok());
+                let Some(dir) = own.or_else(|| {
+                    let cache_root = workspace::default_cache_root();
+                    workspace::package_dir(Some(&lockfile_path), &cache_root, locked)
+                }) else {
+                    return Ok(None);
+                };
+                dir
             }
         };
 
@@ -483,18 +522,14 @@ impl LanguageServer for Backend {
             let within = position::position_to_offset(&text, range.start)
                 ..position::position_to_offset(&text, range.end);
             let found = match (language, &path) {
-                (Some(Language::Kernel), _) => {
-                    let label = path.as_ref().map_or_else(
-                        || "untitled.lapkernel".to_string(),
-                        |p| p.display().to_string(),
-                    );
-                    inlay::kernel_hints(&label, &text, within)
+                (Some(language), Some(p)) => {
+                    let functions = Functions::new(language, p, &text);
+                    match language {
+                        Language::Kernel => inlay::kernel_hints(&functions, &text, within),
+                        Language::Sampler => inlay::sampler_hints(&functions, &text, within),
+                    }
                 }
-                (Some(Language::Sampler), Some(p)) => {
-                    let dir = p.parent().unwrap_or_else(|| Path::new("."));
-                    inlay::sampler_hints(p, &text, within, &sampler::project_for(dir))
-                }
-                (Some(Language::Sampler), None) => vec![],
+                (Some(_), None) => vec![],
                 (None, _) => inlay::laplace_hints(path.as_deref(), &text, within),
             };
             let starts = position::line_starts(&text);
@@ -540,6 +575,20 @@ impl LanguageServer for Backend {
     }
 }
 
+/// A function's definition, in the document `uri` or another file.
+fn function_location(
+    uri: &Url,
+    (file, source, range): (Option<std::path::PathBuf>, String, std::ops::Range<usize>),
+) -> Option<Location> {
+    Some(Location {
+        uri: match file {
+            Some(file) => Url::from_file_path(file).ok()?,
+            None => uri.clone(),
+        },
+        range: lsp_range(&source, range),
+    })
+}
+
 fn markdown_hover(value: String) -> Hover {
     Hover {
         contents: HoverContents::Markup(MarkupContent {
@@ -573,14 +622,14 @@ fn package_prefix(prefix: &str) -> Option<String> {
 }
 
 /// How long a kernel index is reused. Building one scans the project for
-/// `.lapkernel` files: milliseconds in a project, but up to a second for a
+/// `.lapis` files: milliseconds in a project, but up to a second for a
 /// sampler with no laplace.lock in a large directory (Q9), and completion
 /// asks on every keystroke.
 const INDEX_TTL: Duration = Duration::from_secs(10);
 
 type IndexCache = DashMap<std::path::PathBuf, (std::time::Instant, Arc<features::Index>)>;
 
-/// Kernel indexes by sampler directory. Cleared when a `.lapkernel` is
+/// Kernel indexes by sampler directory. Cleared when a `.lapis` is
 /// saved, so a new or edited kernel shows at once.
 fn index_cache() -> &'static IndexCache {
     static CACHE: std::sync::OnceLock<IndexCache> = std::sync::OnceLock::new();
@@ -588,7 +637,7 @@ fn index_cache() -> &'static IndexCache {
 }
 
 /// The kernel index for a `.lapsampler` (read from disk off the async
-/// executor, then reused for [`INDEX_TTL`]). `None` for a `.lapkernel`,
+/// executor, then reused for [`INDEX_TTL`]). `None` for a `.lapis`,
 /// which needs none.
 async fn sampler_index(uri: &Url, language: Language) -> Option<Arc<features::Index>> {
     if language != Language::Sampler {
@@ -626,7 +675,10 @@ async fn sampler_hover(
 ) -> Option<Hover> {
     let offset = position::position_to_offset(&text, position);
     let index = sampler_index(uri, language).await;
-    let (range, markdown) = features::hover(language, &text, offset, index.as_deref())?;
+    let path = uri.to_file_path().ok()?;
+    let functions = Functions::new(language, &path, &text);
+    let (range, markdown) = sampler::functions::hover(&functions, offset)
+        .or_else(|| features::hover(language, &text, offset, index.as_deref()))?;
     Some(Hover {
         contents: HoverContents::Markup(MarkupContent {
             kind: MarkupKind::Markdown,
@@ -655,7 +707,22 @@ async fn sampler_completion(
         }
         _ => None,
     };
-    features::completion(language, &text, offset, index.as_deref(), model.as_ref())
+    // After `source::`, that source's functions: in a Lapis file, and on a
+    // target's density lines.
+    let functions = uri.to_file_path().ok().and_then(|path| {
+        let in_kernel_line = language == Language::Sampler
+            && sampler::cursor::sections(&sampler::cursor::mask_comments(&text), offset)
+                .get(1)
+                .is_none_or(|s| s != "target");
+        if in_kernel_line || sampler::cursor::in_comment(&text, offset) {
+            return None;
+        }
+        sampler::functions::completions(&Functions::new(language, &path, &text), offset)
+    });
+    functions
+        .unwrap_or_else(|| {
+            features::completion(language, &text, offset, index.as_deref(), model.as_ref())
+        })
         .into_iter()
         .map(|item| CompletionItem {
             label: item.label.clone(),
@@ -702,6 +769,11 @@ async fn sampler_definition(
     position: Position,
 ) -> Option<Location> {
     let offset = position::position_to_offset(&text, position);
+    let path = uri.to_file_path().ok()?;
+    let found = sampler::functions::definition(&Functions::new(language, &path, &text), offset);
+    if let Some(found) = found {
+        return function_location(uri, found);
+    }
     let index = sampler_index(uri, language).await?;
     tokio::task::spawn_blocking(move || {
         let (file, range) = match features::definition(&text, offset, &index)? {
@@ -723,18 +795,6 @@ async fn sampler_definition(
     .await
     .ok()
     .flatten()
-}
-
-async fn sampler_signature_help(
-    uri: &Url,
-    text: String,
-    position: Position,
-) -> Option<SignatureHelp> {
-    let offset = position::position_to_offset(&text, position);
-    let index = sampler_index(uri, Language::Sampler).await?;
-    let sig = features::signature_help(&text, offset, &index)?;
-    let active = sig.active;
-    Some(signature_help_of(vec![sig], 0, active))
 }
 
 /// LSP signature help for `signatures`, `active` being the one shown first.

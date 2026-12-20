@@ -1,0 +1,312 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief Every extension token in one population kernel (grammar coverage)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param scale Jump multiplier, adapted toward a reported statistic
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>functions {
+#^^^^^^^^^ source.lapis keyword.control.block.lapis
+#         ^^^ source.lapis
+>  // A5: a shared function, also callable from other kernels in this folder.
+#^^ source.lapis
+#  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>  real jitter(real s) {
+#^^ source.lapis
+#  ^^^^ source.lapis storage.type.lapis
+#      ^ source.lapis
+#       ^^^^^^ source.lapis entity.name.function.laplace
+#             ^ source.lapis
+#              ^^^^ source.lapis storage.type.lapis
+#                  ^^^^^^ source.lapis
+>    return half(s) * 1e-3;
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^ source.lapis
+#           ^^^^ source.lapis entity.name.function.laplace
+#               ^^^^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^ source.lapis
+#                     ^^^^ source.lapis constant.numeric.lapis
+#                         ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>kernel population_ext uses population {
+#^^^^^^ source.lapis meta.kernel.population.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis meta.kernel.population.lapis
+#       ^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis entity.name.type.kernel.lapis
+#                     ^ source.lapis meta.kernel.population.lapis
+#                      ^^^^ source.lapis meta.kernel.population.lapis storage.modifier.uses.lapis
+#                          ^ source.lapis meta.kernel.population.lapis
+#                           ^^^^^^^^^^ source.lapis meta.kernel.population.lapis storage.modifier.population.lapis
+#                                     ^ source.lapis meta.kernel.population.lapis
+#                                      ^ source.lapis meta.kernel.population.lapis punctuation.section.block.begin.lapis
+>  tuning {
+#^^ source.lapis meta.kernel.population.lapis
+#  ^^^^^^ source.lapis meta.kernel.population.lapis keyword.control.block.lapis
+#        ^ source.lapis meta.kernel.population.lapis
+#         ^ source.lapis meta.kernel.population.lapis
+>    real<lower=0> scale = 1 @adapt(step_size, stat = "jump_accept", target = 0.25, increases = false, gain = 0.5);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#        ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis meta.kernel.population.lapis storage.modifier.bound.lapis
+#              ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#               ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                 ^^^^^^^ source.lapis meta.kernel.population.lapis
+#                        ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                         ^ source.lapis meta.kernel.population.lapis
+#                          ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                           ^ source.lapis meta.kernel.population.lapis
+#                            ^^^^^^ source.lapis meta.kernel.population.lapis storage.type.annotation.adapt.lapis
+#                                  ^ source.lapis meta.kernel.population.lapis punctuation.definition.annotation.begin.lapis
+#                                   ^^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.adapt-kind.lapis
+#                                            ^^ source.lapis meta.kernel.population.lapis
+#                                              ^^^^ source.lapis meta.kernel.population.lapis variable.parameter.adapt.lapis
+#                                                  ^ source.lapis meta.kernel.population.lapis
+#                                                   ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                    ^ source.lapis meta.kernel.population.lapis
+#                                                     ^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis string.quoted.double.lapis
+#                                                                  ^^ source.lapis meta.kernel.population.lapis
+#                                                                    ^^^^^^ source.lapis meta.kernel.population.lapis variable.parameter.adapt.lapis
+#                                                                          ^ source.lapis meta.kernel.population.lapis
+#                                                                           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                                            ^ source.lapis meta.kernel.population.lapis
+#                                                                             ^^^^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                                                                 ^^ source.lapis meta.kernel.population.lapis
+#                                                                                   ^^^^^^^^^ source.lapis meta.kernel.population.lapis variable.parameter.adapt.lapis
+#                                                                                            ^ source.lapis meta.kernel.population.lapis
+#                                                                                             ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                                                              ^ source.lapis meta.kernel.population.lapis
+#                                                                                               ^^^^^ source.lapis meta.kernel.population.lapis constant.language.boolean.lapis
+#                                                                                                    ^^ source.lapis meta.kernel.population.lapis
+#                                                                                                      ^^^^ source.lapis meta.kernel.population.lapis variable.parameter.adapt.lapis
+#                                                                                                          ^ source.lapis meta.kernel.population.lapis
+#                                                                                                           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                                                                            ^ source.lapis meta.kernel.population.lapis
+#                                                                                                             ^^^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                                                                                                ^ source.lapis meta.kernel.population.lapis punctuation.definition.annotation.end.lapis
+#                                                                                                                 ^^ source.lapis meta.kernel.population.lapis
+>  }
+#^^ source.lapis meta.kernel.population.lapis
+#  ^ source.lapis meta.kernel.population.lapis
+>  state {
+#^^ source.lapis meta.kernel.population.lapis
+#  ^^^^^ source.lapis meta.kernel.population.lapis keyword.control.block.lapis
+#       ^ source.lapis meta.kernel.population.lapis
+#        ^ source.lapis meta.kernel.population.lapis
+>    array[<= 100000] real accepts @warmup;
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#         ^ source.lapis meta.kernel.population.lapis punctuation.definition.array.begin.lapis
+#          ^^ source.lapis meta.kernel.population.lapis keyword.operator.capacity.lapis
+#            ^ source.lapis meta.kernel.population.lapis
+#             ^^^^^^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                   ^^ source.lapis meta.kernel.population.lapis
+#                     ^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#                         ^^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                                  ^^^^^^^ source.lapis meta.kernel.population.lapis storage.type.annotation.warmup.lapis
+#                                         ^^ source.lapis meta.kernel.population.lapis
+>    int jumps = 0;
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#       ^^^^^^^ source.lapis meta.kernel.population.lapis
+#              ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#               ^ source.lapis meta.kernel.population.lapis
+#                ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                 ^^ source.lapis meta.kernel.population.lapis
+>  }
+#^^ source.lapis meta.kernel.population.lapis
+#  ^ source.lapis meta.kernel.population.lapis
+>  step {
+#^^ source.lapis meta.kernel.population.lapis
+#  ^^^^ source.lapis meta.kernel.population.lapis keyword.control.block.lapis
+#      ^ source.lapis meta.kernel.population.lapis
+#       ^ source.lapis meta.kernel.population.lapis
+>    int r1 = discrete_range_rng(1, n_others);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#       ^^^^ source.lapis meta.kernel.population.lapis
+#           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#            ^ source.lapis meta.kernel.population.lapis
+#             ^^^^^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                               ^ source.lapis meta.kernel.population.lapis
+#                                ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                 ^^ source.lapis meta.kernel.population.lapis
+#                                   ^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.population.lapis
+#                                           ^^^ source.lapis meta.kernel.population.lapis
+>    int r2 = discrete_range_rng(1, n_shared_archive);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#       ^^^^ source.lapis meta.kernel.population.lapis
+#           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#            ^ source.lapis meta.kernel.population.lapis
+#             ^^^^^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                               ^ source.lapis meta.kernel.population.lapis
+#                                ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                 ^^ source.lapis meta.kernel.population.lapis
+#                                   ^^^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.population.lapis
+#                                                   ^^^ source.lapis meta.kernel.population.lapis
+>    real lp_other = others_lp[r1];
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#        ^^^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                   ^ source.lapis meta.kernel.population.lapis
+#                    ^^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.population.lapis
+#                             ^^^^^^ source.lapis meta.kernel.population.lapis
+>    vector[dim] d = col(others, r1) - col(shared_archive, r2);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#          ^ source.lapis meta.kernel.population.lapis
+#           ^^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#              ^^^^ source.lapis meta.kernel.population.lapis
+#                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                   ^ source.lapis meta.kernel.population.lapis
+#                    ^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                       ^ source.lapis meta.kernel.population.lapis
+#                        ^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.population.lapis
+#                              ^^^^^^ source.lapis meta.kernel.population.lapis
+#                                    ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                     ^ source.lapis meta.kernel.population.lapis
+#                                      ^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                                         ^ source.lapis meta.kernel.population.lapis
+#                                          ^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.population.lapis
+#                                                        ^^^^^^^ source.lapis meta.kernel.population.lapis
+>    real gamma = select(iteration > 100, scale, 2 * scale) * 2.38 / sqrt(2 * dim);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#        ^^^^^^^ source.lapis meta.kernel.population.lapis
+#               ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                ^ source.lapis meta.kernel.population.lapis
+#                 ^^^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                       ^ source.lapis meta.kernel.population.lapis
+#                        ^^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                                 ^ source.lapis meta.kernel.population.lapis
+#                                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                   ^ source.lapis meta.kernel.population.lapis
+#                                    ^^^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                       ^^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                                                ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                                 ^ source.lapis meta.kernel.population.lapis
+#                                                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                   ^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                                                           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                            ^ source.lapis meta.kernel.population.lapis
+#                                                             ^^^^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                                                 ^ source.lapis meta.kernel.population.lapis
+#                                                                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                                   ^ source.lapis meta.kernel.population.lapis
+#                                                                    ^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                                                                        ^ source.lapis meta.kernel.population.lapis
+#                                                                         ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                                                          ^ source.lapis meta.kernel.population.lapis
+#                                                                           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                                            ^ source.lapis meta.kernel.population.lapis
+#                                                                             ^^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                                                                                ^^^ source.lapis meta.kernel.population.lapis
+>    vector[dim] q_new = q + gamma * d + jitter(1) * std_normal_rng(dim);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#          ^ source.lapis meta.kernel.population.lapis
+#           ^^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#              ^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                      ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                       ^ source.lapis meta.kernel.population.lapis
+#                        ^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                         ^ source.lapis meta.kernel.population.lapis
+#                          ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                           ^^^^^^^ source.lapis meta.kernel.population.lapis
+#                                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                   ^^^ source.lapis meta.kernel.population.lapis
+#                                      ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                       ^ source.lapis meta.kernel.population.lapis
+#                                        ^^^^^^ source.lapis meta.kernel.population.lapis entity.name.function.laplace
+#                                              ^ source.lapis meta.kernel.population.lapis
+#                                               ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                                                ^^ source.lapis meta.kernel.population.lapis
+#                                                  ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                                   ^ source.lapis meta.kernel.population.lapis
+#                                                    ^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                                                                  ^ source.lapis meta.kernel.population.lapis
+#                                                                   ^^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                                                                      ^^^ source.lapis meta.kernel.population.lapis
+>    real a = fmin(1, exp(log_density(q_new) - lp));
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis storage.type.lapis
+#        ^^^ source.lapis meta.kernel.population.lapis
+#           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#            ^ source.lapis meta.kernel.population.lapis
+#             ^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                 ^ source.lapis meta.kernel.population.lapis
+#                  ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                   ^^ source.lapis meta.kernel.population.lapis
+#                     ^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                        ^ source.lapis meta.kernel.population.lapis
+#                         ^^^^^^^^^^^ source.lapis meta.kernel.population.lapis support.function.context.lapis
+#                                    ^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                                            ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                                             ^ source.lapis meta.kernel.population.lapis
+#                                              ^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                                                ^^^^ source.lapis meta.kernel.population.lapis
+>    stat("jump_accept", a);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#        ^ source.lapis meta.kernel.population.lapis
+#         ^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis string.quoted.double.lapis
+#                      ^^^^^^ source.lapis meta.kernel.population.lapis
+>    stat("lp_gap", lp_other - lp);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#        ^ source.lapis meta.kernel.population.lapis
+#         ^^^^^^^^ source.lapis meta.kernel.population.lapis string.quoted.double.lapis
+#                 ^^^^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                            ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                             ^ source.lapis meta.kernel.population.lapis
+#                              ^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                                ^^^ source.lapis meta.kernel.population.lapis
+>    if (is_warmup) {
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^ source.lapis meta.kernel.population.lapis keyword.control.lapis
+#      ^^ source.lapis meta.kernel.population.lapis
+#        ^^^^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.lapis
+#                 ^^ source.lapis meta.kernel.population.lapis
+#                   ^ source.lapis meta.kernel.population.lapis
+>      append(accepts, a);
+#^^^^^^ source.lapis meta.kernel.population.lapis
+#      ^^^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#            ^^^^^^^^^^^^^^ source.lapis meta.kernel.population.lapis
+>    }
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^ source.lapis meta.kernel.population.lapis
+>    jumps += size(accepts) > 0;
+#^^^^^^^^^^ source.lapis meta.kernel.population.lapis
+#          ^^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#            ^ source.lapis meta.kernel.population.lapis
+#             ^^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#                 ^^^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                           ^ source.lapis meta.kernel.population.lapis keyword.operator.laplace
+#                            ^ source.lapis meta.kernel.population.lapis
+#                             ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                              ^^ source.lapis meta.kernel.population.lapis
+>    propose(q_new, 0);
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^^^^ source.lapis meta.kernel.population.lapis keyword.control.terminal.lapis
+#           ^^^^^^^^ source.lapis meta.kernel.population.lapis
+#                   ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                    ^^^ source.lapis meta.kernel.population.lapis
+>  }
+#^^ source.lapis meta.kernel.population.lapis
+#  ^ source.lapis meta.kernel.population.lapis
+>}
+#^ source.lapis meta.kernel.population.lapis punctuation.section.block.end.lapis
+>

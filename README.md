@@ -25,7 +25,7 @@ Two pieces, built independently:
 
 ## What you get
 
-`.lapkernel` and `.lapsampler` files (custom samplers, experimental in
+`.lapis` and `.lapsampler` files (custom samplers, experimental in
 `laplace` 0.3.0) get highlighting, snippets, live diagnostics, hover,
 completion, go-to-definition and signature help. See the extension's
 [README](vscode-laplace/README.md#sampler-files-experimental). The rest of
