@@ -116,6 +116,7 @@ mod tests {
                 return_doc: Some("the covariance matrix".to_string()),
                 example: Some("rbf_cov([1.0]')".to_string()),
                 math: math.map(str::to_string),
+                unknown_tags: vec![],
             }),
             ..Default::default()
         }

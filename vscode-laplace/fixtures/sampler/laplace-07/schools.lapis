@@ -1,0 +1,19 @@
+// Eight schools, as the functions of a target (laplace 0.7): `pub`, a
+// transpose, a conditional, slices and a fixed-size array.
+functions {
+  // @laplace
+  // @brief The log density of the eight schools model
+  // @param obs the observed effects
+  // @param theta the school effects
+  pub real schools(vector obs, vector se, real mu, real tau, vector theta) {
+    real scale = tau > 0 ? tau : 1;
+    return normal_lpdf(obs | theta, se) + normal_lpdf(theta | mu, scale)
+      + normal_lpdf(mu | 0, 5) + cauchy_lpdf(tau | 0, 5);
+  }
+
+  real cut(vector simplex_weights, matrix L, vector cuts, array[] vector xs) {
+    matrix[rows(L), rows(L)] S = L * L';
+    vector[2] ends = cuts[1:2];
+    return trace(S) + ends[1] + simplex_weights[1] + xs[1][1];
+  }
+}

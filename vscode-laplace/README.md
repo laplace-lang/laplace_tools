@@ -26,9 +26,18 @@ for `.laplace` files — a source-to-source preprocessor for
   for the active theme.
 - **Laplace patch-1 syntax** — highlighting, snippets and diagnostics; see
   below.
-- **Sampler files** (`.lapkernel`, `.lapsampler`), **experimental**:
+- **Library tests** (`.laplacetest`, laplace 0.4): highlighting, snippets,
+  and the diagnostics `laplace test --no-run` would give, live, including
+  `stanc` errors mapped back to the test file; completion, hover and
+  go-to-definition for the package under test. See below.
+- **Sampler files** (`.lapis`, `.lapsampler`), **experimental**:
   highlighting, snippets, live diagnostics, hover, completion,
   go-to-definition and signature help; see below.
+- **Parameter-name hints**, as rust-analyzer shows them:
+  `normal_lpdf(y | mu: 0, sigma: 2)`. See below.
+- **The JAX backend** (laplace 0.5): `: jax` kernels, `uses batches`,
+  array capacities, `target { }` with batched data, `sgld` and `sghmc`.
+  See below.
 - **Math symbols (optional, off by default)** — show `sigma_obs` as σ with a
   subscript, `sum(x)` as ∑(x), `<=` as ≤, and type them LaTeX-style with
   `\sigma_{obs}`. Display only; see below.
@@ -47,6 +56,7 @@ checked as you type by the same compiler code that builds them (it needs the
 | Sized return types | `vector[2] to_pair(real x) { ... }` |
 | Templates | `pub @template ncp($name: ident, $N: expr) { ... }` — used as `@use pkg::ncp(theta, K);` |
 | Statement macros | `pub @macro priors(each $p: ident, $dist: expr) : stmt in model { ... }` — used as `@expand pkg::priors([alpha, beta], normal(0, 1));` |
+| Posterior quantities (laplace 0.6) | `posterior quantities { real m = mean(mu); real best = mu[sort_indices_desc(@lp)[1]]; }` — the last block, run once over all the draws; a macro can target it with `: stmt in posterior quantities` |
 
 ### Diagnostics
 
@@ -60,10 +70,15 @@ Mistakes in patch-1 syntax are reported where they are written:
 | a malformed `@template` or `@macro`, a misplaced `pub`, a macro whose statements cannot go in its target blocks | on the definition, in the `.laplacelib` |
 | a higher-order function that cannot be specialized, a bad `@wait(f)` | where the compiler points: the definition, or the call that binds it |
 | an identifier containing `__`, which laplace reserves for the names it generates | on the identifier |
+| a `posterior quantities` block that is not last, appears twice or has options in its header; `@lp` outside it | on the block, or on the `@lp` |
+| a name the block may not declare (the model already has it), a variable of a type it cannot use | on the name |
 
 `stanc` checks the expanded program, so an ordinary Stan mistake is reported
 wherever it sits — below a `@use`, inside a model that expands a macro, or
-after a template in a library. Where `stanc` is not installed, only the
+after a template in a library. A model with `posterior quantities` is
+checked as the two programs `laplace build` writes: the model without the
+block, and the block on its own, where every parameter is an array over the
+draws (so `mu + 1` on a `real mu` is reported, on your line). Where `stanc` is not installed, only the
 laplace-level checks above run.
 
 ### Snippets
@@ -76,15 +91,35 @@ laplace-level checks above run.
 | `macro` | `.laplacelib` | a `@macro` skeleton with `each` and `: stmt in model` |
 | `use` | `.laplace` | `@use pkg::name(...);` |
 | `expand` | `.laplace` | `@expand pkg::name([...], ...);` |
+| `posterior` | `.laplace` | a `posterior quantities { }` block using `size(x)` and `@lp` |
+| `posterior macro` | `.laplacelib` | a `@macro` with `: stmt in posterior quantities` |
+
+## Library tests
+
+A library's tests live in `tests/*.laplacetest` next to its `laplace.toml`
+(laplace 0.4, `laplace test`). In the editor:
+
+| You write | You get |
+| --- | --- |
+| `test "name" {` | the header highlighted; snippet `test` |
+| `expect_near(`, `expect_rel_near(`, `expect_eq(`, `expect_true(` | highlighted, completed, and a hover saying when each passes |
+| `mypkg::` | the package's public functions (the package under test is in no lock) |
+| a mistake | the diagnostic `laplace test --no-run` would print, at the same place, as you type |
+
+The diagnostics come from the compiler itself: the test program is built
+the way `laplace test` builds it and, when a `stanc` is found
+(`LAPLACE_STANC`, `stanc` on `PATH`, or the newest `~/.cmdstan`), checked
+by it, with errors mapped back to the test file. Running the tests is still
+`laplace test`.
 
 ## Sampler files (experimental)
 
-> Custom samplers are experimental in `laplace` 0.3.0, and so is their
+> Custom samplers are experimental in `laplace`, and so is their
 > editor support: the file formats and these features may change in a minor
-> release. They need `laplace-lsp` 0.2.0 or later. An older server leaves
+> release. An older `laplace-lsp` leaves
 > sampler files with highlighting and snippets only.
 
-`.lapkernel` (a custom kernel) and `.lapsampler` (which kernel updates which
+`.lapis` (a custom kernel) and `.lapsampler` (which kernel updates which
 parameters) are checked as you type, by the same code as
 `laplace sampler check`, built into `laplace-lsp`.
 
@@ -105,12 +140,12 @@ model, so the editor does not check it. Run
 
 Names are documented where they are used:
 
-| Feature | `.lapkernel` | `.lapsampler` |
+| Feature | `.lapis` | `.lapsampler` |
 |---|---|---|
-| Hover | built-ins (`q`, `grad`, `log_density_grad`, `propose`, ...): signatures, doc, random numbers drawn | kernels (what `laplace sampler doc` prints: doc comment, tuning values with `@adapt` tags, `propose`/`move`), combinators, a kernel's settings |
+| Hover | built-ins (`q`, `grad`, `log_density_grad`, `propose`, ...): signatures, doc, random numbers drawn; `@adapt` tags and their arguments | kernels (what `laplace sampler doc` prints: doc comment, tuning values with `@adapt` tags, `propose`/`move`), combinators, a kernel's settings |
 | Completion | built-ins in any block; in `tuning { }` only those a default may use | `block` / `rest`; the model's parameters inside `block(...)`; kernels (built-in, `package::kernel`, local files) and combinators wherever a kernel goes; a kernel's settings inside its parentheses, with defaults |
-| Go to definition | | a kernel's `.lapkernel` (a path dependency's own file); a built-in's Rust source, opened read-only |
-| Signature help | | combinators, and kernel calls with each setting's default |
+| Go to definition | your functions, your package's and an import's (`pkg::f`) | the function a target names; a kernel's `.lapis` (a path dependency's own file); a built-in's Rust source, opened read-only |
+| Signature help | built-in function calls, with every overload; your functions and an import's | the function a target names; combinators, and kernel calls with each setting's default |
 
 Inside `block(...)`, completion offers the model's parameters that no
 other block names yet. A `.lapsampler` doesn't name its model, so the
@@ -124,6 +159,43 @@ editor uses, in order:
 Only the names written in the model's `parameters { }` block are offered.
 The check that every parameter is in exactly one block is still
 `laplace sampler check --model`.
+
+### Sampler extensions (experimental)
+
+These parts of the sampler language are covered by highlighting, snippets,
+diagnostics, hover, completion and signature help. All doc text comes from
+laplace itself, so it matches `laplace sampler doc` and the guide.
+
+- **Kernels:**
+  - `@warmup` state fields, `array[] T` with `append`, `is_warmup` and
+    `iteration`, `stat("name", x)`, `select`, `eigendecompose_sym`,
+    `log_density_hessian` and `hessian_vector` have hover, completion and
+    signature help (all overloads, the one that fits the arguments first).
+  - Hovering any `@adapt` argument (`stat`, `target`, `increases`, `gain`,
+    `from`, `factor`) shows its tag's doc, including
+    `@adapt(trajectory_length)`.
+  - In `@adapt(…, stat = "|")`, completion offers the names the kernel
+    reports with `stat("…", …)`. Typing `"` triggers it.
+  - **Population kernels** (`kernel <name> uses population { }`): `others`,
+    `others_lp`, `n_others`, `shared_archive` and `n_shared_archive` are
+    highlighted, hovered and completed only inside such a kernel, and not
+    in its tuning defaults. In an ordinary kernel they are your own names.
+    Hovering `uses population` lists them.
+  - Warnings (an unguarded write to a `@warmup` field, a population kernel
+    reading an archive the sampler does not keep) are shown as warnings,
+    not errors.
+- **Samplers:**
+  - `init { optimize(…); metric = …; }`: hover, completion of the
+    `optimize` arguments and of each setting's words, signature help on
+    `optimize(`.
+  - `population { size; adapt; init_jitter; shared_archive { … } }`:
+    hover with each setting's default and words; completion offers the
+    settings not yet written, then the words (`adapt = shared |
+    per_member`).
+  - The top-level `hessian = finite-diff | autodiff;`: hover and word
+    completion.
+- **Snippets:** `kernel-population`, `adapt-stat` and `stat` in kernels;
+  `population`, `population-archive` and `init` in samplers.
 
 ## Math symbols
 
@@ -169,24 +241,78 @@ This extension is a thin client — the actual language intelligence comes
 from **`laplace-lsp`**, a separate binary that must be available on your
 system.
 
-1. Build it from the [laplace_tools](https://github.com/mlatinov/laplace_tools)
-   repo:
-   ```bash
-   cd laplace-lsp
-   cargo build --release
-   ```
-2. Either:
-   - Install it so it's on your `PATH`:
-     ```bash
-     cargo install --path .
-     ```
-   - Or point the extension directly at the built binary via the
-     `laplace.serverPath` setting (see below) — useful if you don't want
-     it globally on `PATH`.
+Install it with [Rust](https://rustup.rs), and run the same command again to
+update it:
+
+```bash
+cargo install --locked --git https://github.com/laplace-lang/laplace_tools laplace-lsp
+```
+
+If the editor does not find it, set `laplace.serverPath` (see below) to the
+full path of the program.
 
 If `laplace-lsp` isn't found, syntax highlighting still works (it's a
 static grammar), but semantic coloring, autocomplete, and diagnostics
 will not.
+
+This version of the extension needs `laplace-lsp` 0.4.0. It has the laplace
+0.7.2 compiler inside, so it checks exactly what `laplace` 0.7.2 checks,
+whatever `laplace` you have installed. Running a sampler, and `laplace
+sampler check --model`, need the `laplace` and `laplace-sample` programs.
+
+### The JAX backend (laplace 0.5)
+
+- **Kernels:** the backend marker `kernel k : jax { }` and
+  `: jax(float32)`, `uses batches`, and capacities `array[<= N] T` are
+  highlighted, and hovering the marker, `uses batches` or `array[<=` shows
+  what they mean. Inside a `uses batches` kernel, `log_density_grad_batch`,
+  `data_size` and `batch_size` are highlighted, completed, hovered and
+  given signature help, as the population names are in a population
+  kernel. Every built-in function laplace has is highlighted as one: the
+  list is checked against laplace's own registry, so it cannot fall
+  behind again.
+- **Samplers:** `target { data { batch(n) { } } parameters { }
+  log_density | log_prior | log_likelihood = ...; }` is highlighted, its
+  parts are hovered (with what a batch does to the likelihood), and
+  completion offers the parts not written yet. `sgld` and `sghmc` are
+  offered, hovered and checked like the other built-in kernels, with
+  their settings; go-to-definition opens their `.lapis` source.
+- **Snippets:** `target` and `target-batched` in samplers; `model` (a
+  functions-only file for a target) and `kernel-batches` in kernels.
+
+### Signatures
+
+Inside a call's parentheses, the function's definition line appears with
+the parameter you are at marked, and its docs: `real shift(real base, real
+amount)`. It works while the call is unfinished, in every Laplace file, for
+your own functions and `pkg::func(...)`. Hover and go-to-definition work on
+your own functions too. Bring the signature back with Ctrl+Shift+Space.
+
+### Parameter-name hints
+
+Before each argument, the name of the parameter it is passed to, as
+rust-analyzer does:
+
+```lapis
+real l = normal_lpdf(q | mu: 0, sigma: 2 * s);
+```
+
+- **Where:** in `.lapis` files, for the built-ins and your own and your
+  package's functions; in a `.lapsampler` target, for the function a
+  density line names (`./model.lapis::f(...)` or `pkg::f(...)`); in
+  `.laplace`, `.laplacelib` and `.laplacetest` files, for your functions
+  (also in a sampling statement, `y ~ my_dist(...)` for `my_dist_lpdf`)
+  and for `pkg::func(...)`. Stan's own functions get none: laplace has no
+  parameter names for them, and no hint is better than a wrong one.
+- A call that still misses arguments shows the names of those written.
+- **Left out** where the argument already says it (`mu` for `mu`,
+  `prior_sigma` for `sigma`, `q` for `q_new`), for one-letter parameters,
+  for a one-parameter function named after its parameter, and where
+  overloads disagree on a name.
+- `laplace.inlayHints.parameterNames`: `all` (default), `literals` (only
+  before numbers, `true`/`false` and strings) or `none`. VS Code's
+  `editor.inlayHints.enabled` turns every inlay hint on or off (and
+  `onUnlessPressed`: shown while Ctrl+Alt is not held).
 
 ## Extension Settings
 
@@ -197,6 +323,7 @@ This extension contributes the following settings:
 | `laplace.serverPath`      | `laplace-lsp`   | Path to the `laplace-lsp` executable. Defaults to resolving `laplace-lsp` on `PATH`. Set an absolute path if it isn't on `PATH`. |
 | `laplace.trace.server`    | `off`           | Trace communication between the editor and `laplace-lsp` (`off` \| `messages` \| `verbose`) — useful for debugging the extension itself, not your `.laplace` code. |
 | `laplace.docs.renderMath` | `true`          | Render a doc comment's `//@math` section as a formula in hovers. Set to `false` to see the LaTeX source as written. |
+| `laplace.inlayHints.parameterNames` | `all` | Parameter-name hints before arguments: `all`, `literals` (only before literal arguments) or `none`. See [Parameter-name hints](#parameter-name-hints). |
 | `laplace.symbols.enabled` | `false`         | Draw math symbols over plain names (σ for `sigma`, ∑ for `sum(`, ≤ for `<=`) and offer `\sigma`-style input. Display only — the file is never changed. See [Math symbols](#math-symbols). |
 
 ## Commands
@@ -230,8 +357,11 @@ This is an early release. Not yet supported:
 - `//@math` rendering in completion documentation. `laplace-lsp` puts only
   a function's `@brief` in a completion item, so the hover is currently the
   only place a formula can appear.
-- Signature help for `.laplace` calls. Signature help exists only in
-  `.lapsampler` files (combinators and kernel calls).
+- Signature help for Stan's own functions: laplace has no parameter names
+  for them.
+- Sampler files: overloads are chosen by argument count only (there is no
+  type information), so for `select` the first overload is shown and the
+  others are a page away.
 - Sampler files: block coverage (every model parameter in exactly one
   block) is checked by `laplace sampler check --model`, not the editor.
   Parameter names in `block(...)` come from a guessed model; see
@@ -254,8 +384,8 @@ the diff.
 
 ## Related
 
-- [laplace](https://github.com/mlatinov/laplace) — the compiler/preprocessor itself
-- [laplace_tools](https://github.com/mlatinov/laplace_tools) — this extension's source, including `laplace-lsp`
+- [laplace](https://github.com/laplace-lang/laplace) — the compiler/preprocessor itself
+- [laplace_tools](https://github.com/laplace-lang/laplace_tools) — this extension's source, including `laplace-lsp`
 
 ## License
 

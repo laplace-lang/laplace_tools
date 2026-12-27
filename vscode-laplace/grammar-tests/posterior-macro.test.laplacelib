@@ -1,0 +1,7 @@
+// SYNTAX TEST "source.laplacelib" "a macro for posterior quantities (laplace 0.6)"
+pub @macro chance_above(each $name: ident, $limit: expr) : stmt in posterior quantities {
+//                                                              ^^ keyword.control.laplace
+//                                                                 ^^^^^^^^^^^^^^^^^^^^ keyword.control.block.laplace
+  real ${name}_best = $name[sort_indices_desc(@lp)[1]];
+//                                            ^^^ variable.language.lp.laplace
+}

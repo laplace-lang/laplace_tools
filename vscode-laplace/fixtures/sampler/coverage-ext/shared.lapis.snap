@@ -1,0 +1,31 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief Package-level shared functions only (extensions A5): no kernel here.
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>functions {
+#^^^^^^^^^ source.lapis keyword.control.block.lapis
+#         ^^^ source.lapis
+>  real half(real s) {
+#^^ source.lapis
+#  ^^^^ source.lapis storage.type.lapis
+#      ^ source.lapis
+#       ^^^^ source.lapis entity.name.function.laplace
+#           ^ source.lapis
+#            ^^^^ source.lapis storage.type.lapis
+#                ^^^^^^ source.lapis
+>    return s / 2;
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^^^ source.lapis
+#             ^ source.lapis keyword.operator.laplace
+#              ^ source.lapis
+#               ^ source.lapis constant.numeric.lapis
+#                ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

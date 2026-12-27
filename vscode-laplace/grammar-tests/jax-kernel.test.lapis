@@ -1,0 +1,37 @@
+// SYNTAX TEST "source.lapis" "the JAX marker, the batch context in a uses batches kernel, and capacities"
+kernel sg : jax(float32) uses batches {
+//        ^ punctuation.separator.backend.lapis
+//          ^^^ storage.modifier.backend.lapis
+//              ^^^^^^^ storage.modifier.precision.lapis
+//                       ^^^^ storage.modifier.uses.lapis
+//                            ^^^^^^^ storage.modifier.batches.lapis
+  tuning {
+    int<lower=1> cap = 100;
+  }
+  state {
+    array[<= cap] real trace @warmup;
+//  ^^^^^ storage.type.lapis
+//        ^^ keyword.operator.capacity.lapis
+  }
+  step {
+    real r = 1.0 * data_size / batch_size;
+//                 ^^^^^^^^^ constant.language.context.batch.lapis
+//                             ^^^^^^^^^^ constant.language.context.batch.lapis
+    (real l, vector[dim] g) = log_density_grad_batch(q + r * grad);
+//                            ^^^^^^^^^^^^^^^^^^^^^^ constant.language.context.batch.lapis
+    matrix[dim, dim] K = gp_exp_quad_cov(q, 1.0, 2.0);
+//                       ^^^^^^^^^^^^^^^ support.function.builtin.lapis
+    move(q);
+  }
+}
+// After the kernel the batch names are ordinary identifiers again.
+real data_size = 1;
+//   ^^^^^^^^^ - constant.language.context.batch.lapis
+kernel plain : jax {
+//             ^^^ storage.modifier.backend.lapis
+  step {
+    real x = array[1];
+//           ^^^^^ - storage.type.lapis
+    move(q);
+  }
+}

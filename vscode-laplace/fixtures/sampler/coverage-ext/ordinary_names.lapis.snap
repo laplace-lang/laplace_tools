@@ -1,0 +1,134 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief An ordinary kernel: the population names are plain identifiers here
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param eps Step size
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#            ^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// Not `uses population`, so others, others_lp, n_others, shared_archive and
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// n_shared_archive are ordinary local names, and so are uses, population
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// and array (none is reserved). The grammar snapshot must not colour them.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel ordinary_names {
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^^^^^^^^^^ source.lapis entity.name.type.kernel.lapis
+#                     ^^^ source.lapis
+>  tuning {
+#^^ source.lapis
+#  ^^^^^^ source.lapis keyword.control.block.lapis
+#        ^^^ source.lapis
+>    real<lower=0> eps = 0.5;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^^^ source.lapis constant.numeric.lapis
+#                           ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    vector[dim] others = q;
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^ source.lapis constant.language.context.lapis
+#              ^^^^^^^^^ source.lapis
+#                       ^ source.lapis keyword.operator.laplace
+#                        ^ source.lapis
+#                         ^ source.lapis constant.language.context.lapis
+#                          ^^ source.lapis
+>    real others_lp = lp;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^^^^^^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^ source.lapis
+#                     ^^ source.lapis constant.language.context.lapis
+#                       ^^ source.lapis
+>    int n_others = dim;
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^^^^^^^^ source.lapis
+#                 ^ source.lapis keyword.operator.laplace
+#                  ^ source.lapis
+#                   ^^^ source.lapis constant.language.context.lapis
+#                      ^^ source.lapis
+>    real shared_archive = 1;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^^^^^^^^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^ source.lapis constant.numeric.lapis
+#                           ^^ source.lapis
+>    int n_shared_archive = 2;
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^^^^^^^^^^^^^^^^ source.lapis
+#                         ^ source.lapis keyword.operator.laplace
+#                          ^ source.lapis
+#                           ^ source.lapis constant.numeric.lapis
+#                            ^^ source.lapis
+>    real uses = 1;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^ source.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis
+#                ^ source.lapis constant.numeric.lapis
+#                 ^^ source.lapis
+>    real population = 2;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^^^^^^^ source.lapis
+#                    ^ source.lapis keyword.operator.laplace
+#                     ^ source.lapis
+#                      ^ source.lapis constant.numeric.lapis
+#                       ^^ source.lapis
+>    real array = uses + population;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^^^^ source.lapis
+#               ^ source.lapis keyword.operator.laplace
+#                ^^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^^^^^^^^^^^^^ source.lapis
+>    propose(others + eps * array * std_normal_rng(n_others), 0);
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^^^^^^^^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^^^^^ source.lapis
+#                         ^ source.lapis keyword.operator.laplace
+#                          ^^^^^^^ source.lapis
+#                                 ^ source.lapis keyword.operator.laplace
+#                                  ^ source.lapis
+#                                   ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                 ^^^^^^^^^^^^ source.lapis
+#                                                             ^ source.lapis constant.numeric.lapis
+#                                                              ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

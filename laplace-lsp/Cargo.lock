@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "adler2"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+
+[[package]]
 name = "anstream"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -562,10 +568,11 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "laplace"
-version = "0.3.0"
-source = "git+https://github.com/mlatinov/laplace?rev=05d02d8d82912f415467ae89cf43cd56d07ce699#05d02d8d82912f415467ae89cf43cd56d07ce699"
+version = "0.7.2"
+source = "git+https://github.com/laplace-lang/laplace?tag=v0.7.2#3f06c49b4749b10897f79a65c05b557908c4f9fe"
 dependencies = [
  "clap",
+ "miniz_oxide",
  "semver",
  "serde",
  "serde_json",
@@ -578,7 +585,7 @@ dependencies = [
 
 [[package]]
 name = "laplace-lsp"
-version = "0.2.0"
+version = "0.4.0"
 dependencies = [
  "dashmap",
  "laplace",
@@ -593,14 +600,15 @@ dependencies = [
 
 [[package]]
 name = "laplace-sampler-syntax"
-version = "0.3.0"
-source = "git+https://github.com/mlatinov/laplace?rev=05d02d8d82912f415467ae89cf43cd56d07ce699#05d02d8d82912f415467ae89cf43cd56d07ce699"
+version = "0.7.2"
+source = "git+https://github.com/laplace-lang/laplace?tag=v0.7.2#3f06c49b4749b10897f79a65c05b557908c4f9fe"
 dependencies = [
  "anyhow",
  "laplace",
  "nalgebra",
  "pest",
  "pest_derive",
+ "semver",
 ]
 
 [[package]]
@@ -658,6 +666,15 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "miniz_oxide"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
+dependencies = [
+ "adler2",
+]
 
 [[package]]
 name = "nalgebra"

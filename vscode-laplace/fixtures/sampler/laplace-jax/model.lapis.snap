@@ -1,0 +1,97 @@
+>// A linear regression, written as target functions: the prior, and the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// likelihood as a sum over observations (what a batch scales by N / n).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>functions {
+#^^^^^^^^^ source.lapis keyword.control.block.lapis
+#         ^^^ source.lapis
+>  /** The prior: independent normal(0, 10) coefficients. */
+#^^ source.lapis
+#  ^^ source.lapis comment.block.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.block.lapis
+#                                                         ^^ source.lapis comment.block.lapis
+>  real prior(vector beta) {
+#^^ source.lapis
+#  ^^^^ source.lapis storage.type.lapis
+#      ^ source.lapis
+#       ^^^^^ source.lapis entity.name.function.laplace
+#            ^ source.lapis
+#             ^^^^^^ source.lapis storage.type.lapis
+#                   ^^^^^^^^^ source.lapis
+>    return normal_lpdf(beta | 0, 10);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^ source.lapis
+#           ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                      ^^^^^^ source.lapis
+#                            ^ source.lapis keyword.operator.conditional.lapis
+#                             ^ source.lapis
+#                              ^ source.lapis constant.numeric.lapis
+#                               ^^ source.lapis
+#                                 ^^ source.lapis constant.numeric.lapis
+#                                   ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  /** The likelihood of the rows of X and y. */
+#^^ source.lapis
+#  ^^ source.lapis comment.block.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.block.lapis
+#                                             ^^ source.lapis comment.block.lapis
+>  real lik(matrix X, vector y, vector beta) {
+#^^ source.lapis
+#  ^^^^ source.lapis storage.type.lapis
+#      ^ source.lapis
+#       ^^^ source.lapis entity.name.function.laplace
+#          ^ source.lapis
+#           ^^^^^^ source.lapis storage.type.lapis
+#                 ^^^^ source.lapis
+#                     ^^^^^^ source.lapis storage.type.lapis
+#                           ^^^^ source.lapis
+#                               ^^^^^^ source.lapis storage.type.lapis
+#                                     ^^^^^^^^^ source.lapis
+>    return normal_lpdf(y | X * beta, 1);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^ source.lapis
+#           ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                      ^^^ source.lapis
+#                         ^ source.lapis keyword.operator.conditional.lapis
+#                          ^^^ source.lapis
+#                             ^ source.lapis keyword.operator.laplace
+#                              ^^^^^^^ source.lapis
+#                                     ^ source.lapis constant.numeric.lapis
+#                                      ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  /** Both, for a full-data target. */
+#^^ source.lapis
+#  ^^ source.lapis comment.block.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.block.lapis
+#                                    ^^ source.lapis comment.block.lapis
+>  real posterior(matrix X, vector y, vector beta) {
+#^^ source.lapis
+#  ^^^^ source.lapis storage.type.lapis
+#      ^ source.lapis
+#       ^^^^^^^^^ source.lapis entity.name.function.laplace
+#                ^ source.lapis
+#                 ^^^^^^ source.lapis storage.type.lapis
+#                       ^^^^ source.lapis
+#                           ^^^^^^ source.lapis storage.type.lapis
+#                                 ^^^^ source.lapis
+#                                     ^^^^^^ source.lapis storage.type.lapis
+#                                           ^^^^^^^^^ source.lapis
+>    return prior(beta) + lik(X, y, beta);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis keyword.control.lapis
+#          ^ source.lapis
+#           ^^^^^ source.lapis entity.name.function.laplace
+#                ^^^^^^^ source.lapis
+#                       ^ source.lapis keyword.operator.laplace
+#                        ^ source.lapis
+#                         ^^^ source.lapis entity.name.function.laplace
+#                            ^^^^^^^^^^^^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

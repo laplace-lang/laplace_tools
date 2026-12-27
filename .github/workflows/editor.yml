@@ -22,7 +22,7 @@ jobs:
         working-directory: laplace-lsp
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.101.0
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
@@ -46,12 +46,12 @@ jobs:
       # runs the `laplace-sample` binary, which needs libclang to build
       # (bridgestan runs bindgen); the ubuntu runner image has it.
       # Read from Cargo.lock, which records the commit whether Cargo.toml
-      # pins a rev or (after the release) the v0.3.0 tag.
+      # pins a rev or a release tag.
       - name: The laplace commit laplace-lsp is pinned to
         id: pin
         working-directory: .
         run: |
-          rev=$(grep -o 'git+https://github.com/mlatinov/laplace?[^"]*' laplace-lsp/Cargo.lock \
+          rev=$(grep -o 'git+https://github.com/laplace-lang/laplace?[^"]*' laplace-lsp/Cargo.lock \
             | sed 's/.*#//' | sort -u)
           test "$(echo "$rev" | wc -w)" = 1 || { echo "want one laplace commit, got: $rev"; exit 1; }
           echo "rev=$rev" >> "$GITHUB_OUTPUT"
@@ -60,14 +60,14 @@ jobs:
         with:
           path: ~/laplace-cli
           key: laplace-cli-${{ runner.os }}-${{ steps.pin.outputs.rev }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.101.0
         if: steps.cli-cache.outputs.cache-hit != 'true'
       - name: Install laplace and laplace-sample
         if: steps.cli-cache.outputs.cache-hit != 'true'
         working-directory: .
         run: >
           cargo install --locked --root ~/laplace-cli
-          --git https://github.com/mlatinov/laplace --rev ${{ steps.pin.outputs.rev }}
+          --git https://github.com/laplace-lang/laplace --rev ${{ steps.pin.outputs.rev }}
           laplace laplace-sample
       - run: echo "$HOME/laplace-cli/bin" >> "$GITHUB_PATH"
       - run: laplace --version

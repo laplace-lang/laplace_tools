@@ -1,4 +1,4 @@
-// The sampler languages, `.lapkernel` and `.lapsampler`: registration and
+// The sampler languages, `.lapis` and `.lapsampler`: registration and
 // language configuration. Grammar output is covered by the snapshot tests
 // in `fixtures/sampler/`.
 
@@ -20,7 +20,7 @@ interface Language {
 interface LanguageConfig {
   comments: { lineComment: string; blockComment?: [string, string] };
   brackets: [string, string][];
-  autoClosingPairs: { open: string; close: string }[];
+  autoClosingPairs: { open: string; close: string; notIn?: string[] }[];
   wordPattern: string;
   folding?: { markers: { start: string; end: string } };
   onEnterRules?: unknown;
@@ -34,13 +34,14 @@ const lang = (id: string) => {
 };
 const config = (id: string) => read(lang(id).configuration) as LanguageConfig;
 
-for (const [id, ext] of [
-  ["lapkernel", ".lapkernel"],
-  ["lapsampler", ".lapsampler"],
+// `.lapkernel` is what `.lapis` was called before laplace 0.7.
+for (const [id, exts] of [
+  ["lapis", [".lapis", ".lapkernel"]],
+  ["lapsampler", [".lapsampler"]],
 ] as const) {
-  test(`${id} is registered for ${ext} files, with a configuration that exists`, () => {
+  test(`${id} is registered for ${exts.join(", ")} files, with a configuration that exists`, () => {
     const l = lang(id);
-    assert.deepEqual(l.extensions, [ext]);
+    assert.deepEqual(l.extensions, [...exts]);
     assert.ok(existsSync(join(root, l.configuration)), l.configuration);
   });
 
@@ -61,21 +62,28 @@ for (const [id, ext] of [
     assert.match("  }", new RegExp(end));
   });
 
-  test(`${id}: no string auto-closing (the language has no strings)`, () => {
-    assert.ok(!config(id).autoClosingPairs.some((p) => p.open === '"'));
-  });
-
   test(`${id}: //@ lines do not continue on Enter, as in .laplace`, () => {
     assert.equal(config(id).onEnterRules, undefined);
     assert.equal(read("language-configuration.json").onEnterRules, undefined);
   });
 }
 
+// Q14: .lapis has strings since extensions A3 (statistic names in
+// stat("name", x) and @adapt(..., stat = "name")); .lapsampler has none.
+test('lapis: " auto-closes outside strings and comments', () => {
+  const pair = config("lapis").autoClosingPairs.find((p) => p.open === '"');
+  assert.deepEqual(pair, { open: '"', close: '"', notIn: ["string", "comment"] });
+});
+
+test("lapsampler: no string auto-closing (the language has no strings)", () => {
+  assert.ok(!config("lapsampler").autoClosingPairs.some((p) => p.open === '"'));
+});
+
 const words = (id: string, line: string) =>
   line.match(new RegExp(config(id).wordPattern, "g")) ?? [];
 
-test("lapkernel: @adapt is one word, so a snippet replaces the @ too", () => {
-  assert.deepEqual(words("lapkernel", "real eps = 1 @adapt(step_size, target_accept = 0.574);"), [
+test("lapis: @adapt is one word, so a snippet replaces the @ too", () => {
+  assert.deepEqual(words("lapis", "real eps = 1 @adapt(step_size, target_accept = 0.574);"), [
     "real",
     "eps",
     "1",
@@ -125,7 +133,7 @@ function includes(rule: unknown, out: string[] = []): string[] {
   return out;
 }
 
-for (const id of ["lapkernel", "lapsampler"]) {
+for (const id of ["lapis", "lapsampler"]) {
   test(`${id}: the grammar is registered and every include resolves`, () => {
     const g = grammars.find((x) => x.language === id);
     assert.ok(g, `no grammar for ${id}`);

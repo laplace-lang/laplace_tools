@@ -18,6 +18,7 @@ pub const BLOCK_KEYWORDS: &[&str] = &[
     "transformed parameters",
     "model",
     "generated quantities",
+    "posterior quantities",
     "functions",
     "library",
 ];
@@ -79,17 +80,17 @@ pub fn general_completions(analysis: &Analysis, dialect: Dialect) -> Vec<Complet
 /// the project's lockfile and that package's installed `docs.json` sidecar.
 pub fn package_completions(
     lock: &Lockfile,
+    lockfile: Option<&Path>,
     cache_root: &Path,
     package: &str,
 ) -> Vec<CompletionItem> {
     let Some(locked) = lock.packages.iter().find(|p| p.name == package) else {
         return Vec::new();
     };
-    let docs_path = cache_root
-        .join(&locked.name)
-        .join(&locked.version)
-        .join("docs.json");
-    let Ok(text) = std::fs::read_to_string(&docs_path) else {
+    let Some(dir) = crate::workspace::package_dir(lockfile, cache_root, locked) else {
+        return Vec::new();
+    };
+    let Ok(text) = std::fs::read_to_string(dir.join("docs.json")) else {
         return Vec::new();
     };
     let Ok(docs) = serde_json::from_str::<PackageDocs>(&text) else {
@@ -136,12 +137,24 @@ mod tests {
         let items = labels("real f(real x) {\n  return x;\n}\n", Dialect::Library);
         assert!(items.contains(&"functions".to_string()));
         assert!(items.contains(&"library".to_string()));
-        for forbidden in ["data", "parameters", "model", "generated quantities"] {
+        for forbidden in [
+            "data",
+            "parameters",
+            "model",
+            "generated quantities",
+            "posterior quantities",
+        ] {
             assert!(
                 !items.contains(&forbidden.to_string()),
                 "offered `{forbidden}`"
             );
         }
+    }
+
+    #[test]
+    fn a_project_file_is_offered_posterior_quantities() {
+        let items = labels("model {\n}\n", Dialect::Laplace);
+        assert!(items.contains(&"posterior quantities".to_string()));
     }
 
     #[test]

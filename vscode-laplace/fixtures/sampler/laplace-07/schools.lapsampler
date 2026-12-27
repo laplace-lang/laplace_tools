@@ -1,0 +1,21 @@
+// The constrained target parameters of laplace 0.7.
+sampler schools {
+  target {
+    data {
+      int<lower=1> J;
+      vector[J] y;
+      vector<lower=0>[J] sigma;
+    }
+    parameters {
+      real mu;
+      real<lower=0> tau;
+      vector<offset=mu, multiplier=tau>[J] theta;
+    }
+    log_density = ./schools.lapis::schools(y, sigma, mu, tau, theta);
+  }
+  kernel {
+    rest : mala()
+  }
+  warmup { iterations = 500; }
+  draws  { iterations = 500; }
+}

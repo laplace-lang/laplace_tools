@@ -1,0 +1,44 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief A population kernel whose header is split over lines
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// Highlighting limit (docs/editor/ext-phase-1-report.md): `uses population`
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// is still coloured, but the context names are not, because the body's
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// scope opens only when `{` is on the header's line. The file checks.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel split_header uses population
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^^^^^^^^ source.lapis entity.name.type.kernel.lapis
+#                   ^ source.lapis
+#                    ^^^^ source.lapis storage.modifier.uses.lapis
+#                        ^ source.lapis
+#                         ^^^^^^^^^^ source.lapis storage.modifier.population.lapis
+>{
+#^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    propose(col(others, 1), 0);
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^ source.lapis
+#            ^^^ source.lapis support.function.builtin.lapis
+#               ^^^^^^^^^ source.lapis
+#                        ^ source.lapis constant.numeric.lapis
+#                         ^^^ source.lapis
+#                            ^ source.lapis constant.numeric.lapis
+#                             ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

@@ -25,8 +25,8 @@ Two pieces, built independently:
 
 ## What you get
 
-`.lapkernel` and `.lapsampler` files (custom samplers, experimental in
-`laplace` 0.3.0) get highlighting, snippets, live diagnostics, hover,
+`.lapis` and `.lapsampler` files (custom samplers, experimental in
+`laplace`) get highlighting, snippets, live diagnostics, hover,
 completion, go-to-definition and signature help. See the extension's
 [README](vscode-laplace/README.md#sampler-files-experimental). The rest of
 this section is about `.laplace`, `.laplacelib` and `.stan` files.
@@ -80,8 +80,10 @@ this section is about `.laplace`, `.laplacelib` and `.stan` files.
   patterns is scoped to an enclosing block, so a `.laplacelib` file with bare
   top-level function definitions and no `data`/`parameters`/`model` blocks
   highlights in full.
-- **A `.laplace`/`.laplacelib` file icon** — a purple `Λ` glyph (`vscode-laplace/icons/laplace-lambda.svg`,
-  `laplace-lambda-light.svg`), shown the same way `.R`/`.py`/`.jl` get theirs:
+- **A `.laplace`/`.laplacelib` file icon** — a purple calligraphic `ℒ`,
+  TeX's `\mathcal{L}` drawn as a path (`vscode-laplace/icons/laplace-calligraphic-l.svg`,
+  `laplace-calligraphic-l-light.svg`; it replaced a `λ`, which reads as
+  Haskell's), shown the same way `.R`/`.py`/`.jl` get theirs:
   an icon theme's file-extension mapping, the only slot VS Code/Positron
   actually renders to the left of the filename. There's no API for an
   extension to inject a single icon into whatever theme's already active, so
@@ -100,18 +102,9 @@ this section is about `.laplace`, `.laplacelib` and `.stan` files.
 ## Prerequisites
 
 - **Rust** (stable toolchain; developed against 1.95) to build `laplace-lsp`.
-- The **`laplace` core repo checked out as a sibling directory** — this repo
-  depends on it as a local path dependency (`../../laplace` relative to
-  `laplace-lsp/`), i.e.:
-
-  ```
-  some-parent-dir/
-    laplace/         <- the core compiler (parser/resolve/docs/codegen/validate)
-    laplace-tools/   <- this repo
-  ```
-
-  If your checkout lives somewhere else, either symlink it into place or edit
-  the `path = "../../laplace"` dependency in `laplace-lsp/Cargo.toml`.
+- The `laplace` compiler's library comes from its GitHub repo, at the release
+  pinned in `laplace-lsp/Cargo.toml`; Cargo fetches it. A comment there says
+  how to build against a local checkout instead.
 - **Node.js + npm** to build the VS Code extension.
 - `laplace` itself installed and usable (`laplace install`/`laplace add`) in
   any project you want live diagnostics/`pkg::` completion for — the
@@ -138,7 +131,7 @@ hand to a colleague or sideload into Positron):
 ```sh
 cd vscode-laplace
 npx @vscode/vsce package --no-dependencies
-code --install-extension laplace-lang-0.1.0.vsix
+code --install-extension laplace-lang-*.vsix
 ```
 
 Either way, if `laplace-lsp` isn't on `PATH`, set its location explicitly in
@@ -195,3 +188,18 @@ codebase:
   argument types or support domain).
 - Rename, find-references, call hierarchy, extract-function refactors.
 - Formatting.
+
+## Releasing the extension
+
+1. Point both `laplace` dependencies in `laplace-lsp/Cargo.toml` at the
+   compiler's release tag, and run `cargo update -p laplace -p
+   laplace-sampler-syntax`.
+2. Set the versions in `laplace-lsp/Cargo.toml` and
+   `vscode-laplace/package.json` (`npm version --no-git-tag-version`), and
+   date both changelogs.
+3. Merge into `main` with green checks. The run keeps the built extension as
+   the artifact `vsix`.
+4. Install that file (*Install from VSIX...*) in VS Code or Positron and try
+   it on a real project.
+5. Publish it: `npx ovsx publish laplace-lang-<version>.vsix -p <token>`, with
+   a token from open-vsx.org, Settings, Access Tokens.

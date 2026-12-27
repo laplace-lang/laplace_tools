@@ -17,7 +17,7 @@ The `.laplace` snapshots are byte-identical, and all `.laplace` tests still
 pass.
 
 Before the phase: Q1 from STOP 0 went out as its own PR,
-[#5](https://github.com/mlatinov/laplace_tools/pull/5) (`lsp/fix-tests-fmt`).
+[#5](https://github.com/laplace-lang/laplace_tools/pull/5) (`lsp/fix-tests-fmt`).
 It makes the LSP tests build against laplace 0.3.0 (63/63) and runs
 `cargo fmt`. It is independent of this branch and waiting for your merge.
 

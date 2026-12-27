@@ -1,0 +1,206 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief HMC, path length jittered, with a diagonal metric (extensions A1 fixture)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>// Twin of hmc_dense.lapis.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel hmc_diag_jitter {
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^^^^^^^^^^^ source.lapis entity.name.type.kernel.lapis
+#                      ^^^ source.lapis
+>  tuning {
+#^^ source.lapis
+#  ^^^^^^ source.lapis keyword.control.block.lapis
+#        ^^^ source.lapis
+>    real<lower=0> eps = 0.2 @adapt(step_size, target_accept = 0.8);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^^^ source.lapis constant.numeric.lapis
+#                           ^ source.lapis
+#                            ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                  ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                   ^^^^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                            ^^ source.lapis
+#                                              ^^^^^^^^^^^^^ source.lapis variable.parameter.adapt.lapis
+#                                                           ^ source.lapis
+#                                                            ^ source.lapis keyword.operator.laplace
+#                                                             ^ source.lapis
+#                                                              ^^^ source.lapis constant.numeric.lapis
+#                                                                 ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                                  ^^ source.lapis
+>    int<lower=1> steps = 8;
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^ source.lapis keyword.operator.laplace
+#        ^^^^^ source.lapis storage.modifier.bound.lapis
+#             ^ source.lapis keyword.operator.laplace
+#              ^ source.lapis constant.numeric.lapis
+#               ^ source.lapis keyword.operator.laplace
+#                ^^^^^^^ source.lapis
+#                       ^ source.lapis keyword.operator.laplace
+#                        ^ source.lapis
+#                         ^ source.lapis constant.numeric.lapis
+#                          ^^ source.lapis
+>    vector<lower=0>[dim] m = rep_vector(1, dim) @adapt(metric);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis keyword.operator.laplace
+#           ^^^^^ source.lapis storage.modifier.bound.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^ source.lapis constant.numeric.lapis
+#                  ^ source.lapis keyword.operator.laplace
+#                   ^ source.lapis
+#                    ^^^ source.lapis constant.language.context.lapis
+#                       ^^^^ source.lapis
+#                           ^ source.lapis keyword.operator.laplace
+#                            ^ source.lapis
+#                             ^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                       ^ source.lapis
+#                                        ^ source.lapis constant.numeric.lapis
+#                                         ^^ source.lapis
+#                                           ^^^ source.lapis constant.language.context.lapis
+#                                              ^^ source.lapis
+#                                                ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                                      ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                                       ^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                                             ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                              ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    // Jitter as the built-in hmc: n uniform on 1..2*steps-1 (mean steps).
+#^^^^ source.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>    int n = discrete_range_rng(1, 2 * steps - 1);
+#^^^^ source.lapis
+#    ^^^ source.lapis storage.type.lapis
+#       ^^^ source.lapis
+#          ^ source.lapis keyword.operator.laplace
+#           ^ source.lapis
+#            ^^^^^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                              ^ source.lapis
+#                               ^ source.lapis constant.numeric.lapis
+#                                ^^ source.lapis
+#                                  ^ source.lapis constant.numeric.lapis
+#                                   ^ source.lapis
+#                                    ^ source.lapis keyword.operator.laplace
+#                                     ^^^^^^^ source.lapis
+#                                            ^ source.lapis keyword.operator.laplace
+#                                             ^ source.lapis
+#                                              ^ source.lapis constant.numeric.lapis
+#                                               ^^^ source.lapis
+>    vector[dim] p = std_normal_rng(dim) ./ sqrt(metric);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^ source.lapis constant.language.context.lapis
+#              ^^^^ source.lapis
+#                  ^ source.lapis keyword.operator.laplace
+#                   ^ source.lapis
+#                    ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                  ^ source.lapis
+#                                   ^^^ source.lapis constant.language.context.lapis
+#                                      ^^ source.lapis
+#                                        ^^ source.lapis keyword.operator.elementwise.lapis
+#                                          ^ source.lapis
+#                                           ^^^^ source.lapis support.function.builtin.lapis
+#                                               ^ source.lapis
+#                                                ^^^^^^ source.lapis constant.language.context.lapis
+#                                                      ^^^ source.lapis
+>    (vector[dim] q1, vector[dim] p1, real lp1, vector[dim] g1) = leapfrog(q, p, eps, n, metric);
+#^^^^^ source.lapis
+#     ^^^^^^ source.lapis storage.type.lapis
+#           ^ source.lapis
+#            ^^^ source.lapis constant.language.context.lapis
+#               ^^^^^^ source.lapis
+#                     ^^^^^^ source.lapis storage.type.lapis
+#                           ^ source.lapis
+#                            ^^^ source.lapis constant.language.context.lapis
+#                               ^^^^^^ source.lapis
+#                                     ^^^^ source.lapis storage.type.lapis
+#                                         ^^^^^^ source.lapis
+#                                               ^^^^^^ source.lapis storage.type.lapis
+#                                                     ^ source.lapis
+#                                                      ^^^ source.lapis constant.language.context.lapis
+#                                                         ^^^^^^ source.lapis
+#                                                               ^ source.lapis keyword.operator.laplace
+#                                                                ^ source.lapis
+#                                                                 ^^^^^^^^ source.lapis support.function.context.lapis
+#                                                                         ^ source.lapis
+#                                                                          ^ source.lapis constant.language.context.lapis
+#                                                                           ^^^^^^^^^^^^^ source.lapis
+#                                                                                        ^^^^^^ source.lapis constant.language.context.lapis
+#                                                                                              ^^^ source.lapis
+>    real h0 = -lp + 0.5 * dot_product(p, metric .* p);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^ source.lapis
+#            ^ source.lapis keyword.operator.laplace
+#             ^ source.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^^ source.lapis constant.language.context.lapis
+#                 ^ source.lapis
+#                  ^ source.lapis keyword.operator.laplace
+#                   ^ source.lapis
+#                    ^^^ source.lapis constant.numeric.lapis
+#                       ^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                     ^^^^ source.lapis
+#                                         ^^^^^^ source.lapis constant.language.context.lapis
+#                                               ^ source.lapis
+#                                                ^^ source.lapis keyword.operator.elementwise.lapis
+#                                                  ^^^^^ source.lapis
+>    real h1 = -lp1 + 0.5 * dot_product(p1, metric .* p1);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^^ source.lapis
+#            ^ source.lapis keyword.operator.laplace
+#             ^ source.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^^^^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^ source.lapis
+#                     ^^^ source.lapis constant.numeric.lapis
+#                        ^ source.lapis
+#                         ^ source.lapis keyword.operator.laplace
+#                          ^ source.lapis
+#                           ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                      ^^^^^ source.lapis
+#                                           ^^^^^^ source.lapis constant.language.context.lapis
+#                                                 ^ source.lapis
+#                                                  ^^ source.lapis keyword.operator.elementwise.lapis
+#                                                    ^^^^^^ source.lapis
+>    propose(q1, h0 - h1 - (lp1 - lp));
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^^^^^^^^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^^^^^^ source.lapis
+#                               ^ source.lapis keyword.operator.laplace
+#                                ^ source.lapis
+#                                 ^^ source.lapis constant.language.context.lapis
+#                                   ^^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

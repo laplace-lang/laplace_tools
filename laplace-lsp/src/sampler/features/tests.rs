@@ -38,21 +38,21 @@ pub fn project() -> TestProject {
     .unwrap();
     for k in ["mala", "barker"] {
         std::fs::copy(
-            format!("{FIXTURES}/laplace-langevin/{k}.lapkernel"),
-            pkg.join(format!("kernels/{k}.lapkernel")),
+            format!("{FIXTURES}/laplace-langevin/{k}.lapis"),
+            pkg.join(format!("kernels/{k}.lapis")),
         )
         .unwrap();
     }
     std::fs::write(
-        pkg.join("kernels/broken.lapkernel"),
+        pkg.join("kernels/broken.lapis"),
         "kernel broken {\n  step {\n    move(nope);\n  }\n}\n",
     )
     .unwrap();
     let dir = root.join("project");
     std::fs::create_dir_all(dir.join("kernels")).unwrap();
     std::fs::copy(
-        format!("{FIXTURES}/laplace-sample/mala.lapkernel"),
-        dir.join("kernels/mine.lapkernel"),
+        format!("{FIXTURES}/laplace-sample/mala.lapis"),
+        dir.join("kernels/mine.lapis"),
     )
     .unwrap();
     let lock = Lockfile {
@@ -79,7 +79,7 @@ const SAMPLER: &str = "sampler s {
   library { import langevin }
   kernel {
     block(a) : adapt(langevin::mala(eps = 0.1), target_accept = 0.6)
-    block(b) : seq(rwm(step_size = 0.5), ./kernels/mine.lapkernel(eps = 1))
+    block(b) : seq(rwm(step_size = 0.5), ./kernels/mine.lapis(eps = 1))
     block(c) : langevin::broken
     rest : nuts()
   }
@@ -92,7 +92,7 @@ fn in_sampler(find: &str, back: usize) -> (String, usize) {
     (SAMPLER.to_string(), i)
 }
 
-// ---- hover: .lapkernel ---------------------------------------------------------
+// ---- hover: .lapis ---------------------------------------------------------
 
 #[test]
 fn kernel_hover_shows_a_built_ins_signatures_doc_and_random_numbers() {
@@ -101,7 +101,7 @@ fn kernel_hover_shows_a_built_ins_signatures_doc_and_random_numbers() {
     assert_eq!(&src[range], "std_normal_rng");
     assert_eq!(
         md,
-        "```lapkernel\nreal std_normal_rng()\nvector[n] std_normal_rng(int n)\n```\n\n\
+        "```lapis\nreal std_normal_rng()\nvector[n] std_normal_rng(int n)\n```\n\n\
          independent N(0, 1) draws: one real, or a vector of n\n\n\
          *Random numbers:* one normal draw (rand_distr::StandardNormal) per element, in index order"
     );
@@ -116,10 +116,10 @@ fn kernel_hover_on_context_values_and_terminals() {
     };
     assert!(md("q +")
         .unwrap()
-        .starts_with("```lapkernel\nvector[dim] q\n```\n\nThe chain's current position"));
+        .starts_with("```lapis\nvector[dim] q\n```\n\nThe chain's current position"));
     let dim = md("dim)").unwrap();
     assert!(dim.contains("allowed in tuning defaults"), "{dim}");
-    assert!(dim.starts_with("```lapkernel\nint dim\n```"), "{dim}");
+    assert!(dim.starts_with("```lapis\nint dim\n```"), "{dim}");
     assert!(dim.ends_with("*Also allowed in tuning defaults.*"), "{dim}");
     let mv = md("move").unwrap();
     assert!(
@@ -146,7 +146,9 @@ fn kernel_hover_explains_propose_and_move_in_depth() {
         assert!(p.contains(part), "{part} in {p}");
     }
     let m = md("move");
-    for part in ["stops the run", "leave the target", "keeps shrinking"] {
+    // A3 rewrote move()'s doc: it reports no acceptance statistic of its
+    // own, so an adapted kernel ending in move() reports one with stat().
+    for part in ["stops the run", "leave the target", "stat(\"accept\", a)"] {
         assert!(m.contains(part), "{part} in {m}");
     }
 }
@@ -167,7 +169,11 @@ fn kernel_hover_on_adapt_explains_adaptation_and_both_tags() {
         "adapt(k)",
         "freezes",
         "**`@adapt(step_size)`**: Adapts a `real` step size by **dual averaging**",
-        "**`@adapt(metric)`**: Adapts a `vector[dim]` **diagonal inverse metric**",
+        // A1: one tag for a diagonal (vector) or dense (matrix) metric.
+        "**`@adapt(metric)`**: Adapts the **inverse metric** in Stan's warmup windows",
+        "a `matrix[dim, dim]`",
+        // B1: the third tag kind.
+        "**`@adapt(trajectory_length)`**",
     ] {
         assert!(md.contains(part), "{part} in {md}");
     }
@@ -176,10 +182,7 @@ fn kernel_hover_on_adapt_explains_adaptation_and_both_tags() {
 #[test]
 fn kernel_hover_on_an_adapt_tag_shows_that_tag() {
     let step = adapted_hover("step_size,");
-    assert!(
-        step.starts_with("```lapkernel\nreal<lower=0> eps"),
-        "{step}"
-    );
+    assert!(step.starts_with("```lapis\nreal<lower=0> eps"), "{step}");
     assert!(
         step.contains("target_accept") && step.contains("0.574 for MALA"),
         "{step}"
@@ -192,10 +195,7 @@ fn kernel_hover_on_an_adapt_tag_shows_that_tag() {
         "{tag}"
     );
     let value = adapted_hover("metric) .*");
-    assert!(
-        value.starts_with("```lapkernel\nvector[dim] metric"),
-        "{value}"
-    );
+    assert!(value.starts_with("```lapis\nvector[dim] metric"), "{value}");
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn kernel_hover_on_the_math_library_and_on_own_functions() {
     let inv = md("inv_logit(lp))");
     assert!(
         inv.starts_with(
-            "```lapkernel\nreal inv_logit(real x)\nvector inv_logit(vector x)\nmatrix inv_logit(matrix x)\n```"
+            "```lapis\nreal inv_logit(real x)\nvector inv_logit(vector x)\nmatrix inv_logit(matrix x)\n```"
         ),
         "{inv}"
     );
@@ -275,7 +275,7 @@ fn sampler_hover_on_kernels_shows_their_documentation() {
         ("langevin::ma", "langevin::mala"),
         ("rw", "rwm"),
         ("nu", "nuts"),
-        ("./kernels/mi", "./kernels/mine.lapkernel"),
+        ("./kernels/mi", "./kernels/mine.lapis"),
     ] {
         let (src, o) = in_sampler(find, 0);
         let (range, md) = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap();
@@ -331,7 +331,7 @@ fn sampler_hover_on_settings() {
     let md = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap().1;
     assert_eq!(
         md,
-        "```lapkernel\nreal<lower=0> eps = 1\n```\n\n`@adapt(step_size, target_accept = 0.574)`\n\n\
+        "```lapis\nreal<lower=0> eps = 1\n```\n\n`@adapt(step_size, target_accept = 0.574)`\n\n\
          Step size (adapted toward 0.574 acceptance)\n\n\
          A setting of `langevin::mala` (kernel package `langevin` 0.1.0)."
     );
@@ -339,7 +339,7 @@ fn sampler_hover_on_settings() {
     let md = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap().1;
     assert_eq!(
         md,
-        "```lapkernel\nstep_size = 1\n```\n\nA setting of `rwm` (built-in kernel)."
+        "```lapis\nstep_size = 1\n```\n\nA setting of `rwm` (built-in kernel)."
     );
     let (src, o) = in_sampler("target_acc", 0);
     let md = hover(Language::Sampler, &src, o, Some(&p.index)).unwrap().1;
@@ -449,15 +449,19 @@ fn sampler_items_at(p: &TestProject, line: &str) -> (String, Vec<Item>) {
     (src, items)
 }
 
-const KERNELS: [&str; 12] = [
+const KERNELS: [&str; 16] = [
     "nuts",
     "rwm",
     "mala",
     "hmc",
+    "sgld",
+    "sghmc",
+    "demc",
+    "demcz",
     "langevin::barker",
     "langevin::broken",
     "langevin::mala",
-    "./kernels/mine.lapkernel",
+    "./kernels/mine.lapis",
     "seq",
     "mix",
     "repeat",
@@ -488,8 +492,22 @@ fn sampler_completion_after_the_colon_offers_kernels_and_combinators() {
         v.sort_by(|a, b| a.sort.cmp(&b.sort));
         v.iter().map(|i| i.label.as_str()).collect()
     };
-    assert_eq!(&sorted[..4], ["hmc", "mala", "nuts", "rwm"]);
-    assert_eq!(&sorted[8..], ["adapt", "mix", "repeat", "seq"]);
+    assert_eq!(
+        &sorted[..8],
+        ["demc", "demcz", "hmc", "mala", "nuts", "rwm", "sghmc", "sgld"]
+    );
+    assert_eq!(&sorted[12..], ["adapt", "mix", "repeat", "seq"]);
+    // The JAX built-ins are offered like the others, with their own brief.
+    assert_eq!(item(&items, "sgld").insert, "sgld($0)");
+    assert!(
+        item(&items, "sghmc")
+            .detail
+            .as_deref()
+            .unwrap()
+            .contains("Stochastic-gradient Hamiltonian"),
+        "{:?}",
+        item(&items, "sghmc").detail
+    );
 }
 
 #[test]
@@ -553,7 +571,7 @@ fn sampler_completion_offers_a_kernels_settings_with_their_defaults() {
     assert_eq!(item(&items, "m").insert, "m = ${1:rep_vector(1, dim)}");
     assert_eq!(item(&items, "eps").kind, ItemKind::Setting);
 
-    let (_, items) = sampler_items_at(&p, "rest : ./kernels/mine.lapkernel(eps = 0.1, |");
+    let (_, items) = sampler_items_at(&p, "rest : ./kernels/mine.lapis(eps = 0.1, |");
     assert_eq!(labels(&items), ["m"]);
     let (_, items) = sampler_items_at(&p, "rest : hmc(steps = 3, |");
     assert_eq!(labels(&items), ["step_size", "jitter"]);
@@ -604,8 +622,8 @@ fn definition_of_package_and_local_kernels_is_their_file_at_the_kernel_name() {
     let p = project();
     let root = p.dir.parent().unwrap();
     for (find, file) in [
-        ("langevin::ma", root.join("langevin/kernels/mala.lapkernel")),
-        ("./kernels/mi", p.dir.join("kernels/mine.lapkernel")),
+        ("langevin::ma", root.join("langevin/kernels/mala.lapis")),
+        ("./kernels/mi", p.dir.join("kernels/mine.lapis")),
     ] {
         let (src, o) = in_sampler(find, 0);
         let Some(Definition::File(f, range)) = definition(&src, o, &p.index) else {
@@ -627,16 +645,34 @@ fn definition_of_a_built_in_is_its_implementation() {
     }
 }
 
+/// JAX step 9: `sgld` and `sghmc` open as their `.lapis` source, at
+/// the kernel's name.
+#[test]
+fn definition_of_a_jax_built_in_is_its_lapis_source() {
+    let p = project();
+    let (src, o) = at("sampler s {\n  kernel {\n    rest : sgh|mc(noise = 0.05)\n  }\n}\n");
+    assert_eq!(
+        definition(&src, o, &p.index),
+        Some(Definition::JaxBuiltIn("sghmc"))
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    let (file, range) = jax_builtin_source_file(tmp.path(), "sghmc").unwrap();
+    assert!(file.ends_with("sghmc.lapis"), "{}", file.display());
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(&text[range], "sghmc");
+    assert!(std::fs::metadata(&file).unwrap().permissions().readonly());
+}
+
 #[test]
 fn definition_of_a_path_outside_the_project_index() {
     let p = project();
-    let outside = p.dir.parent().unwrap().join("elsewhere.lapkernel");
-    std::fs::copy(p.dir.join("kernels/mine.lapkernel"), &outside).unwrap();
-    let (src, o) = at("sampler s {\n  kernel {\n    rest : ../elsewhere.lap|kernel\n  }\n}\n");
+    let outside = p.dir.parent().unwrap().join("elsewhere.lapis");
+    std::fs::copy(p.dir.join("kernels/mine.lapis"), &outside).unwrap();
+    let (src, o) = at("sampler s {\n  kernel {\n    rest : ../elsewhere.la|pis\n  }\n}\n");
     let Some(Definition::File(f, _)) = definition(&src, o, &p.index) else {
         panic!();
     };
-    assert_eq!(f, p.dir.join("../elsewhere.lapkernel"));
+    assert_eq!(f, p.dir.join("../elsewhere.lapis"));
 }
 
 #[test]
@@ -646,7 +682,9 @@ fn no_definition_for_combinators_settings_keywords_missing_files_or_comments() {
         let (src, o) = in_sampler(find, 0);
         assert_eq!(definition(&src, o, &p.index), None, "{find}");
     }
-    let (src, o) = at("sampler s {\n  kernel {\n    rest : ./nope.lap|kernel // ./kernels/mine.lapkernel\n  }\n}\n");
+    let (src, o) = at(
+        "sampler s {\n  kernel {\n    rest : ./nope.lap|kernel // ./kernels/mine.lapis\n  }\n}\n",
+    );
     assert_eq!(definition(&src, o, &p.index), None);
     let (src, o) =
         at("sampler s {\n  kernel {\n    rest : nuts() // ./kernels/mine.lap|kernel\n  }\n}\n");
@@ -744,10 +782,7 @@ fn signature_help_for_kernel_calls_lists_settings_with_defaults() {
         ("rest : hmc(jit|", "jitter = true"),
         ("rest : hmc(steps = 3, jitter = fa|", "jitter = true"),
         ("rest : hmc(steps = |", "steps = 10"),
-        (
-            "rest : ./kernels/mine.lapkernel(m|",
-            "m = rep_vector(1, dim)",
-        ),
+        ("rest : ./kernels/mine.lapis(m|", "m = rep_vector(1, dim)"),
     ] {
         assert_eq!(
             signature_at(&p, line).unwrap().2.as_deref(),
@@ -855,4 +890,570 @@ fn no_parameters_outside_block_or_without_a_model() {
         )),
         Vec::<&str>::new()
     );
+}
+
+// ---- extensions (Phase 2): hover, completion, signature help ----------------
+
+/// A population kernel (DE-MC with a shared function, a @warmup field and
+/// stat adaptation), and the same body in an ordinary kernel.
+const POP_KERNEL: &str = "functions {
+  real half(real s) {
+    return s / 2;
+  }
+}
+kernel demc uses population {
+  tuning {
+    real<lower=0> scale = 1 @adapt(step_size, stat = \"jump_rate\", target = 0.3, increases = false, gain = 0.5);
+  }
+  state {
+    array[] real seen @warmup;
+  }
+  step {
+    int r1 = discrete_range_rng(1, n_others);
+    real l = others_lp[r1];
+    vector[dim] d = col(others, r1) - col(shared_archive, 1);
+    stat(\"jump_rate\", 0.5);
+    stat(\"lp_gap\", l - lp);
+    if (is_warmup) {
+      append(seen, iteration);
+    }
+    propose(q + scale * d, 0);
+  }
+}
+";
+
+fn ordinary(src: &str) -> String {
+    src.replace("kernel demc uses population {", "kernel demc {")
+}
+
+fn kernel_hover_at(src: &str, find: &str) -> Option<String> {
+    let o = src.find(find).unwrap_or_else(|| panic!("{find}")) + 1;
+    hover(Language::Kernel, src, o, None).map(|h| h.1)
+}
+
+#[test]
+fn hover_on_population_names_only_in_a_population_kernel() {
+    for (find, sig) in [
+        ("n_others);", "int n_others"),
+        ("others_lp[", "vector[n_others] others_lp"),
+        ("others, r1", "matrix[dim, n_others] others"),
+        (
+            "shared_archive, 1",
+            "matrix[dim, n_shared_archive] shared_archive",
+        ),
+    ] {
+        let md = kernel_hover_at(POP_KERNEL, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(md.contains(sig), "{find}: {md}");
+        assert!(md.contains("Population kernels only"), "{find}: {md}");
+        // In an ordinary kernel these are the user's own names: no hover.
+        assert_eq!(kernel_hover_at(&ordinary(POP_KERNEL), find), None, "{find}");
+    }
+}
+
+#[test]
+fn hover_on_the_population_header_lists_the_context() {
+    for find in ["uses", "population {"] {
+        let md = kernel_hover_at(POP_KERNEL, find).unwrap();
+        assert!(md.contains(POPULATION_DOC), "{md}");
+        assert!(md.contains("`int n_shared_archive`"), "{md}");
+    }
+    // Not reserved: a variable called `population` has no hover.
+    let src = "kernel k {\n  step {\n    real population = 1;\n    propose(q, 0);\n  }\n}\n";
+    assert_eq!(kernel_hover_at(src, "population"), None);
+}
+
+#[test]
+fn hover_on_warmup_state_and_growable_arrays() {
+    assert_eq!(kernel_hover_at(POP_KERNEL, "@warmup").unwrap(), WARMUP_DOC);
+    assert_eq!(kernel_hover_at(POP_KERNEL, "array[]").unwrap(), ARRAY_DOC);
+    let src = "kernel k {\n  step {\n    real array = 1;\n    propose(q, 0);\n  }\n}\n";
+    assert_eq!(kernel_hover_at(src, "array"), None);
+}
+
+#[test]
+fn hover_on_adapt_arguments_shows_their_tag() {
+    for find in [
+        "stat = ",
+        "target = ",
+        "increases",
+        "gain",
+        "step_size, stat",
+    ] {
+        let md = kernel_hover_at(POP_KERNEL, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(
+            md.starts_with("```lapis\nreal<lower=0> eps = 0.5 @adapt(step_size"),
+            "{find}: {md}"
+        );
+    }
+    let src = "kernel k {\n  tuning {\n    real<lower=0> L = 1 @adapt(trajectory_length, from = \"ess\", factor = 0.4);\n  }\n  step {\n    propose(q, 0);\n  }\n}\n";
+    for find in ["trajectory_length", "from", "factor"] {
+        let md = kernel_hover_at(src, find).unwrap();
+        assert!(md.contains("@adapt(trajectory_length"), "{find}: {md}");
+        // The paper's caveat: MCLMC as laplace runs it is approximate.
+        assert!(md.contains("MCLMC") && md.contains("approximate"), "{md}");
+    }
+}
+
+#[test]
+fn hover_on_the_extension_built_ins() {
+    for (find, sig) in [
+        ("is_warmup)", "int is_warmup"),
+        ("iteration)", "int iteration"),
+        ("append(", "void append(array[] T a, T x)"),
+        ("stat(\"lp", "void stat(string name, real value)"),
+    ] {
+        let md = kernel_hover_at(POP_KERNEL, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(md.contains(sig), "{find}: {md}");
+    }
+    let src = "kernel k {\n  step {\n    tuple(real, vector, matrix) h = log_density_hessian(q);\n    tuple(real, vector) hv = hessian_vector(q, q);\n    tuple(matrix, vector) e = eigendecompose_sym(h.3);\n    real s = select(1, 2, 3);\n    propose(q, 0);\n  }\n}\n";
+    let h = kernel_hover_at(src, "log_density_hessian").unwrap();
+    // The doc warns that a full Hessian is for small models.
+    assert!(h.contains("small"), "{h}");
+    for find in ["hessian_vector", "eigendecompose_sym", "select"] {
+        assert!(
+            kernel_hover_at(src, find)
+                .unwrap()
+                .contains(&format!("{find}(")),
+            "{find}"
+        );
+    }
+}
+
+/// A population sampler with every extension section.
+const EXT_SAMPLER: &str = "sampler s {
+  kernel {
+    rest : adapt(./demc.lapis)
+  }
+  population {
+    size = 32;
+    adapt = per_member;
+    init_jitter = 0.1;
+    shared_archive {
+      initial = 100;
+      thin = 10;
+      max = 1000;
+    }
+  }
+  draws { iterations = 1000; thin = 2; }
+  hessian = autodiff;
+}
+";
+const INIT_SAMPLER: &str = "sampler s {
+  kernel {
+    rest : nuts()
+  }
+  init {
+    optimize(starts = 4, on_failure = restart);
+    metric = hessian_adapt;
+  }
+}
+";
+
+fn sampler_hover_at(p: &TestProject, src: &str, find: &str) -> Option<String> {
+    let o = src.find(find).unwrap_or_else(|| panic!("{find}")) + 1;
+    hover(Language::Sampler, src, o, Some(&p.index)).map(|h| h.1)
+}
+
+#[test]
+fn hover_on_population_and_archive_settings() {
+    let p = project();
+    let src = format!("{EXT_SAMPLER}\n");
+    let src = src.as_str();
+    assert_eq!(
+        sampler_hover_at(&p, src, "population {").unwrap(),
+        POPULATION_DOC
+    );
+    assert_eq!(
+        sampler_hover_at(&p, src, "shared_archive {").unwrap(),
+        SHARED_ARCHIVE_DOC
+    );
+    for (find, head) in [
+        ("size =", "size = required;"),
+        ("adapt = per", "adapt = shared;"),
+        ("init_jitter", "init_jitter = 0.1;"),
+        ("initial", "initial = 10 * d;"),
+        ("thin = 10", "thin = 10;"),
+        ("max =", "max = 1000 * ceil(d / 10);"),
+    ] {
+        let md = sampler_hover_at(&p, src, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(
+            md.starts_with(&format!("```lapsampler\n{head}\n```")),
+            "{find}: {md}"
+        );
+    }
+    // `adapt` in the population block is the setting, `adapt(` in the
+    // kernel line the combinator; `thin` in draws is not the archive's.
+    assert!(sampler_hover_at(&p, src, "adapt(./")
+        .unwrap()
+        .starts_with("```lapsampler\nadapt("));
+    assert_eq!(sampler_hover_at(&p, src, "thin = 2"), None);
+    let h = sampler_hover_at(&p, src, "hessian =").unwrap();
+    assert!(
+        h.starts_with("```lapsampler\nhessian = finite-diff | autodiff;"),
+        "{h}"
+    );
+}
+
+#[test]
+fn hover_on_init_and_optimize() {
+    let p = project();
+    for find in ["init {", "optimize(", "starts", "on_failure", "metric ="] {
+        let md = sampler_hover_at(&p, INIT_SAMPLER, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(
+            md.starts_with("```lapsampler\noptimize(method = lbfgs"),
+            "{find}: {md}"
+        );
+    }
+}
+
+#[test]
+fn no_population_completions_in_an_ordinary_kernel() {
+    let pop = [
+        "others",
+        "others_lp",
+        "n_others",
+        "shared_archive",
+        "n_shared_archive",
+    ];
+    let marked = POP_KERNEL.replace("    propose(q + scale", "    |\n    propose(q + scale");
+    let (_, items) = kernel_items_at(&marked);
+    for name in pop {
+        item(&items, name);
+    }
+    assert_eq!(item(&items, "n_others").kind, ItemKind::Value);
+    let (_, items) = kernel_items_at(&ordinary(&marked));
+    for name in pop {
+        assert!(!labels(&items).contains(&name), "{name}");
+    }
+    // Not in tuning defaults, and not in the package's shared functions.
+    let in_tuning = POP_KERNEL.replace("real<lower=0> scale = 1", "real<lower=0> scale = |1");
+    let (_, items) = kernel_items_at(&in_tuning);
+    assert!(!labels(&items).contains(&"others"));
+    let in_shared = POP_KERNEL.replace("return s / 2;", "return |s / 2;");
+    let (_, items) = kernel_items_at(&in_shared);
+    assert!(!labels(&items).contains(&"others"));
+    assert!(labels(&items).contains(&"sqrt"));
+}
+
+#[test]
+fn completion_of_stat_names_in_adapt() {
+    let quoted = POP_KERNEL.replace("stat = \"jump_rate\"", "stat = \"|\"");
+    let (src, items) = kernel_items_at(&quoted);
+    assert_eq!(labels(&items), ["jump_rate", "lp_gap"]);
+    // The closing quote is already there (auto-closed): only the name.
+    let i = item(&items, "lp_gap");
+    assert_eq!(i.insert, "lp_gap");
+    assert_eq!(&src[i.replace.clone()], "");
+    // Half-typed, with no quote yet: the quoted name.
+    let bare = POP_KERNEL.replace("stat = \"jump_rate\"", "stat = lp|");
+    let (src, items) = kernel_items_at(&bare);
+    let i = item(&items, "lp_gap");
+    assert_eq!(i.insert, "\"lp_gap\"");
+    assert_eq!(&src[i.replace.clone()], "lp");
+    // Inside any other string, nothing.
+    let other = POP_KERNEL.replace("stat(\"lp_gap\"", "stat(\"lp|_gap\"");
+    assert!(kernel_items_at(&other).1.is_empty());
+}
+
+fn sampler_ext_items(p: &TestProject, marked: &str) -> Vec<String> {
+    let (src, o) = at(marked);
+    completion(Language::Sampler, &src, o, Some(&p.index), None)
+        .into_iter()
+        .map(|i| i.label)
+        .collect()
+}
+
+#[test]
+fn completion_inside_population_and_shared_archive() {
+    let p = project();
+    let s = |body: &str| format!("sampler s {{\n  population {{\n{body}\n  }}\n}}\n");
+    assert_eq!(
+        sampler_ext_items(&p, &s("    |")),
+        ["size", "adapt", "init_jitter", "shared_archive"]
+    );
+    assert_eq!(
+        sampler_ext_items(&p, &s("    size = 32;\n    |")),
+        ["adapt", "init_jitter", "shared_archive"]
+    );
+    assert_eq!(
+        sampler_ext_items(&p, &s("    adapt = |")),
+        ["shared", "per_member"]
+    );
+    assert!(sampler_ext_items(&p, &s("    size = |")).is_empty());
+    assert_eq!(
+        sampler_ext_items(
+            &p,
+            &s("    shared_archive {\n      thin = 5;\n      |\n    }")
+        ),
+        ["initial", "max"]
+    );
+}
+
+#[test]
+fn completion_inside_init_and_after_hessian() {
+    let p = project();
+    let s = |body: &str| format!("sampler s {{\n  init {{\n{body}\n  }}\n}}\n");
+    assert_eq!(sampler_ext_items(&p, &s("    |")), ["optimize", "metric"]);
+    assert_eq!(
+        sampler_ext_items(&p, &s("    optimize();\n    |")),
+        ["metric"]
+    );
+    assert_eq!(
+        sampler_ext_items(&p, &s("    metric = h|")),
+        ["hessian", "hessian_adapt"]
+    );
+    assert_eq!(
+        sampler_ext_items(&p, &s("    optimize(starts = 4, |)")),
+        ["method", "iterations", "on_failure"]
+    );
+    assert_eq!(
+        sampler_ext_items(&p, &s("    optimize(on_failure = |)")),
+        ["error", "restart"]
+    );
+    assert_eq!(
+        sampler_ext_items(&p, "sampler s {\n  hessian = |\n}\n"),
+        ["finite-diff", "autodiff"]
+    );
+    // The top level of a sampler still offers nothing at a new statement.
+    assert!(sampler_ext_items(&p, "sampler s {\n  |\n}\n").is_empty());
+}
+
+/// (every overload's label, the active label, its parameters, the active
+/// parameter).
+/// The functions of a kernel in no project.
+fn kernel_functions(src: &str) -> Functions<'_> {
+    Functions::new(Language::Kernel, Path::new("/nowhere/k.lapis"), src)
+}
+
+type KernelSig = (Vec<String>, String, Vec<String>, Option<String>);
+
+fn kernel_sig_at(marked: &str) -> Option<KernelSig> {
+    let (src, o) = at(marked);
+    let (sigs, active, _) = kernel_signature_help(&kernel_functions(&src), &src, o)?;
+    let s = &sigs[active];
+    let params: Vec<String> = s
+        .parameters
+        .iter()
+        .map(|(r, _)| s.label[r.clone()].to_string())
+        .collect();
+    let current = s.active.map(|i| params[i].clone());
+    Some((
+        sigs.iter().map(|s| s.label.clone()).collect(),
+        s.label.clone(),
+        params,
+        current,
+    ))
+}
+
+#[test]
+fn signature_help_for_hessians_select_and_eigendecompose() {
+    let k =
+        |call: &str| format!("kernel k {{\n  step {{\n    {call}\n    propose(q, 0);\n  }}\n}}\n");
+    let (_, label, params, current) = kernel_sig_at(&k("auto h = log_density_hessian(|")).unwrap();
+    // The parameters are found after the name, not in the tuple return type.
+    assert_eq!(
+        label,
+        "tuple(real, vector[dim], matrix[dim, dim]) log_density_hessian(vector[dim] x)"
+    );
+    assert_eq!(params, ["vector[dim] x"]);
+    assert_eq!(current.as_deref(), Some("vector[dim] x"));
+    let (_, _, params, current) = kernel_sig_at(&k("auto h = hessian_vector(q, |")).unwrap();
+    assert_eq!(params, ["vector[dim] x", "vector[dim] v"]);
+    assert_eq!(current.as_deref(), Some("vector[dim] v"));
+    let (all, _, _, current) = kernel_sig_at(&k("real s = 2 * select(c, |")).unwrap();
+    assert_eq!(all.len(), 5, "{all:?}");
+    assert_eq!(current.as_deref(), Some("real a"));
+    let (_, label, _, _) = kernel_sig_at(&k("auto e = eigendecompose_sym(|")).unwrap();
+    assert_eq!(label, "tuple(matrix, vector) eigendecompose_sym(matrix m)");
+    // Values have no signature; nor do strings.
+    assert!(kernel_sig_at(&k("int i = is_warmup|")).is_none());
+}
+
+#[test]
+fn signature_help_for_population_functions_and_optimize() {
+    // stat() and append() everywhere; nothing population-only is a function.
+    let marked = POP_KERNEL.replace("stat(\"lp_gap\", l - lp);", "stat(\"lp_gap\", |");
+    let (_, label, _, current) = kernel_sig_at(&marked).unwrap();
+    assert_eq!(label, "void stat(string name, real value)");
+    assert_eq!(current.as_deref(), Some("real value"));
+    let p = project();
+    let (src, o) =
+        at("sampler s {\n  init {\n    optimize(method = lbfgs, starts = 4, |\n  }\n}\n");
+    let s = signature_help(&src, o, &p.index).unwrap();
+    assert_eq!(
+        s.label,
+        "optimize(method = lbfgs, starts = N, iterations = 2000, on_failure = restart)"
+    );
+    let active = &s.label[s.parameters[s.active.unwrap()].0.clone()];
+    assert_eq!(active, "iterations = 2000");
+    // The on_failure parameter documents its words.
+    assert_eq!(
+        s.parameters[3].1.as_deref(),
+        Some("One of: `error`, `restart`.")
+    );
+}
+
+#[test]
+fn kernel_hover_finds_names_inside_expressions() {
+    // A name ends at any non-identifier character in kernel code: an index
+    // or an operator right after it no longer hides it.
+    let src = "kernel k {\n  step {\n    real a = q[1]*dim+lp;\n    propose(q, 0);\n  }\n}\n";
+    for (find, sig) in [
+        ("q[1]", "vector[dim] q"),
+        ("dim+", "int dim"),
+        ("lp;", "real lp"),
+    ] {
+        let md = kernel_hover_at(src, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(md.contains(sig), "{find}: {md}");
+    }
+}
+
+// ---- laplace 0.5: the JAX marker, `uses batches`, `target { }` ----------------
+
+const BATCH_KERNEL: &str = "kernel sg : jax(float32) uses batches {
+  tuning {
+    real<lower=0> noise = 0.1;
+  }
+  state {
+    array[<= 10] real seen;
+  }
+  step {
+    real r = 1.0 * data_size / batch_size;
+    (real l, vector[dim] g) = log_density_grad_batch(q);
+    move(q);
+  }
+}
+";
+
+#[test]
+fn the_batch_context_only_in_a_batch_kernel() {
+    // Completion offers the batch names in the step, not in tuning.
+    let step = BATCH_KERNEL.replace("    move(q);", "    |\n    move(q);");
+    let (_, items) = kernel_items_at(&step);
+    for name in ["log_density_grad_batch", "data_size", "batch_size"] {
+        item(&items, name);
+    }
+    let tuning = BATCH_KERNEL.replace("noise = 0.1;", "noise = |;");
+    let (_, items) = kernel_items_at(&tuning);
+    assert!(!labels(&items).contains(&"data_size"));
+    // Not in a kernel without `uses batches`.
+    let plain = step.replace(" uses batches", "");
+    let (_, items) = kernel_items_at(&plain);
+    assert!(!labels(&items).contains(&"log_density_grad_batch"));
+    // Hover and signature help.
+    let h = kernel_hover_at(BATCH_KERNEL, "log_density_grad_batch(").unwrap();
+    assert!(h.contains("log_density_grad_batch(vector[dim] x)"), "{h}");
+    assert!(kernel_hover_at(&plain.replace('|', ""), "data_size").is_none());
+    let (src, o) =
+        at(&BATCH_KERNEL.replace("log_density_grad_batch(q)", "log_density_grad_batch(|q)"));
+    let (sigs, _, arg) = kernel_signature_help(&kernel_functions(&src), &src, o).unwrap();
+    assert_eq!(arg, 0);
+    assert!(sigs[0]
+        .label
+        .contains("log_density_grad_batch(vector[dim] x)"));
+}
+
+#[test]
+fn hover_on_the_kernel_header() {
+    let jax = kernel_hover_at(BATCH_KERNEL, "jax").unwrap();
+    assert!(jax.contains("`: jax(float32)`"), "{jax}");
+    assert_eq!(kernel_hover_at(BATCH_KERNEL, "float32").unwrap(), jax);
+    let batches = kernel_hover_at(BATCH_KERNEL, "batches").unwrap();
+    assert!(
+        batches.contains("random batch") && batches.contains("- `int data_size`"),
+        "{batches}"
+    );
+    assert_eq!(kernel_hover_at(BATCH_KERNEL, "uses").unwrap(), batches);
+    // A header split over lines is still a header.
+    let split = BATCH_KERNEL.replace(
+        "sg : jax(float32) uses batches",
+        "sg\n  : jax\n  uses population",
+    );
+    assert!(kernel_hover_at(&split, "jax")
+        .unwrap()
+        .contains("JAX backend"));
+    assert!(kernel_hover_at(&split, "population")
+        .unwrap()
+        .contains("uses population"));
+    // A capacity is an array type.
+    assert!(kernel_hover_at(BATCH_KERNEL, "array")
+        .unwrap()
+        .contains("growable array"));
+}
+
+const TARGET_SAMPLER: &str = "sampler s {
+  target {
+    data {
+      int<lower=1> N;
+      batch(100) { vector[N] y; }
+    }
+    parameters { real mu; }
+    log_prior = ./m.lapis::prior(mu);
+    log_likelihood = ./m.lapis::lik(y, mu);
+  }
+  kernel { rest : sgld(); }
+}
+";
+
+#[test]
+fn hover_on_target_parts() {
+    let p = project();
+    assert!(sampler_hover_at(&p, TARGET_SAMPLER, "target {")
+        .unwrap()
+        .contains("Lapis functions"));
+    for (find, want) in [
+        ("data {", "given with `--data"),
+        ("batch(", "Batched data"),
+        ("parameters {", "constrained **parameters**"),
+        ("log_prior", "the **prior**"),
+        ("log_likelihood", "sum over its observations"),
+    ] {
+        let h = sampler_hover_at(&p, TARGET_SAMPLER, find).unwrap_or_else(|| panic!("{find}"));
+        assert!(h.contains(want), "{find}: {h}");
+    }
+    // sgld, from its own source.
+    let h = sampler_hover_at(&p, TARGET_SAMPLER, "sgld").unwrap();
+    assert!(h.contains("Stochastic-gradient Langevin"), "{h}");
+}
+
+#[test]
+fn completion_of_target_parts_offers_what_is_not_written() {
+    let p = project();
+    let complete = |src: &str| {
+        let (src, o) = at(src);
+        labels(&completion(
+            Language::Sampler,
+            &src,
+            o,
+            Some(&p.index),
+            None,
+        ))
+        .into_iter()
+        .map(str::to_string)
+        .collect::<Vec<_>>()
+    };
+    let in_target = TARGET_SAMPLER.replace("    log_prior =", "    |\n    log_prior =");
+    assert_eq!(complete(&in_target), ["log_density"]);
+    let bare = "sampler s {\n  target {\n    |\n  }\n}\n";
+    assert_eq!(
+        complete(bare),
+        [
+            "data",
+            "parameters",
+            "log_density",
+            "log_prior",
+            "log_likelihood"
+        ]
+    );
+    // `batch` inside data, once.
+    let in_data = TARGET_SAMPLER.replace("      int<lower=1> N;", "      int<lower=1> N;\n      |");
+    assert!(complete(&in_data).is_empty());
+    let no_batch = "sampler s {\n  target {\n    data {\n      ba|\n    }\n  }\n}\n";
+    assert_eq!(complete(no_batch), ["batch"]);
+    // Not in the middle of a statement.
+    assert!(complete("sampler s {\n  target {\n    log_prior = |\n  }\n}\n").is_empty());
+    let (src, o) = at(bare);
+    let items = completion(Language::Sampler, &src, o, Some(&p.index), None);
+    assert_eq!(item(&items, "data").insert, "data {\n\t$0\n}");
+    assert_eq!(item(&items, "log_prior").insert, "log_prior = $0;");
 }

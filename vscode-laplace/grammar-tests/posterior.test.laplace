@@ -1,0 +1,16 @@
+// SYNTAX TEST "source.laplace" "posterior quantities and @lp (laplace 0.6)"
+parameters {
+  real height;
+}
+model {
+  height ~ normal(50, 20);
+}
+posterior quantities {
+// <--------- keyword.control.block.laplace
+//        ^^^^^^^^^^ keyword.control.block.laplace
+  int S = size(height);
+  real best = height[sort_indices_desc(@lp)[1]];
+//                                     ^^^ variable.language.lp.laplace
+  @expand curves::chance_above([height], 49);
+//^^^^^^^ keyword.other.directive.expand.laplace
+}

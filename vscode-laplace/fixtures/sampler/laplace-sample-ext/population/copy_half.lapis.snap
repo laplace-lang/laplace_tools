@@ -1,0 +1,50 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief Moves to the first member of the other half (extensions C2 split-half test fixture)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// Not a sampler: a probe of the runner's update order. Half A moves to
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// half B's first member, then half B moves to half A's first member's
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// *new* position. Sequential halves therefore leave every member at the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// same point after one iteration; a simultaneous (Jacobi) update would
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// leave two points.
+#^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel copy_half uses population {
+#^^^^^^ source.lapis meta.kernel.population.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis meta.kernel.population.lapis
+#       ^^^^^^^^^ source.lapis meta.kernel.population.lapis entity.name.type.kernel.lapis
+#                ^ source.lapis meta.kernel.population.lapis
+#                 ^^^^ source.lapis meta.kernel.population.lapis storage.modifier.uses.lapis
+#                     ^ source.lapis meta.kernel.population.lapis
+#                      ^^^^^^^^^^ source.lapis meta.kernel.population.lapis storage.modifier.population.lapis
+#                                ^ source.lapis meta.kernel.population.lapis
+#                                 ^ source.lapis meta.kernel.population.lapis punctuation.section.block.begin.lapis
+>  step {
+#^^ source.lapis meta.kernel.population.lapis
+#  ^^^^ source.lapis meta.kernel.population.lapis keyword.control.block.lapis
+#      ^ source.lapis meta.kernel.population.lapis
+#       ^ source.lapis meta.kernel.population.lapis
+>    move(col(others, 1));
+#^^^^ source.lapis meta.kernel.population.lapis
+#    ^^^^ source.lapis meta.kernel.population.lapis keyword.control.terminal.lapis
+#        ^ source.lapis meta.kernel.population.lapis
+#         ^^^ source.lapis meta.kernel.population.lapis support.function.builtin.lapis
+#            ^ source.lapis meta.kernel.population.lapis
+#             ^^^^^^ source.lapis meta.kernel.population.lapis constant.language.context.population.lapis
+#                   ^^ source.lapis meta.kernel.population.lapis
+#                     ^ source.lapis meta.kernel.population.lapis constant.numeric.lapis
+#                      ^^^^ source.lapis meta.kernel.population.lapis
+>  }
+#^^ source.lapis meta.kernel.population.lapis
+#  ^ source.lapis meta.kernel.population.lapis
+>}
+#^ source.lapis meta.kernel.population.lapis punctuation.section.block.end.lapis
+>

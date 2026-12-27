@@ -1,4 +1,4 @@
-//! Where the cursor is in a `.lapkernel` or `.lapsampler`, read from the
+//! Where the cursor is in a `.lapis` or `.lapsampler`, read from the
 //! text alone. The text is usually mid-edit and does not parse, so this is
 //! lexical: comments are blanked out, then braces, parentheses and commas
 //! are counted. Offsets are bytes into the document; every character this
@@ -77,7 +77,7 @@ fn ends_token(b: &[u8], i: usize) -> bool {
 pub enum TokenKind {
     /// `mala`, `langevin::mala`, `@adapt`.
     Name,
-    /// `./kernels/k.lapkernel`, `../k.lapkernel`, `/abs/k.lapkernel`.
+    /// `./kernels/k.lapis`, `../k.lapis`, `/abs/k.lapis`.
     Path,
     /// Anything else (a number, an operator).
     Other,
@@ -351,12 +351,12 @@ mod tests {
             Some((TokenKind::Name, "langevin::mala".into()))
         );
         assert_eq!(
-            t("rest : ./k/m|ine.lapkernel(eps = 1)"),
-            Some((TokenKind::Path, "./k/mine.lapkernel".into()))
+            t("rest : ./k/m|ine.lapis(eps = 1)"),
+            Some((TokenKind::Path, "./k/mine.lapis".into()))
         );
         assert_eq!(
-            t("rest : ../m.lapkernel|"),
-            Some((TokenKind::Path, "../m.lapkernel".into()))
+            t("rest : ../m.lapis|"),
+            Some((TokenKind::Path, "../m.lapis".into()))
         );
         assert_eq!(t("mix(1|:rwm())"), Some((TokenKind::Other, "1".into())));
         assert_eq!(t("mix(1:rw|m())"), Some((TokenKind::Name, "rwm".into())));
@@ -398,8 +398,8 @@ mod tests {
             Some(("adapt".into(), 1, " target".into()))
         );
         assert_eq!(
-            call("./k.lapkernel (e|"),
-            Some(("./k.lapkernel".into(), 0, "e".into()))
+            call("./k.lapis (e|"),
+            Some(("./k.lapis".into(), 0, "e".into()))
         );
         assert_eq!(call("seq(rwm(), mala())|"), None);
         assert_eq!(call("step {\n  x = f(|"), Some(("f".into(), 0, "".into())));

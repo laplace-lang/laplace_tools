@@ -4,10 +4,13 @@ mod builtins;
 mod completion;
 mod diagnostics;
 mod dialect;
+mod functions;
 mod hover;
+mod inlay;
 mod position;
 mod sampler;
 mod stanc;
+mod testfile;
 mod workspace;
 
 use std::pin::Pin;

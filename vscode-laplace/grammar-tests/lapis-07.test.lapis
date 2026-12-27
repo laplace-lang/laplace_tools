@@ -1,0 +1,32 @@
+// SYNTAX TEST "source.lapis" "laplace 0.7: imports, pub, and the new operators and types"
+library { import gp@1.0.0 }
+//^^^^^ keyword.control.block.library.laplace
+//        ^^^^^^ keyword.control.import.laplace
+//               ^^ entity.name.namespace.laplace
+functions {
+  pub real f(matrix A, vector b) {
+//^^^ storage.modifier.pub.lapis
+//    ^^^^ storage.type.lapis
+    array[3] vector[2] xs;
+//  ^^^^^ storage.type.lapis
+    matrix[2, 2] S = A' * A;
+//                    ^ keyword.operator.transpose.lapis
+    vector[2] w = S \ b;
+//                  ^ keyword.operator.lapis
+    int h = 7 %/% 2;
+//            ^^^ keyword.operator.lapis
+    vector[2] u = 2.^b .^ 2;
+//                ^ constant.numeric.lapis
+//                 ^^ keyword.operator.elementwise.lapis
+//                     ^^ keyword.operator.elementwise.lapis
+    real c = h > 3 ? 1 : 0;
+//                 ^ keyword.operator.lapis
+    matrix[2, 2] P = batch_multiply(xs, xs)[1];
+//                   ^^^^^^^^^^^^^^ support.function.builtin.lapis
+    return gp::exp(w[1:2]) + array[1];
+//         ^^ entity.name.namespace.laplace
+//           ^^ punctuation.accessor.double-colon.laplace
+//             ^^^ support.function.laplace
+//                           ^^^^^ - storage.type.lapis
+  }
+}

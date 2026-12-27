@@ -23,7 +23,7 @@ checker uses, and tests guard against drift.
 ## Changes in the `laplace` repo (separate merge)
 
 Branch `editor-api/symbols`:
-**[laplace PR #8](https://github.com/mlatinov/laplace/pull/8)**, stacked on
+**[laplace PR #8](https://github.com/laplace-lang/laplace/pull/8)**, stacked on
 PR #7 (its base is `editor-api/syntax-crate`; retarget it to `main` after #7
 merges). It is open and not merged. The LSP is pinned to its tip, `c6d43bf`.
 

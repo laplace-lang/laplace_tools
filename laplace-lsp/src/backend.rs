@@ -1,8 +1,8 @@
 //! The `tower-lsp` `LanguageServer` implementation: document store,
 //! debounced diagnostics, semantic tokens, completion, hover, and
 //! go-to-definition, all built on top of `analysis`/`diagnostics`/
-//! `completion`/`workspace`. `.lapkernel` and `.lapsampler` documents get
-//! diagnostics only (`sampler`); the other requests answer nothing for them.
+//! `completion`/`functions`/`workspace`. `.lapis` and `.lapsampler`
+//! documents go to `sampler`.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,17 +18,20 @@ use crate::analysis::{self, TOKEN_TYPES};
 use crate::completion;
 use crate::diagnostics;
 use crate::dialect::Dialect;
+use crate::functions;
 use crate::hover;
+use crate::inlay;
 use crate::position;
-use crate::sampler::{self, features, model, Language};
+use crate::sampler::{self, features, functions::Functions, model, Language};
 use crate::stanc;
+use crate::testfile;
 use crate::workspace;
 
 /// How long to wait after the last edit before running diagnostics, so a
 /// fast typist doesn't trigger a full codegen pass per keystroke.
 const DIAGNOSTICS_DEBOUNCE: Duration = Duration::from_millis(350);
 
-/// The same for `.lapkernel`/`.lapsampler`: their check is a parse and a
+/// The same for `.lapis`/`.lapsampler`: their check is a parse and a
 /// type check in process, with no codegen and no `stanc`, so it can run
 /// sooner.
 const SAMPLER_DIAGNOSTICS_DEBOUNCE: Duration = Duration::from_millis(200);
@@ -87,6 +90,36 @@ impl Backend {
             return;
         }
 
+        if testfile::is_test_file(&uri) {
+            tokio::spawn(async move {
+                tokio::time::sleep(DIAGNOSTICS_DEBOUNCE).await;
+                if generation.load(Ordering::SeqCst) != my_generation {
+                    return;
+                }
+                let Some(text) = documents.get(&uri).map(|entry| entry.clone()) else {
+                    return;
+                };
+                let Ok(path) = uri.to_file_path() else {
+                    return;
+                };
+                // Loads the package and its dependencies from disk and may
+                // run stanc, so off the async executor.
+                let Ok(diags) = tokio::task::spawn_blocking(move || {
+                    let cache_root = workspace::default_cache_root();
+                    testfile::diagnostics(&path, &text, &cache_root, stanc::stanc_path())
+                })
+                .await
+                else {
+                    return;
+                };
+                if generation.load(Ordering::SeqCst) != my_generation {
+                    return;
+                }
+                client.publish_diagnostics(uri, diags, None).await;
+            });
+            return;
+        }
+
         tokio::spawn(async move {
             tokio::time::sleep(DIAGNOSTICS_DEBOUNCE).await;
             if generation.load(Ordering::SeqCst) != my_generation {
@@ -132,18 +165,19 @@ impl LanguageServer for Backend {
                     // `:` for `pkg::`. The rest are for sampler files only
                     // (a setting after `(` or `,`, a path after `/`); a
                     // .laplace request they trigger answers nothing.
-                    trigger_characters: Some([":", "(", ",", "/"].map(String::from).to_vec()),
+                    trigger_characters: Some([":", "(", ",", "/", "\""].map(String::from).to_vec()),
                     resolve_provider: Some(false),
                     ..Default::default()
                 }),
                 hover_provider: Some(HoverProviderCapability::Simple(true)),
-                // Sampler files only: combinators and kernel calls.
                 signature_help_provider: Some(SignatureHelpOptions {
-                    trigger_characters: Some(vec!["(".to_string(), ",".to_string()]),
+                    trigger_characters: Some(["(", ",", "|"].map(String::from).to_vec()),
                     retrigger_characters: None,
                     work_done_progress_options: Default::default(),
                 }),
                 definition_provider: Some(OneOf::Left(true)),
+                // Parameter names before arguments, in every language.
+                inlay_hint_provider: Some(OneOf::Left(true)),
                 semantic_tokens_provider: Some(
                     SemanticTokensServerCapabilities::SemanticTokensOptions(
                         SemanticTokensOptions {
@@ -249,12 +283,36 @@ impl LanguageServer for Backend {
             let Ok(path) = uri.to_file_path() else {
                 return Ok(None);
             };
+            if testfile::is_test_path(&path) {
+                if let Some(items) = testfile::own_package_completions(&path, &package) {
+                    return Ok(Some(CompletionResponse::Array(items)));
+                }
+            }
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             let cache_root = workspace::default_cache_root();
-            let lock = workspace::find_lockfile(dir)
-                .and_then(|p| laplace::resolve::lockfile::read_lockfile(&p).ok())
+            let lockfile = workspace::find_lockfile(dir);
+            let lock = lockfile
+                .as_ref()
+                .and_then(|p| laplace::resolve::lockfile::read_lockfile(p).ok())
                 .unwrap_or_default();
-            let items = completion::package_completions(&lock, &cache_root, &package);
+            let items =
+                completion::package_completions(&lock, lockfile.as_deref(), &cache_root, &package);
+            return Ok(Some(CompletionResponse::Array(items)));
+        }
+
+        if testfile::is_test_file(&uri) {
+            let Ok(path) = uri.to_file_path() else {
+                return Ok(None);
+            };
+            let mut items = testfile::general_completions(&path, &text);
+            // Variables the test declares; no block keywords, which a test
+            // file has none of.
+            let analysis = analysis::analyze(&text);
+            items.extend(
+                completion::general_completions(&analysis, Dialect::Library)
+                    .into_iter()
+                    .filter(|i| i.kind == Some(CompletionItemKind::VARIABLE)),
+            );
             return Ok(Some(CompletionResponse::Array(items)));
         }
 
@@ -275,14 +333,34 @@ impl LanguageServer for Backend {
         }
 
         let offset = position::position_to_offset(&text, position);
+        let test_path = uri
+            .to_file_path()
+            .ok()
+            .filter(|p| testfile::is_test_path(p));
+        if test_path.is_some() {
+            if let Some(md) = testfile::assertion_hover(&text, offset) {
+                return Ok(Some(markdown_hover(md)));
+            }
+        }
         let analysis = analysis::analyze(&text);
         let Some(call) = analysis
             .library_calls
             .iter()
             .find(|c| c.range.contains(&offset))
         else {
-            return Ok(None);
+            let path = uri.to_file_path().ok();
+            return Ok(functions::own_hover(path.as_deref(), &text, offset).map(
+                |(range, value)| Hover {
+                    range: Some(lsp_range(&text, range)),
+                    ..markdown_hover(value)
+                },
+            ));
         };
+        if let Some(path) = &test_path {
+            if let Some(rendered) = testfile::own_package_hover(path, &call.package, &call.func) {
+                return Ok(Some(markdown_hover(hover::markdown(&rendered))));
+            }
+        }
 
         let Ok(path) = uri.to_file_path() else {
             return Ok(None);
@@ -307,14 +385,38 @@ impl LanguageServer for Backend {
 
     async fn signature_help(&self, params: SignatureHelpParams) -> Result<Option<SignatureHelp>> {
         let uri = params.text_document_position_params.text_document.uri;
-        if Language::for_uri(&uri) != Some(Language::Sampler) {
-            return Ok(None);
-        }
         let position = params.text_document_position_params.position;
         let Some(text) = self.documents.get(&uri).map(|entry| entry.clone()) else {
             return Ok(None);
         };
-        Ok(sampler_signature_help(&uri, text, position).await)
+        let index = match Language::for_uri(&uri) {
+            Some(Language::Sampler) => sampler_index(&uri, Language::Sampler).await,
+            _ => None,
+        };
+        // Reads the package's files.
+        Ok(tokio::task::spawn_blocking(move || {
+            let offset = position::position_to_offset(&text, position);
+            let path = uri.to_file_path().ok();
+            let found = match Language::for_uri(&uri) {
+                None => functions::signature_help(path.as_deref(), &text, offset),
+                Some(Language::Kernel) => {
+                    let f = Functions::new(Language::Kernel, path.as_deref()?, &text);
+                    features::kernel_signature_help(&f, &text, offset)
+                }
+                Some(Language::Sampler) => {
+                    if let Some(sig) = features::signature_help(&text, offset, index.as_deref()?) {
+                        let active = sig.active;
+                        return Some(signature_help_of(vec![sig], 0, active));
+                    }
+                    let f = Functions::new(Language::Sampler, path.as_deref()?, &text);
+                    features::target_signature_help(&f, &text, offset)
+                }
+            };
+            found.map(|(sigs, active, arg)| signature_help_of(sigs, active, Some(arg)))
+        })
+        .await
+        .ok()
+        .flatten())
     }
 
     async fn goto_definition(
@@ -339,24 +441,46 @@ impl LanguageServer for Backend {
             .iter()
             .find(|c| c.range.contains(&offset))
         else {
-            return Ok(None);
+            let path = uri.to_file_path().ok();
+            return Ok(functions::own_definition(path.as_deref(), &text, offset)
+                .and_then(|found| function_location(&uri, found))
+                .map(GotoDefinitionResponse::Scalar));
         };
 
         let Ok(path) = uri.to_file_path() else {
             return Ok(None);
         };
-        let dir = path.parent().unwrap_or_else(|| Path::new("."));
-        let Some(lockfile_path) = workspace::find_lockfile(dir) else {
-            return Ok(None);
+        // A test's own package is its source directory, not a cache entry.
+        let package_dir = match testfile::is_test_path(&path)
+            .then(|| testfile::own_package_dir(&path, &call.package))
+            .flatten()
+        {
+            Some(dir) => dir,
+            None => {
+                let dir = path.parent().unwrap_or_else(|| Path::new("."));
+                let Some(lockfile_path) = workspace::find_lockfile(dir) else {
+                    return Ok(None);
+                };
+                let Ok(lock) = laplace::resolve::lockfile::read_lockfile(&lockfile_path) else {
+                    return Ok(None);
+                };
+                let Some(locked) = lock.packages.iter().find(|p| p.name == call.package) else {
+                    return Ok(None);
+                };
+                // A path dependency's own files, the ones to edit, not the
+                // copy a build reads.
+                let own = laplace::resolve::path::parse_path_source(&locked.source)
+                    .and_then(|relative| Some(lockfile_path.parent()?.join(relative)))
+                    .and_then(|dir| dir.canonicalize().ok());
+                let Some(dir) = own.or_else(|| {
+                    let cache_root = workspace::default_cache_root();
+                    workspace::package_dir(Some(&lockfile_path), &cache_root, locked)
+                }) else {
+                    return Ok(None);
+                };
+                dir
+            }
         };
-        let Ok(lock) = laplace::resolve::lockfile::read_lockfile(&lockfile_path) else {
-            return Ok(None);
-        };
-        let Some(locked) = lock.packages.iter().find(|p| p.name == call.package) else {
-            return Ok(None);
-        };
-        let cache_root = workspace::default_cache_root();
-        let package_dir = cache_root.join(&locked.name).join(&locked.version);
 
         let Some((file, def_offset)) =
             workspace::find_function_definition(&package_dir, &call.func)
@@ -386,6 +510,50 @@ impl LanguageServer for Backend {
         })))
     }
 
+    async fn inlay_hint(&self, params: InlayHintParams) -> Result<Option<Vec<InlayHint>>> {
+        let uri = params.text_document.uri;
+        let Some(text) = self.documents.get(&uri).map(|entry| entry.clone()) else {
+            return Ok(None);
+        };
+        let language = Language::for_uri(&uri);
+        let path = uri.to_file_path().ok();
+        let range = params.range;
+        let hints = tokio::task::spawn_blocking(move || {
+            let within = position::position_to_offset(&text, range.start)
+                ..position::position_to_offset(&text, range.end);
+            let found = match (language, &path) {
+                (Some(language), Some(p)) => {
+                    let functions = Functions::new(language, p, &text);
+                    match language {
+                        Language::Kernel => inlay::kernel_hints(&functions, &text, within),
+                        Language::Sampler => inlay::sampler_hints(&functions, &text, within),
+                    }
+                }
+                (Some(_), None) => vec![],
+                (None, _) => inlay::laplace_hints(path.as_deref(), &text, within),
+            };
+            let starts = position::line_starts(&text);
+            found
+                .into_iter()
+                .map(|h| InlayHint {
+                    position: position::offset_to_position(&text, &starts, h.offset),
+                    label: InlayHintLabel::String(h.label),
+                    kind: Some(InlayHintKind::PARAMETER),
+                    text_edits: None,
+                    tooltip: None,
+                    padding_left: None,
+                    padding_right: Some(true),
+                    // The extension's `laplace.inlayHints.parameterNames =
+                    // "literals"` keeps only these.
+                    data: Some(serde_json::json!({ "literal": h.literal })),
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        Ok(Some(hints))
+    }
+
     async fn semantic_tokens_full(
         &self,
         params: SemanticTokensParams,
@@ -404,6 +572,30 @@ impl LanguageServer for Backend {
             result_id: None,
             data,
         })))
+    }
+}
+
+/// A function's definition, in the document `uri` or another file.
+fn function_location(
+    uri: &Url,
+    (file, source, range): (Option<std::path::PathBuf>, String, std::ops::Range<usize>),
+) -> Option<Location> {
+    Some(Location {
+        uri: match file {
+            Some(file) => Url::from_file_path(file).ok()?,
+            None => uri.clone(),
+        },
+        range: lsp_range(&source, range),
+    })
+}
+
+fn markdown_hover(value: String) -> Hover {
+    Hover {
+        contents: HoverContents::Markup(MarkupContent {
+            kind: MarkupKind::Markdown,
+            value,
+        }),
+        range: None,
     }
 }
 
@@ -430,14 +622,14 @@ fn package_prefix(prefix: &str) -> Option<String> {
 }
 
 /// How long a kernel index is reused. Building one scans the project for
-/// `.lapkernel` files: milliseconds in a project, but up to a second for a
+/// `.lapis` files: milliseconds in a project, but up to a second for a
 /// sampler with no laplace.lock in a large directory (Q9), and completion
 /// asks on every keystroke.
 const INDEX_TTL: Duration = Duration::from_secs(10);
 
 type IndexCache = DashMap<std::path::PathBuf, (std::time::Instant, Arc<features::Index>)>;
 
-/// Kernel indexes by sampler directory. Cleared when a `.lapkernel` is
+/// Kernel indexes by sampler directory. Cleared when a `.lapis` is
 /// saved, so a new or edited kernel shows at once.
 fn index_cache() -> &'static IndexCache {
     static CACHE: std::sync::OnceLock<IndexCache> = std::sync::OnceLock::new();
@@ -445,7 +637,7 @@ fn index_cache() -> &'static IndexCache {
 }
 
 /// The kernel index for a `.lapsampler` (read from disk off the async
-/// executor, then reused for [`INDEX_TTL`]). `None` for a `.lapkernel`,
+/// executor, then reused for [`INDEX_TTL`]). `None` for a `.lapis`,
 /// which needs none.
 async fn sampler_index(uri: &Url, language: Language) -> Option<Arc<features::Index>> {
     if language != Language::Sampler {
@@ -483,7 +675,10 @@ async fn sampler_hover(
 ) -> Option<Hover> {
     let offset = position::position_to_offset(&text, position);
     let index = sampler_index(uri, language).await;
-    let (range, markdown) = features::hover(language, &text, offset, index.as_deref())?;
+    let path = uri.to_file_path().ok()?;
+    let functions = Functions::new(language, &path, &text);
+    let (range, markdown) = sampler::functions::hover(&functions, offset)
+        .or_else(|| features::hover(language, &text, offset, index.as_deref()))?;
     Some(Hover {
         contents: HoverContents::Markup(MarkupContent {
             kind: MarkupKind::Markdown,
@@ -512,7 +707,22 @@ async fn sampler_completion(
         }
         _ => None,
     };
-    features::completion(language, &text, offset, index.as_deref(), model.as_ref())
+    // After `source::`, that source's functions: in a Lapis file, and on a
+    // target's density lines.
+    let functions = uri.to_file_path().ok().and_then(|path| {
+        let in_kernel_line = language == Language::Sampler
+            && sampler::cursor::sections(&sampler::cursor::mask_comments(&text), offset)
+                .get(1)
+                .is_none_or(|s| s != "target");
+        if in_kernel_line || sampler::cursor::in_comment(&text, offset) {
+            return None;
+        }
+        sampler::functions::completions(&Functions::new(language, &path, &text), offset)
+    });
+    functions
+        .unwrap_or_else(|| {
+            features::completion(language, &text, offset, index.as_deref(), model.as_ref())
+        })
         .into_iter()
         .map(|item| CompletionItem {
             label: item.label.clone(),
@@ -559,6 +769,11 @@ async fn sampler_definition(
     position: Position,
 ) -> Option<Location> {
     let offset = position::position_to_offset(&text, position);
+    let path = uri.to_file_path().ok()?;
+    let found = sampler::functions::definition(&Functions::new(language, &path, &text), offset);
+    if let Some(found) = found {
+        return function_location(uri, found);
+    }
     let index = sampler_index(uri, language).await?;
     tokio::task::spawn_blocking(move || {
         let (file, range) = match features::definition(&text, offset, &index)? {
@@ -566,6 +781,9 @@ async fn sampler_definition(
             features::Definition::BuiltIn(b) => {
                 let file = features::builtin_source_file(&builtin_kernels_cache()?, b).ok()?;
                 (file, 0..0)
+            }
+            features::Definition::JaxBuiltIn(name) => {
+                features::jax_builtin_source_file(&builtin_kernels_cache()?, name).ok()?
             }
         };
         let source = std::fs::read_to_string(&file).ok()?;
@@ -579,43 +797,47 @@ async fn sampler_definition(
     .flatten()
 }
 
-async fn sampler_signature_help(
-    uri: &Url,
-    text: String,
-    position: Position,
-) -> Option<SignatureHelp> {
-    let offset = position::position_to_offset(&text, position);
-    let index = sampler_index(uri, Language::Sampler).await?;
-    let sig = features::signature_help(&text, offset, &index)?;
-    // Parameter labels are [start, end) offsets into the label, in UTF-16
-    // code units.
-    let utf16 = |byte: usize| sig.label[..byte].encode_utf16().count() as u32;
-    let parameters = sig
-        .parameters
-        .iter()
-        .map(|(range, doc)| ParameterInformation {
-            label: ParameterLabel::LabelOffsets([utf16(range.start), utf16(range.end)]),
-            documentation: doc.clone().map(|value| {
-                Documentation::MarkupContent(MarkupContent {
-                    kind: MarkupKind::Markdown,
-                    value,
+/// LSP signature help for `signatures`, `active` being the one shown first.
+fn signature_help_of(
+    signatures: Vec<features::Signature>,
+    active: usize,
+    active_parameter: Option<usize>,
+) -> SignatureHelp {
+    let information = signatures
+        .into_iter()
+        .map(|sig| {
+            // Parameter labels are [start, end) offsets into the label, in
+            // UTF-16 code units.
+            let utf16 = |byte: usize| sig.label[..byte].encode_utf16().count() as u32;
+            let parameters = sig
+                .parameters
+                .iter()
+                .map(|(range, doc)| ParameterInformation {
+                    label: ParameterLabel::LabelOffsets([utf16(range.start), utf16(range.end)]),
+                    documentation: doc.clone().map(|value| {
+                        Documentation::MarkupContent(MarkupContent {
+                            kind: MarkupKind::Markdown,
+                            value,
+                        })
+                    }),
                 })
-            }),
+                .collect();
+            SignatureInformation {
+                label: sig.label.clone(),
+                documentation: sig.documentation.map(|value| {
+                    Documentation::MarkupContent(MarkupContent {
+                        kind: MarkupKind::Markdown,
+                        value,
+                    })
+                }),
+                parameters: Some(parameters),
+                active_parameter: sig.active.map(|a| a as u32),
+            }
         })
         .collect();
-    Some(SignatureHelp {
-        signatures: vec![SignatureInformation {
-            label: sig.label.clone(),
-            documentation: sig.documentation.map(|value| {
-                Documentation::MarkupContent(MarkupContent {
-                    kind: MarkupKind::Markdown,
-                    value,
-                })
-            }),
-            parameters: Some(parameters),
-            active_parameter: sig.active.map(|a| a as u32),
-        }],
-        active_signature: Some(0),
-        active_parameter: sig.active.map(|a| a as u32),
-    })
+    SignatureHelp {
+        signatures: information,
+        active_signature: Some(active as u32),
+        active_parameter: active_parameter.map(|a| a as u32),
+    }
 }

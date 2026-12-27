@@ -1,0 +1,102 @@
+>// Reference values from an independent implementation (Python):
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.laplacetest comment.line.double-slash.laplace
+>//   log(2) - log(s) - 0.5*log(2*pi) - 0.5*(x/s)^2
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.laplacetest comment.line.double-slash.laplace
+>
+>library {
+#^^^^^^^ source.laplacetest keyword.control.block.library.laplace
+#       ^ source.laplacetest
+#        ^ source.laplacetest punctuation.section.block.begin.laplace
+>  import dist
+#^^ source.laplacetest
+#  ^^^^^^ source.laplacetest keyword.control.import.laplace
+#        ^ source.laplacetest
+#         ^^^^ source.laplacetest entity.name.namespace.laplace
+>}
+#^^ source.laplacetest
+>
+>test "matches the closed form" {
+#^^^^ source.laplacetest keyword.control.test.laplacetest
+#    ^ source.laplacetest
+#     ^^^^^^^^^^^^^^^^^^^^^^^^^ source.laplacetest string.quoted.double.test-name.laplacetest
+#                              ^ source.laplacetest
+#                               ^ source.laplacetest punctuation.section.block.begin.laplace
+>  expect_near(halfnormal::hn_lpdf(1.5 | 2.0), -1.2001885332046727, 1e-12);
+#^^ source.laplacetest
+#  ^^^^^^^^^^^ source.laplacetest support.function.assertion.laplacetest
+#             ^ source.laplacetest
+#              ^^^^^^^^^^ source.laplacetest entity.name.namespace.laplace
+#                        ^^ source.laplacetest punctuation.accessor.double-colon.laplace
+#                          ^^^^^^^ source.laplacetest support.function.laplace
+#                                 ^ source.laplacetest
+#                                  ^^^ source.laplacetest constant.numeric.laplace
+#                                     ^^^ source.laplacetest
+#                                        ^^^ source.laplacetest constant.numeric.laplace
+#                                           ^^^ source.laplacetest
+#                                              ^ source.laplacetest keyword.operator.laplace
+#                                               ^^^^^^^^^^^^^^^^^^ source.laplacetest constant.numeric.laplace
+#                                                                 ^^ source.laplacetest
+#                                                                   ^^^^^ source.laplacetest constant.numeric.laplace
+#                                                                        ^^^ source.laplacetest
+>}
+#^^ source.laplacetest
+>
+>test "scale multiplies every element" {
+#^^^^ source.laplacetest keyword.control.test.laplacetest
+#    ^ source.laplacetest
+#     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.laplacetest string.quoted.double.test-name.laplacetest
+#                                     ^ source.laplacetest
+#                                      ^ source.laplacetest punctuation.section.block.begin.laplace
+>  vector[3] v = [1, 2, 3]';
+#^^ source.laplacetest
+#  ^^^^^^ source.laplacetest storage.type.laplace
+#        ^ source.laplacetest
+#         ^ source.laplacetest constant.numeric.laplace
+#          ^^^^ source.laplacetest
+#              ^ source.laplacetest keyword.operator.laplace
+#               ^^ source.laplacetest
+#                 ^ source.laplacetest constant.numeric.laplace
+#                  ^^ source.laplacetest
+#                    ^ source.laplacetest constant.numeric.laplace
+#                     ^^ source.laplacetest
+#                       ^ source.laplacetest constant.numeric.laplace
+#                        ^^^^ source.laplacetest
+>  expect_near(halfnormal::scale(v, 2), [2, 4, 6]', 1e-12);
+#^^ source.laplacetest
+#  ^^^^^^^^^^^ source.laplacetest support.function.assertion.laplacetest
+#             ^ source.laplacetest
+#              ^^^^^^^^^^ source.laplacetest entity.name.namespace.laplace
+#                        ^^ source.laplacetest punctuation.accessor.double-colon.laplace
+#                          ^^^^^ source.laplacetest support.function.laplace
+#                               ^^^^ source.laplacetest
+#                                   ^ source.laplacetest constant.numeric.laplace
+#                                    ^^^^ source.laplacetest
+#                                        ^ source.laplacetest constant.numeric.laplace
+#                                         ^^ source.laplacetest
+#                                           ^ source.laplacetest constant.numeric.laplace
+#                                            ^^ source.laplacetest
+#                                              ^ source.laplacetest constant.numeric.laplace
+#                                               ^^^^ source.laplacetest
+#                                                   ^^^^^ source.laplacetest constant.numeric.laplace
+#                                                        ^^^ source.laplacetest
+>  expect_eq(num_elements(v), 3);
+#^^ source.laplacetest
+#  ^^^^^^^^^ source.laplacetest support.function.assertion.laplacetest
+#           ^ source.laplacetest
+#            ^^^^^^^^^^^^ source.laplacetest entity.name.function.laplace
+#                        ^^^^^ source.laplacetest
+#                             ^ source.laplacetest constant.numeric.laplace
+#                              ^^^ source.laplacetest
+>  expect_true(min(v) > 0);
+#^^ source.laplacetest
+#  ^^^^^^^^^^^ source.laplacetest support.function.assertion.laplacetest
+#             ^ source.laplacetest
+#              ^^^ source.laplacetest entity.name.function.laplace
+#                 ^^^^ source.laplacetest
+#                     ^ source.laplacetest keyword.operator.laplace
+#                      ^ source.laplacetest
+#                       ^ source.laplacetest constant.numeric.laplace
+#                        ^^^ source.laplacetest
+>}
+#^^ source.laplacetest
+>

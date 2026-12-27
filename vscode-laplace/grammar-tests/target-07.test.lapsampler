@@ -1,0 +1,19 @@
+// SYNTAX TEST "source.lapsampler" "laplace 0.7: the constrained target parameters"
+sampler s {
+  target {
+    parameters {
+      simplex[K] w;
+//    ^^^^^^^ storage.type.lapsampler
+      cholesky_factor_corr[K] L;
+//    ^^^^^^^^^^^^^^^^^^^^ storage.type.lapsampler
+      positive_ordered[K] c;
+//    ^^^^^^^^^^^^^^^^ storage.type.lapsampler
+      vector<offset=mu, multiplier=tau>[J] theta;
+//           ^^^^^^ storage.modifier.bound.lapsampler
+//                      ^^^^^^^^^^ storage.modifier.bound.lapsampler
+    }
+    log_density = ./m.lapis::f(w);
+//                ^^^^^^^^^ string.unquoted.path.lapsampler
+//                           ^ entity.name.function.lapsampler
+  }
+}

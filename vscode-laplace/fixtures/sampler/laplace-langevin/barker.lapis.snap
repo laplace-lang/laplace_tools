@@ -1,0 +1,336 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief Barker proposal: gradient-informed and robust to a mistuned step size
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param eps Step size (adapted toward 0.4 acceptance)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param m Diagonal inverse metric (adapted in warmup)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// Livingstone & Zanella (2022), "The Barker proposal: combining robustness
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// and efficiency in gradient-based MCMC", JRSS-B 84(2). Each coordinate
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// draws a symmetric increment z_i ~ N(0, eps^2 m_i) and keeps its sign with
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// probability 1 / (1 + exp(-z_i * grad_i)), otherwise flips it: a move
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// tilted toward higher density by the gradient, but bounded by z_i (MALA's
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// drift grows with the gradient, which is what makes MALA fragile when the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// step size is too large or the gradient is steep).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// Metropolis-Hastings correction, log Q(q_new -> q) - log Q(q -> q_new):
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>//   sum_i log1p_exp(-(q_new_i - q_i) grad_i(q)) - log1p_exp(-(q_i - q_new_i) grad_i(q_new))
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// The authors recommend a target acceptance of about 0.4. Under adapt(),
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// acceptance settles at about 0.25-0.37 instead: dual averaging assumes it
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// falls steadily as the step size grows, and Barker's barely changes. That
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// costs efficiency, not correctness (Barker passes simulation-based
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// calibration); it is why tests/barker.test.toml asks for long runs.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>//
+#^^ source.lapis comment.line.double-slash.lapis
+>// Random numbers per step: dim normals, then dim uniforms (one per
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// coordinate, in index order), then propose()'s one uniform.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel barker {
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^^ source.lapis entity.name.type.kernel.lapis
+#             ^^^ source.lapis
+>  tuning {
+#^^ source.lapis
+#  ^^^^^^ source.lapis keyword.control.block.lapis
+#        ^^^ source.lapis
+>    real<lower=0> eps = 1 @adapt(step_size, target_accept = 0.4);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^ source.lapis constant.numeric.lapis
+#                         ^ source.lapis
+#                          ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                 ^^^^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                          ^^ source.lapis
+#                                            ^^^^^^^^^^^^^ source.lapis variable.parameter.adapt.lapis
+#                                                         ^ source.lapis
+#                                                          ^ source.lapis keyword.operator.laplace
+#                                                           ^ source.lapis
+#                                                            ^^^ source.lapis constant.numeric.lapis
+#                                                               ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                                ^^ source.lapis
+>    vector<lower=0>[dim] m = rep_vector(1, dim) @adapt(metric);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis keyword.operator.laplace
+#           ^^^^^ source.lapis storage.modifier.bound.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^ source.lapis constant.numeric.lapis
+#                  ^ source.lapis keyword.operator.laplace
+#                   ^ source.lapis
+#                    ^^^ source.lapis constant.language.context.lapis
+#                       ^^^^ source.lapis
+#                           ^ source.lapis keyword.operator.laplace
+#                            ^ source.lapis
+#                             ^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                       ^ source.lapis
+#                                        ^ source.lapis constant.numeric.lapis
+#                                         ^^ source.lapis
+#                                           ^^^ source.lapis constant.language.context.lapis
+#                                              ^^ source.lapis
+#                                                ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                                      ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                                       ^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                                             ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                              ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  functions {
+#^^ source.lapis
+#  ^^^^^^^^^ source.lapis keyword.control.block.lapis
+#           ^^^ source.lapis
+>    // log(1 + exp(x)) without overflow for large x.
+#^^^^ source.lapis
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>    real log1p_exp(real x) {
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis
+#         ^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                  ^ source.lapis
+#                   ^^^^ source.lapis storage.type.lapis
+#                       ^^^^^^ source.lapis
+>      if (x > 0) {
+#^^^^^^ source.lapis
+#      ^^ source.lapis keyword.control.lapis
+#        ^^^^ source.lapis
+#            ^ source.lapis keyword.operator.laplace
+#             ^ source.lapis
+#              ^ source.lapis constant.numeric.lapis
+#               ^^^^ source.lapis
+>        return x + log(1 + exp(-x));
+#^^^^^^^^ source.lapis
+#        ^^^^^^ source.lapis keyword.control.lapis
+#              ^^^ source.lapis
+#                 ^ source.lapis keyword.operator.laplace
+#                  ^ source.lapis
+#                   ^^^ source.lapis support.function.builtin.lapis
+#                      ^ source.lapis
+#                       ^ source.lapis constant.numeric.lapis
+#                        ^ source.lapis
+#                         ^ source.lapis keyword.operator.laplace
+#                          ^ source.lapis
+#                           ^^^ source.lapis support.function.builtin.lapis
+#                              ^ source.lapis
+#                               ^ source.lapis keyword.operator.laplace
+#                                ^^^^^ source.lapis
+>      }
+#^^^^^^^^ source.lapis
+>      return log(1 + exp(x));
+#^^^^^^ source.lapis
+#      ^^^^^^ source.lapis keyword.control.lapis
+#            ^ source.lapis
+#             ^^^ source.lapis support.function.builtin.lapis
+#                ^ source.lapis
+#                 ^ source.lapis constant.numeric.lapis
+#                  ^ source.lapis
+#                   ^ source.lapis keyword.operator.laplace
+#                    ^ source.lapis
+#                     ^^^ source.lapis support.function.builtin.lapis
+#                        ^^^^^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    vector[dim] z = eps * sqrt(m) .* std_normal_rng(dim);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^ source.lapis constant.language.context.lapis
+#              ^^^^ source.lapis
+#                  ^ source.lapis keyword.operator.laplace
+#                   ^^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^ source.lapis
+#                          ^^^^ source.lapis support.function.builtin.lapis
+#                              ^^^^ source.lapis
+#                                  ^^ source.lapis keyword.operator.elementwise.lapis
+#                                    ^ source.lapis
+#                                     ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                   ^ source.lapis
+#                                                    ^^^ source.lapis constant.language.context.lapis
+#                                                       ^^^ source.lapis
+>    vector[dim] q_new = q;
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^ source.lapis constant.language.context.lapis
+#              ^^^^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^ source.lapis constant.language.context.lapis
+#                         ^^ source.lapis
+>    for (i in 1:dim) {
+#^^^^ source.lapis
+#    ^^^ source.lapis keyword.control.lapis
+#       ^^^^ source.lapis
+#           ^^ source.lapis keyword.control.lapis
+#             ^ source.lapis
+#              ^ source.lapis constant.numeric.lapis
+#               ^ source.lapis
+#                ^^^ source.lapis constant.language.context.lapis
+#                   ^^^^ source.lapis
+>      if (uniform_rng(0, 1) * (1 + exp(-z[i] * grad[i])) < 1) {
+#^^^^^^ source.lapis
+#      ^^ source.lapis keyword.control.lapis
+#        ^^ source.lapis
+#          ^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                     ^ source.lapis
+#                      ^ source.lapis constant.numeric.lapis
+#                       ^^ source.lapis
+#                         ^ source.lapis constant.numeric.lapis
+#                          ^^ source.lapis
+#                            ^ source.lapis keyword.operator.laplace
+#                             ^^ source.lapis
+#                               ^ source.lapis constant.numeric.lapis
+#                                ^ source.lapis
+#                                 ^ source.lapis keyword.operator.laplace
+#                                  ^ source.lapis
+#                                   ^^^ source.lapis support.function.builtin.lapis
+#                                      ^ source.lapis
+#                                       ^ source.lapis keyword.operator.laplace
+#                                        ^^^^^ source.lapis
+#                                             ^ source.lapis keyword.operator.laplace
+#                                              ^ source.lapis
+#                                               ^^^^ source.lapis constant.language.context.lapis
+#                                                   ^^^^^^ source.lapis
+#                                                         ^ source.lapis keyword.operator.laplace
+#                                                          ^ source.lapis
+#                                                           ^ source.lapis constant.numeric.lapis
+#                                                            ^^^^ source.lapis
+>        q_new[i] = q[i] + z[i];
+#^^^^^^^^^^^^^^^^^ source.lapis
+#                 ^ source.lapis keyword.operator.laplace
+#                  ^ source.lapis
+#                   ^ source.lapis constant.language.context.lapis
+#                    ^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^^^^^^^ source.lapis
+>      } else {
+#^^^^^^^^ source.lapis
+#        ^^^^ source.lapis keyword.control.lapis
+#            ^^^ source.lapis
+>        q_new[i] = q[i] - z[i];
+#^^^^^^^^^^^^^^^^^ source.lapis
+#                 ^ source.lapis keyword.operator.laplace
+#                  ^ source.lapis
+#                   ^ source.lapis constant.language.context.lapis
+#                    ^^^^ source.lapis
+#                        ^ source.lapis keyword.operator.laplace
+#                         ^^^^^^^ source.lapis
+>      }
+#^^^^^^^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>    (real lp_new, vector[dim] g_new) = log_density_grad(q_new);
+#^^^^^ source.lapis
+#     ^^^^ source.lapis storage.type.lapis
+#         ^^^^^^^^^ source.lapis
+#                  ^^^^^^ source.lapis storage.type.lapis
+#                        ^ source.lapis
+#                         ^^^ source.lapis constant.language.context.lapis
+#                            ^^^^^^^^^ source.lapis
+#                                     ^ source.lapis keyword.operator.laplace
+#                                      ^ source.lapis
+#                                       ^^^^^^^^^^^^^^^^ source.lapis support.function.context.lapis
+#                                                       ^^^^^^^^^ source.lapis
+>    real c = 0;
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^^^ source.lapis
+#           ^ source.lapis keyword.operator.laplace
+#            ^ source.lapis
+#             ^ source.lapis constant.numeric.lapis
+#              ^^ source.lapis
+>    for (i in 1:dim) {
+#^^^^ source.lapis
+#    ^^^ source.lapis keyword.control.lapis
+#       ^^^^ source.lapis
+#           ^^ source.lapis keyword.control.lapis
+#             ^ source.lapis
+#              ^ source.lapis constant.numeric.lapis
+#               ^ source.lapis
+#                ^^^ source.lapis constant.language.context.lapis
+#                   ^^^^ source.lapis
+>      c += log1p_exp(-(q_new[i] - q[i]) * grad[i]) - log1p_exp(-(q[i] - q_new[i]) * g_new[i]);
+#^^^^^^^^ source.lapis
+#        ^^ source.lapis keyword.operator.laplace
+#          ^ source.lapis
+#           ^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                    ^ source.lapis
+#                     ^ source.lapis keyword.operator.laplace
+#                      ^^^^^^^^^^ source.lapis
+#                                ^ source.lapis keyword.operator.laplace
+#                                 ^ source.lapis
+#                                  ^ source.lapis constant.language.context.lapis
+#                                   ^^^^^ source.lapis
+#                                        ^ source.lapis keyword.operator.laplace
+#                                         ^ source.lapis
+#                                          ^^^^ source.lapis constant.language.context.lapis
+#                                              ^^^^^ source.lapis
+#                                                   ^ source.lapis keyword.operator.laplace
+#                                                    ^ source.lapis
+#                                                     ^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                              ^ source.lapis
+#                                                               ^ source.lapis keyword.operator.laplace
+#                                                                ^ source.lapis
+#                                                                 ^ source.lapis constant.language.context.lapis
+#                                                                  ^^^^ source.lapis
+#                                                                      ^ source.lapis keyword.operator.laplace
+#                                                                       ^^^^^^^^^^^ source.lapis
+#                                                                                  ^ source.lapis keyword.operator.laplace
+#                                                                                   ^^^^^^^^^^^^ source.lapis
+>    }
+#^^^^^^ source.lapis
+>    propose(q_new, c);
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^^^^^^^^^^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>

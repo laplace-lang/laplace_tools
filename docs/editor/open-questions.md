@@ -2,9 +2,121 @@
 
 ## Open
 
-None.
+### Q15: Moving the laplace pin to `v0.3.0` and to the `editor` exports (from Ext Phase 3)
+
+**Where things stand:**
+- `laplace-lsp` pins laplace `b841a1f`. That commit is on `origin/main`
+  and contains the sampler extensions (C1–C4) and the 0.3 guide, so the
+  pin satisfies the plan ("the commit that contains C3").
+- laplace `main` is now `fac7d14` locally: the merge of
+  `editor-api/ext-symbols`, which re-exports `init_items`,
+  `init_settings`, `sampler_settings` and `sampler_sections` from
+  `editor`. **It is not pushed.** Cargo fetches the pinned commit from
+  GitHub, so pinning `fac7d14` now would break every build and CI run.
+- Until the pin moves, `features.rs` imports those four tables from
+  `laplace_sampler_syntax::symbols`, which also works at `fac7d14`. I
+  checked the LSP against the branch with a local cargo patch: all tests
+  pass.
+- `v0.3.0` is not tagged.
+
+**Steps, in order:**
+1. Push laplace `main` (`fac7d14`). (Yours to do or approve.)
+2. One commit in laplace_tools: both `rev`s to `fac7d14`,
+   `cargo update -p laplace -p laplace-sampler-syntax`, and the
+   `symbols::` import in `features.rs` moved to `editor::`. Checks as
+   usual.
+3. When `v0.3.0` exists, `tag = "v0.3.0"` instead of `rev`, as Q7 did
+   for the base plan. If the tag is not `fac7d14` or a descendant with no
+   sampler changes, rerun the Ext Phase 2 manual checklist.
+
+**Recommendation:** do step 2 right after step 1, and step 3 with the
+laplace release. Step 2 is not required: without it nothing breaks, the
+LSP just keeps one import from `symbols::`.
+
 
 ## Answered
+
+### Q14: Auto-closing `"` in `.lapkernel` (from Ext Phase 1)
+
+`.lapkernel` has had strings since extensions A3, for statistic names:
+`stat("accept", a)` and `@adapt(step_size, stat = "accept", ...)`.
+
+The language configuration doesn't auto-close `"`, and
+`src/test/kernelLanguages.test.ts` asserts that, with the reason "the
+language has no strings". That reason is now out of date.
+
+**Options:**
+- **(a)** Auto-close `"` everywhere except in comments, and update the
+  test.
+- **(b)** Keep things as they are, and only update the test's reason.
+
+**Recommendation: (a).** Strings are short names, so a closing quote is
+always wanted. `.lapsampler` has no strings and stays as it is.
+
+**Answer (2026-11-30): (a).** Done in Ext Phase 1 (the Q14 commit).
+
+### Q10: Base branch and laplace pin for the extension work (from Ext Phase 0)
+
+**Where things stand:**
+- `main` pins laplace `3051d20`.
+- PR #8 (`laplace/pin-05d02d8`) is open.
+- `laplace/pin-c767226` is one local commit on top of it.
+- laplace `main` is now `b841a1f`, which contains the sampler extensions
+  (`08a5b77`) and the 0.3 guide. `v0.3.0` is not tagged.
+
+**Options:**
+- **(a)** Stack the `editor-ext/*` branches on `laplace/pin-c767226` (as
+  `editor-ext/phase-0` is now). Phase 1's first commit moves the pin to
+  `b841a1f` and updates the 4 tests whose expected text changed (report
+  §0.3). The pin PRs merge before, or together with, the extension work.
+- **(b)** Merge PR #8 and push and merge `laplace/pin-c767226` into `main`
+  first, then branch from `main`.
+- **(c)** Wait for `v0.3.0` and pin to the tag.
+
+**Recommendation: (a).** Nothing waits on a merge, and (b) can still
+happen at any time without changing the stack. The ext plan's Phase 3
+moves the pin to the release tag, as Q7 did for the base plan.
+
+**Answer (2026-11-30): (a).** Stack on `laplace/pin-c767226`; Phase 1 step 1 moves the pin to `b841a1f`.
+
+### Q11: Your laplace-nexus kernels as grammar fixtures (from Ext Phase 0)
+
+The ext plan asks for snapshot tests on "Metodi's nexus kernels". In
+`laplace-nexus/laplace/`:
+- 6 of the 8 `.lapkernel` files have your uncommitted A1 fixes;
+- `MCLMC.lapkernel` is untracked.
+
+Copying a file into this repo's fixtures publishes a copy of it.
+
+**Options:**
+- **(a)** Copy the 7 tracked kernels as they are in the working tree,
+  with the fixes, and leave MCLMC out.
+- **(b)** Wait until you commit the fixes, then copy that commit's files
+  and record the commit in `fixtures/sampler/README.md`, as for the other
+  copies.
+- **(c)** Don't copy. Snapshot them only in a local check that is not
+  committed.
+
+**Recommendation: (b)**, or (a) if you'd rather not wait. MCLMC stays out
+either way unless you say otherwise.
+
+**Answer (2026-11-30): (b).** Copy the kernels once Metodi commits the fixes, and record that commit; MCLMC stays out. Until then Phase 1 runs them through the grammar locally, with no copy committed.
+
+### Q12: `population = N` in `tests/<kernel>.test.toml` (from Ext Phase 0)
+
+C3 added the key. laplace_tools has no support for test files: no
+language, schema or completion. **Recommendation:** out of scope. If
+test-file support is ever wanted, it is its own piece of work.
+
+**Answer (2026-11-30):** out of scope.
+
+### Q13: A "run sampler test" action for population kernels (from Ext Phase 0)
+
+The C3 and C4 reports suggest hiding it, or running
+`tests/<kernel>.lapsampler`. The extension has no such action (no code
+lens or command). **Recommendation:** nothing to change; out of scope.
+
+**Answer (2026-11-30):** nothing to change; out of scope.
 
 ### Q8: Completing parameter names inside `block(...)` (from Phase 3)
 
@@ -77,8 +189,8 @@ rescan on every keystroke.
 ### Q7: Moving the laplace pin from the PR branch to `main`, then to `v0.3.0` (from Phase 2)
 
 `laplace-lsp` takes `laplace` and `laplace-sampler-syntax` from
-`github.com/mlatinov/laplace` at `rev = 1dd1b69`. That's the tip of
-`editor-api/syntax-crate`, [laplace PR #7](https://github.com/mlatinov/laplace/pull/7),
+`github.com/laplace-lang/laplace` at `rev = 1dd1b69`. That's the tip of
+`editor-api/syntax-crate`, [laplace PR #7](https://github.com/laplace-lang/laplace/pull/7),
 which isn't merged yet.
 
 Steps, in order:
@@ -98,7 +210,7 @@ pushed. Don't delete that branch until the pin has moved.
 **Answered 2026-11-24: as recommended.**
 - PR #7 isn't merged yet, so step 2 waits for it.
 - Phase 3 moved the pin to the tip of `editor-api/symbols`
-  ([laplace PR #8](https://github.com/mlatinov/laplace/pull/8), stacked on
+  ([laplace PR #8](https://github.com/laplace-lang/laplace/pull/8), stacked on
   #7), which Phase 3 needs.
 - Once #7 and #8 are merged, the first commit afterwards moves the pin to
   the merge commit on `main`; Phase 4 moves it to `v0.3.0`.
@@ -123,7 +235,7 @@ Options:
 language features" is out of scope here, and it is a highlighting-only fix.
 
 **Answered 2026-11-24: (a),** outside the plan:
-[laplace_tools PR #6](https://github.com/mlatinov/laplace_tools/pull/6),
+[laplace_tools PR #6](https://github.com/laplace-lang/laplace_tools/pull/6),
 branch `laplace/doc-comment-scope`. Only the tag is highlighted: the
 `@param` name is not, because `stats_patch1` writes `//@param vector t :`.
 Only doc lines change in the four affected snapshots.
@@ -174,7 +286,7 @@ reported and merged separately. It is also where Phase 3.1's `builtins()`,
 
 **Answered 2026-11-24: (A),** the `laplace-sampler-syntax` crate, on `laplace` branch `editor-api/syntax-crate`. Needed by Phase 2.2.
 
-**Done in Phase 2:** [laplace PR #7](https://github.com/mlatinov/laplace/pull/7)
+**Done in Phase 2:** [laplace PR #7](https://github.com/laplace-lang/laplace/pull/7)
 (open). One correction to Phase 0. The crate needs no libclang and no C++,
 but building it does need a **C compiler**: `pest` depends on
 `pest_stack_guard`, which uses `psm`, which assembles one file through `cc`.
@@ -184,7 +296,7 @@ extra gets installed. But "no C toolchain at all" was wrong.
 ### Q3: Pinning `laplace` in `laplace-lsp` (from Phase 0)
 
 Today it's `path = "../../laplace"`, the working tree. Phase 2.2 adds a git
-dependency on `mlatinov/laplace` for the syntax crate.
+dependency on `laplace-lang/laplace` for the syntax crate.
 
 Options:
 
@@ -192,7 +304,7 @@ Options:
 - **(b)** Keep the path dependency for `laplace` (two copies of the crate in
   the graph).
 
-**Recommendation: (a)**, with a `[patch."https://github.com/mlatinov/laplace"]`
+**Recommendation: (a)**, with a `[patch."https://github.com/laplace-lang/laplace"]`
 path override documented for local co-development. Switch both to the
 `v0.3.0` tag once it exists (Phase 4).
 

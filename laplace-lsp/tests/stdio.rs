@@ -155,7 +155,7 @@ fn diagnostics_for(out: &mut BufReader<ChildStdout>, uri: &str) -> Vec<Value> {
 }
 
 #[test]
-fn a_lapkernel_gets_diagnostics_as_it_is_opened_edited_and_closed() {
+fn a_lapis_gets_diagnostics_as_it_is_opened_edited_and_closed() {
     let mut child = server();
     let mut out = BufReader::new(child.stdout.take().unwrap());
     send(
@@ -169,13 +169,13 @@ fn a_lapkernel_gets_diagnostics_as_it_is_opened_edited_and_closed() {
         json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
     );
 
-    let uri = "file:///nowhere/k.lapkernel";
+    let uri = "file:///nowhere/k.lapis";
     let good = "kernel k {\n  step {\n    move(q);\n  }\n}\n";
     let bad = "kernel k {\n  step {\n    move(nope);\n  }\n}\n";
     send(
         &mut child,
         json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument":
-               {"uri": uri, "languageId": "lapkernel", "version": 1, "text": bad}}}),
+               {"uri": uri, "languageId": "lapis", "version": 1, "text": bad}}}),
     );
     let ds = diagnostics_for(&mut out, uri);
     assert_eq!(ds.len(), 1, "{ds:?}");
@@ -211,7 +211,7 @@ fn a_lapkernel_gets_diagnostics_as_it_is_opened_edited_and_closed() {
     send(
         &mut child,
         json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument":
-               {"uri": uri, "languageId": "lapkernel", "version": 4, "text": good}}}),
+               {"uri": uri, "languageId": "lapis", "version": 4, "text": good}}}),
     );
     send(
         &mut child,
@@ -277,11 +277,11 @@ fn hover_in_kernel_and_sampler_files() {
     let tmp = tempfile::tempdir().unwrap();
     let (mut child, mut out) = initialized();
 
-    let kernel = format!("file://{}/k.lapkernel", tmp.path().display());
+    let kernel = format!("file://{}/k.lapis", tmp.path().display());
     open(
         &mut child,
         &kernel,
-        "lapkernel",
+        "lapis",
         "kernel k {\n  step {\n    move(q + std_normal_rng(dim));\n  }\n}\n",
     );
     let h = request(
@@ -296,7 +296,7 @@ fn hover_in_kernel_and_sampler_files() {
     assert_eq!(h["contents"]["kind"], "markdown");
     let value = h["contents"]["value"].as_str().unwrap();
     assert!(
-        value.starts_with("```lapkernel\nreal std_normal_rng()"),
+        value.starts_with("```lapis\nreal std_normal_rng()"),
         "{value}"
     );
     assert_eq!(
@@ -394,7 +394,7 @@ fn definition_of_local_and_built_in_kernels() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().canonicalize().unwrap();
     std::fs::write(
-        dir.join("mine.lapkernel"),
+        dir.join("mine.lapis"),
         "// a kernel\nkernel mine {\n  step {\n    move(q);\n  }\n}\n",
     )
     .unwrap();
@@ -420,7 +420,7 @@ fn definition_of_local_and_built_in_kernels() {
         &mut child,
         &sampler,
         "lapsampler",
-        "sampler s {\n  kernel {\n    block(a) : ./mine.lapkernel\n    rest : rwm()\n  }\n}\n",
+        "sampler s {\n  kernel {\n    block(a) : ./mine.lapis\n    rest : rwm()\n  }\n}\n",
     );
     let d = request(
         &mut child,
@@ -431,7 +431,7 @@ fn definition_of_local_and_built_in_kernels() {
         2,
         18,
     );
-    assert_eq!(d["uri"], format!("file://{}/mine.lapkernel", dir.display()));
+    assert_eq!(d["uri"], format!("file://{}/mine.lapis", dir.display()));
     assert_eq!(
         d["range"],
         json!({"start": {"line": 1, "character": 7}, "end": {"line": 1, "character": 11}})
@@ -540,19 +540,19 @@ fn saving_a_kernel_refreshes_the_kernels_a_sampler_is_offered() {
             .map(|i| i["label"].as_str().unwrap().to_string())
             .collect()
     };
-    assert!(!labels(&mut child, &mut out, 2).contains(&"./new.lapkernel".to_string()));
+    assert!(!labels(&mut child, &mut out, 2).contains(&"./new.lapis".to_string()));
 
     // A new kernel on disk is not seen while the index is cached...
-    let new = dir.join("new.lapkernel");
+    let new = dir.join("new.lapis");
     std::fs::write(&new, "kernel new {\n  step {\n    move(q);\n  }\n}\n").unwrap();
-    assert!(!labels(&mut child, &mut out, 3).contains(&"./new.lapkernel".to_string()));
+    assert!(!labels(&mut child, &mut out, 3).contains(&"./new.lapis".to_string()));
     // ...and is once a kernel is saved.
     send(
         &mut child,
         json!({"jsonrpc": "2.0", "method": "textDocument/didSave", "params": {
                "textDocument": {"uri": format!("file://{}", new.display())}}}),
     );
-    assert!(labels(&mut child, &mut out, 4).contains(&"./new.lapkernel".to_string()));
+    assert!(labels(&mut child, &mut out, 4).contains(&"./new.lapis".to_string()));
 
     send(
         &mut child,
@@ -593,6 +593,176 @@ fn block_completes_the_sibling_models_parameters() {
     assert_eq!(items[0]["label"], "theta");
     assert_eq!(items[0]["detail"], "vector[J] theta  (s.laplace)");
     assert_eq!(items.as_array().unwrap().len(), 1);
+
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 9, "method": "shutdown"}),
+    );
+    response(&mut out, 9);
+    send(&mut child, json!({"jsonrpc": "2.0", "method": "exit"}));
+    drop(child.stdin.take());
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn kernel_signature_help_and_quote_triggered_stat_names() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut child, mut out) = initialized();
+    let kernel = format!("file://{}/k.lapis", tmp.path().display());
+    open(
+        &mut child,
+        &kernel,
+        "lapis",
+        "kernel k {\n  tuning {\n    real<lower=0> e = 1 @adapt(step_size, stat = \"\", target = 0.5);\n  }\n  step {\n    stat(\"rate\", 0.5);\n    real s = select(1, \n    propose(q, 0);\n  }\n}\n",
+    );
+    // select( has five overloads; the cursor is in the second argument.
+    let h = request(
+        &mut child,
+        &mut out,
+        2,
+        "textDocument/signatureHelp",
+        &kernel,
+        6,
+        24,
+    );
+    assert_eq!(h["signatures"].as_array().unwrap().len(), 5, "{h}");
+    assert_eq!(h["activeSignature"], 0);
+    assert_eq!(h["activeParameter"], 1);
+    assert_eq!(
+        h["signatures"][0]["label"],
+        "real select(real c, real a, real b)"
+    );
+
+    // Typing the opening `"` of `stat = "` offers the reported statistics.
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 3, "method": "textDocument/completion", "params": {
+               "textDocument": {"uri": kernel}, "position": {"line": 2, "character": 50},
+               "context": {"triggerKind": 2, "triggerCharacter": "\""}}}),
+    );
+    let items = response(&mut out, 3)["result"].clone();
+    assert_eq!(items[0]["label"], "rate", "{items}");
+    assert_eq!(items[0]["textEdit"]["newText"], "rate");
+
+    // The new trigger is ignored in a .laplace file.
+    let model = format!("file://{}/m.laplace", tmp.path().display());
+    open(&mut child, &model, "laplace", "model {\n  print(\"\n}\n");
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 4, "method": "textDocument/completion", "params": {
+               "textDocument": {"uri": model}, "position": {"line": 1, "character": 9},
+               "context": {"triggerKind": 2, "triggerCharacter": "\""}}}),
+    );
+    assert_eq!(response(&mut out, 4)["result"], Value::Null);
+
+    send(
+        &mut child,
+        json!({"jsonrpc": "2.0", "id": 9, "method": "shutdown"}),
+    );
+    response(&mut out, 9);
+    send(&mut child, json!({"jsonrpc": "2.0", "method": "exit"}));
+    drop(child.stdin.take());
+    assert!(child.wait().unwrap().success());
+}
+
+/// `(line, character, label, literal)` of each inlay hint for `uri`.
+fn inlay_hints(
+    child: &mut Child,
+    out: &mut BufReader<ChildStdout>,
+    id: u64,
+    uri: &str,
+) -> Vec<(u64, u64, String, bool)> {
+    send(
+        child,
+        json!({"jsonrpc": "2.0", "id": id, "method": "textDocument/inlayHint", "params": {
+               "textDocument": {"uri": uri},
+               "range": {"start": {"line": 0, "character": 0}, "end": {"line": 999, "character": 0}}}}),
+    );
+    let r = response(out, id)["result"].clone();
+    r.as_array()
+        .unwrap()
+        .iter()
+        .map(|h| {
+            assert_eq!(h["kind"], 2, "a parameter hint: {h}");
+            assert_eq!(h["paddingRight"], true);
+            (
+                h["position"]["line"].as_u64().unwrap(),
+                h["position"]["character"].as_u64().unwrap(),
+                h["label"].as_str().unwrap().to_string(),
+                h["data"]["literal"].as_bool().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn parameter_name_hints_in_every_language() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut child, mut out) = initialized();
+    let h = |l: u64, c: u64, label: &str, lit: bool| (l, c, label.to_string(), lit);
+
+    // A kernel: a built-in, and a shared function of its own file.
+    let kernel = format!("file://{}/k.lapis", tmp.path().display());
+    open(
+        &mut child,
+        &kernel,
+        "lapis",
+        "functions {\n  real shift(real base, real amount) { return base + amount; }\n}\n\
+         kernel k {\n  step {\n    real a = normal_lpdf(lp | 0, shift(lp, 2));\n    move(q);\n  }\n}\n",
+    );
+    assert_eq!(
+        inlay_hints(&mut child, &mut out, 2, &kernel),
+        [
+            h(5, 30, "mu:", true),
+            h(5, 33, "sigma:", false),
+            h(5, 39, "base:", false),
+            h(5, 43, "amount:", true),
+            // Not `move(q_new: q)`: the parameter is the argument's name
+            // with a part added.
+        ]
+    );
+
+    // A sampler's target line, from the file it names.
+    std::fs::write(
+        tmp.path().join("model.lapis"),
+        "functions {\n  real lik(vector obs, real loc, real scale) { return normal_lpdf(obs | loc, scale); }\n}\n",
+    )
+    .unwrap();
+    let sampler = format!("file://{}/s.lapsampler", tmp.path().display());
+    open(
+        &mut child,
+        &sampler,
+        "lapsampler",
+        "sampler s {\n  target {\n    data { int N; vector[N] y; }\n    parameters { real m; real<lower=0> s; }\n    \
+         log_density = ./model.lapis::lik(y, m, s);\n  }\n  kernel { rest : mala(); }\n}\n",
+    );
+    assert_eq!(
+        inlay_hints(&mut child, &mut out, 3, &sampler),
+        [
+            h(4, 37, "obs:", false),
+            h(4, 40, "loc:", false),
+            h(4, 43, "scale:", false)
+        ]
+    );
+
+    // A model: its own function, called and in a sampling statement.
+    let model = format!("file://{}/m.laplace", tmp.path().display());
+    open(
+        &mut child,
+        &model,
+        "laplace",
+        "functions {\n  real skew_lpdf(real y, real loc, real width) { return 0; }\n}\n\
+         parameters { real mu; }\nmodel {\n  mu ~ skew(0, 2);\n  target += skew_lpdf(mu | mu, 1);\n}\n",
+    );
+    assert_eq!(
+        inlay_hints(&mut child, &mut out, 4, &model),
+        [
+            h(5, 12, "loc:", true),
+            h(5, 15, "width:", true),
+            h(6, 27, "loc:", false),
+            h(6, 31, "width:", true),
+        ]
+    );
 
     send(
         &mut child,

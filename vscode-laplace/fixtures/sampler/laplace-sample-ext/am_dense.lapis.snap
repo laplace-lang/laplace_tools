@@ -1,0 +1,108 @@
+>//@laplace
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis storage.type.annotation.lapis
+>//@brief Adaptive Metropolis with a dense metric (extensions A1 fixture)
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param eps Step size, adapted toward 0.234 acceptance
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^^^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>//@param S Dense inverse metric, adapted to the warmup covariance
+#^^ source.lapis comment.line.double-slash.documentation.lapis
+#  ^^^^^^ source.lapis comment.line.double-slash.documentation.lapis keyword.other.doctag.lapis
+#        ^ source.lapis comment.line.double-slash.documentation.lapis
+#         ^ source.lapis comment.line.double-slash.documentation.lapis variable.parameter.lapis
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.documentation.lapis
+>// Proposal q + eps * L * z with L L' = S: a random walk shaped like the
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>// posterior covariance (Haario et al. 2001, with Stan's windowed estimate).
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.lapis comment.line.double-slash.lapis
+>kernel am_dense {
+#^^^^^^ source.lapis keyword.control.block.kernel.lapis
+#      ^ source.lapis
+#       ^^^^^^^^ source.lapis entity.name.type.kernel.lapis
+#               ^^^ source.lapis
+>  tuning {
+#^^ source.lapis
+#  ^^^^^^ source.lapis keyword.control.block.lapis
+#        ^^^ source.lapis
+>    real<lower=0> eps = 0.75 @adapt(step_size, target_accept = 0.234);
+#^^^^ source.lapis
+#    ^^^^ source.lapis storage.type.lapis
+#        ^ source.lapis keyword.operator.laplace
+#         ^^^^^ source.lapis storage.modifier.bound.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^ source.lapis constant.numeric.lapis
+#                ^ source.lapis keyword.operator.laplace
+#                 ^^^^^ source.lapis
+#                      ^ source.lapis keyword.operator.laplace
+#                       ^ source.lapis
+#                        ^^^^ source.lapis constant.numeric.lapis
+#                            ^ source.lapis
+#                             ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                   ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                    ^^^^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                             ^^ source.lapis
+#                                               ^^^^^^^^^^^^^ source.lapis variable.parameter.adapt.lapis
+#                                                            ^ source.lapis
+#                                                             ^ source.lapis keyword.operator.laplace
+#                                                              ^ source.lapis
+#                                                               ^^^^^ source.lapis constant.numeric.lapis
+#                                                                    ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                                     ^^ source.lapis
+>    matrix[dim, dim] S = identity_matrix(dim) @adapt(metric);
+#^^^^ source.lapis
+#    ^^^^^^ source.lapis storage.type.lapis
+#          ^ source.lapis
+#           ^^^ source.lapis constant.language.context.lapis
+#              ^^ source.lapis
+#                ^^^ source.lapis constant.language.context.lapis
+#                   ^^^^ source.lapis
+#                       ^ source.lapis keyword.operator.laplace
+#                        ^ source.lapis
+#                         ^^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                        ^ source.lapis
+#                                         ^^^ source.lapis constant.language.context.lapis
+#                                            ^^ source.lapis
+#                                              ^^^^^^ source.lapis storage.type.annotation.adapt.lapis
+#                                                    ^ source.lapis punctuation.definition.annotation.begin.lapis
+#                                                     ^^^^^^ source.lapis constant.language.adapt-kind.lapis
+#                                                           ^ source.lapis punctuation.definition.annotation.end.lapis
+#                                                            ^^ source.lapis
+>  }
+#^^^^ source.lapis
+>  step {
+#^^ source.lapis
+#  ^^^^ source.lapis keyword.control.block.lapis
+#      ^^^ source.lapis
+>    propose(q + (eps * cholesky_decompose(metric)) * std_normal_rng(dim), 0);
+#^^^^ source.lapis
+#    ^^^^^^^ source.lapis keyword.control.terminal.lapis
+#           ^ source.lapis
+#            ^ source.lapis constant.language.context.lapis
+#             ^ source.lapis
+#              ^ source.lapis keyword.operator.laplace
+#               ^^^^^^ source.lapis
+#                     ^ source.lapis keyword.operator.laplace
+#                      ^ source.lapis
+#                       ^^^^^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                         ^ source.lapis
+#                                          ^^^^^^ source.lapis constant.language.context.lapis
+#                                                ^^^ source.lapis
+#                                                   ^ source.lapis keyword.operator.laplace
+#                                                    ^ source.lapis
+#                                                     ^^^^^^^^^^^^^^ source.lapis support.function.builtin.lapis
+#                                                                   ^ source.lapis
+#                                                                    ^^^ source.lapis constant.language.context.lapis
+#                                                                       ^^^ source.lapis
+#                                                                          ^ source.lapis constant.numeric.lapis
+#                                                                           ^^^ source.lapis
+>  }
+#^^^^ source.lapis
+>}
+#^^ source.lapis
+>
