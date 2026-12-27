@@ -1,6 +1,6 @@
 [package]
 name = "laplace-lsp"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "Language server for .laplace files (semantic tokens, completion, diagnostics), .laplacetest files (diagnostics, completion, hover) and .lapis/.lapsampler files (diagnostics, hover, completion, go-to-definition, signature help)"
 
@@ -10,19 +10,16 @@ description = "Language server for .laplace files (semantic tokens, completion, 
 # release checks. laplace-sampler-syntax is the part of laplace-sample that
 # needs no runtime: laplace-sample itself needs libclang to build and does
 # not compile outside its own workspace (docs/editor/phase-0-report.md 0.3).
-# Pinned to the laplace v0.6.0 release: the sampler extensions of 0.3, the
-# library tests, registry and `/** */` doc comments of 0.4, the JAX
-# backend of 0.5 (`: jax` kernels, `target { }`, `sgld`/`sghmc`), and
-# `posterior quantities` and `@lp` of 0.6. CI reads
-# the exact commit from Cargo.lock.
+# Pinned to the laplace v0.7.2 release. CI reads the exact commit from
+# Cargo.lock.
 #
 # To build against a local laplace checkout instead, add this to
 # `.cargo/config.toml` (not committed) or uncomment it below:
 #   [patch."https://github.com/laplace-lang/laplace"]
 #   laplace = { path = "../../laplace" }
 #   laplace-sampler-syntax = { path = "../../laplace/laplace-sampler-syntax" }
-laplace = { git = "https://github.com/laplace-lang/laplace", tag = "v0.6.0" }
-laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", tag = "v0.6.0" }
+laplace = { git = "https://github.com/laplace-lang/laplace", tag = "v0.7.2" }
+laplace-sampler-syntax = { git = "https://github.com/laplace-lang/laplace", tag = "v0.7.2" }
 tower-lsp = "0.20"
 tokio = { version = "1", features = ["rt-multi-thread", "io-std", "io-util", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }

@@ -114,9 +114,9 @@ by it, with errors mapped back to the test file. Running the tests is still
 
 ## Sampler files (experimental)
 
-> Custom samplers are experimental in `laplace` 0.3.0, and so is their
+> Custom samplers are experimental in `laplace`, and so is their
 > editor support: the file formats and these features may change in a minor
-> release. They need `laplace-lsp` 0.2.0 or later. An older server leaves
+> release. An older `laplace-lsp` leaves
 > sampler files with highlighting and snippets only.
 
 `.lapis` (a custom kernel) and `.lapsampler` (which kernel updates which
@@ -162,7 +162,7 @@ The check that every parameter is in exactly one block is still
 
 ### Sampler extensions (experimental)
 
-The extensions in `laplace` 0.3.0 are covered by highlighting, snippets,
+These parts of the sampler language are covered by highlighting, snippets,
 diagnostics, hover, completion and signature help. All doc text comes from
 laplace itself, so it matches `laplace sampler doc` and the guide.
 
@@ -241,32 +241,24 @@ This extension is a thin client — the actual language intelligence comes
 from **`laplace-lsp`**, a separate binary that must be available on your
 system.
 
-1. Build it from the [laplace_tools](https://github.com/laplace-lang/laplace_tools)
-   repo:
-   ```bash
-   cd laplace-lsp
-   cargo build --release
-   ```
-2. Either:
-   - Install it so it's on your `PATH`:
-     ```bash
-     cargo install --path .
-     ```
-   - Or point the extension directly at the built binary via the
-     `laplace.serverPath` setting (see below) — useful if you don't want
-     it globally on `PATH`.
+Install it with [Rust](https://rustup.rs), and run the same command again to
+update it:
+
+```bash
+cargo install --locked --git https://github.com/laplace-lang/laplace_tools laplace-lsp
+```
+
+If the editor does not find it, set `laplace.serverPath` (see below) to the
+full path of the program.
 
 If `laplace-lsp` isn't found, syntax highlighting still works (it's a
 static grammar), but semantic coloring, autocomplete, and diagnostics
 will not.
 
-For test files (`.laplacetest`) and sampler files (`.lapis`,
-`.lapsampler`, experimental) you need `laplace-lsp` 0.2.0 or later. It is
-built with the laplace 0.4.0 compiler inside, so it checks exactly what
-`laplace` 0.4.0 checks. The checker is built into the server, so it
-understands the sampler extensions of `laplace` 0.3.0 whatever `laplace`
-CLI you have installed. Running a sampler, and `laplace sampler check
---model`, need the `laplace` 0.3.0 CLI.
+This version of the extension needs `laplace-lsp` 0.4.0. It has the laplace
+0.7.2 compiler inside, so it checks exactly what `laplace` 0.7.2 checks,
+whatever `laplace` you have installed. Running a sampler, and `laplace
+sampler check --model`, need the `laplace` and `laplace-sample` programs.
 
 ### The JAX backend (laplace 0.5)
 

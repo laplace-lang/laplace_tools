@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (for laplace 0.7)
+## 0.7.0 - 2026-12-27
+
+For laplace 0.7. Needs `laplace-lsp` 0.4.0. The first version on Open VSX
+since 0.1.2, so everything below 0.7.0 is new there too.
 
 ### Changed: the kernel language is Lapis
 
@@ -21,7 +24,7 @@
   `lkj_corr_cholesky_lpdf`; and in a sampler's target `simplex`, `ordered`,
   `positive_ordered`, `cholesky_factor_corr`, `offset` and `multiplier`.
 
-## 0.6.0 (unreleased)
+## 0.6.0 (not published)
 
 For laplace 0.6 (posterior quantities) and 0.5 (the JAX backend). Needs
 `laplace-lsp` 0.3.0.
@@ -76,7 +79,7 @@ For laplace 0.6 (posterior quantities) and 0.5 (the JAX backend). Needs
   target; two older fixtures gained array capacities, which laplace 0.5
   asks for.
 
-## 0.5.0 (unreleased)
+## 0.5.0 (not published)
 
 Needs `laplace-lsp` 0.2.0 for the sampler-file features and for test files.
 With an older server, they get highlighting and snippets only.

@@ -1,9 +1,8 @@
 # Changelog
 
-## Unreleased (for laplace 0.7)
+## 0.4.0 - 2026-12-27
 
-Builds only against laplace 0.7: the pinned tag in `Cargo.toml` moves to
-`v0.7.0` once that exists.
+Built against laplace **v0.7.2**.
 
 ### Added
 
@@ -31,7 +30,7 @@ Builds only against laplace 0.7: the pinned tag in `Cargo.toml` moves to
   in the dependency's own directory.
 - After a `|`, a kernel call's signature help marked the wrong argument.
 
-## 0.3.0 (unreleased)
+## 0.3.0 (not released on its own)
 
 Built against laplace **v0.6.0** (posterior quantities; v0.5.0 added the
 JAX backend).
@@ -106,7 +105,7 @@ JAX backend).
 - A test keeps the `.lapkernel` grammar's built-in list equal to
   laplace's registry.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (not released on its own)
 
 Built against laplace **v0.4.0** (the release tag).
 

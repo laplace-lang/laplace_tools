@@ -22,7 +22,7 @@ jobs:
         working-directory: laplace-lsp
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.101.0
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
@@ -60,7 +60,7 @@ jobs:
         with:
           path: ~/laplace-cli
           key: laplace-cli-${{ runner.os }}-${{ steps.pin.outputs.rev }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.101.0
         if: steps.cli-cache.outputs.cache-hit != 'true'
       - name: Install laplace and laplace-sample
         if: steps.cli-cache.outputs.cache-hit != 'true'
